@@ -60,16 +60,23 @@ set_property -dict {PACKAGE_PIN F14 IOSTANDARD LVCMOS33} [get_ports esp_cs]    ;
 set_property -dict {PACKAGE_PIN K5  IOSTANDARD LVCMOS33} [get_ports buzzer]    ; # Drive 2048 Hz sq wave
 set_property -dict {PACKAGE_PIN L5  IOSTANDARD LVCMOS33} [get_ports relay_out] ; # Form-C Relay K1 (J17)
 
+## -----------------------------------------------------------------------------
+## 5. J16 20-Pin PMOD -> 4x INMP441 Lockstep I2S Array (Task 1.2 - ACTIVE!)
+##    Physical PCB silkscreen L->R: Col1=3V3, Col2=GND, Col3=P5/P4, Col4=N4/P3
+## -----------------------------------------------------------------------------
+set_property -dict {PACKAGE_PIN P3 IOSTANDARD LVCMOS33} [get_ports i2s_sck] ; # J16 IO_12 (Col 4 Bot)
+set_property -dict {PACKAGE_PIN N4 IOSTANDARD LVCMOS33} [get_ports i2s_ws]  ; # J16 IO_13 (Col 4 Top)
+set_property -dict {PACKAGE_PIN P4 IOSTANDARD LVCMOS33} [get_ports i2s_sd0] ; # J16 IO_14 (Col 3 Bot: M0+M1)
+set_property -dict {PACKAGE_PIN P5 IOSTANDARD LVCMOS33} [get_ports i2s_sd1] ; # J16 IO_15 (Col 3 Top: M2+M3)
+
+## 5B. CDC Constraints (12.288 MHz clk_aud <-> 100.000 MHz clk_sys via Gray FIFO)
+set_max_delay -datapath_only -from [get_clocks -of_objects [get_pins u_clkgen/u_mmcm_aud/CLKOUT0]] -to [get_clocks -of_objects [get_pins u_clkgen/u_mmcm_sys/CLKOUT0]] 10.000
+set_max_delay -datapath_only -from [get_clocks -of_objects [get_pins u_clkgen/u_mmcm_sys/CLKOUT0]] -to [get_clocks -of_objects [get_pins u_clkgen/u_mmcm_aud/CLKOUT0]] 10.000
+
 ## =============================================================================
 ## UPCOMING SUBSYSTEM PINS (Uncomment each block as its module snaps into top!)
 ## =============================================================================
 
-## 5. J16 20-Pin PMOD -> 4x INMP441 Lockstep I2S Array (Task 1.2)
-##    Physical PCB silkscreen L->R: Col1=3V3, Col2=GND, Col3=P5/P4, Col4=N4/P3
-# set_property -dict {PACKAGE_PIN P3 IOSTANDARD LVCMOS33} [get_ports i2s_sck] ; # J16 IO_12 (Col 4 Bot)
-# set_property -dict {PACKAGE_PIN N4 IOSTANDARD LVCMOS33} [get_ports i2s_ws]  ; # J16 IO_13 (Col 4 Top)
-# set_property -dict {PACKAGE_PIN P4 IOSTANDARD LVCMOS33} [get_ports i2s_sd0] ; # J16 IO_14 (Col 3 Bot: M0+M1)
-# set_property -dict {PACKAGE_PIN P5 IOSTANDARD LVCMOS33} [get_ports i2s_sd1] ; # J16 IO_15 (Col 3 Top: M2+M3)
 ## Optional 1-bit Sigma-Delta RC DAC (1 kOhm + 10 nF -> J8.3):
 # set_property -dict {PACKAGE_PIN N3 IOSTANDARD LVCMOS33} [get_ports rc_dac_out] ; # J16 IO_11 (Col 5 Top)
 

@@ -1,12 +1,12 @@
 # =============================================================================
 # AcoustiCore-7 (PSI_03) | Vivado 2026.2 Project & Bitstream Script (Stage 1.1.3)
-# Target: Anmaya Compact Board (xc7a35tftg256-1)
+# Target: Anmaya Compact Board (xc7a15tftg256-1)
 # Run: vivado -mode batch -source scripts/build_bringup.tcl
 # =============================================================================
 set script_dir [file dirname [file normalize [info script]]]
 set root_dir   [file normalize "$script_dir/.."]
 set proj_dir   "$root_dir/vivado_proj"
-set part       "xc7a35tftg256-1"
+set part       "xc7a15tftg256-1"
 
 create_project -force acousticore7 $proj_dir -part $part
 set_property target_language Verilog [current_project]
