@@ -1,5 +1,6 @@
 # Vivado & Xilinx build/runtime artifacts (regenerate from .tcl / .sv / .xdc)
 acousticore7-finale/vivado_proj/
+acousticore7-finale/vivado_sim_*/
 **/xsim.dir/
 vivado_featurestore.json
 *.jou
