@@ -357,7 +357,7 @@
     <strong>Revision Audit Trail:</strong> Per team review, all prior assumptions updated from official <code>Board.pdf</code> and <code>Compact_Board_User_Manual.pdf</code> are preserved as <del>struck-out text</del> immediately followed by the verified hardware specification in <strong>bold</strong>. Includes annotated Anmaya PCB map, 20-pin <code>J16</code> wiring diagram, onboard SPI/SD bus map, complete pinout table, and full Phase 0-5 Master Task List.
   </div>
 
-  <div class="callout-important"><strong>IMPORTANT:</strong> <strong>Rulebook §7.3 Strict Compliance:</strong> This document is a pure engineering specification, interface contract, hardware-kit checklist, and 24-hour execution plan. <strong>Zero Verilog/VHDL RTL and zero C/firmware source code are pre-written before the finale clock starts.</strong> Every line of HDL and ESP32-C3 firmware will be authored fresh inside the 24-hour build window at NMAMIT, Nitte.</div>
+  <div class="callout-important"><strong>IMPORTANT:</strong> <strong>Rulebook §7.3 &amp; Lab Safety Compliance (<code>Compact_Board_Training.pptx</code>):</strong> This document is a pure engineering specification, interface contract, hardware-kit checklist, and 19-hour execution plan. <strong>Zero SystemVerilog/Verilog RTL and zero C/firmware source code are pre-written before the finale clock starts.</strong> Every line of <strong>SystemVerilog (<code>.sv</code>)</strong> RTL and ESP32-C3 firmware is authored fresh on-site. <strong>Mandatory Bench Safety Rules (Training PPT Slides 2–3, 14–19):</strong> (1) <strong>5-Step Mentor Approval BEFORE connecting or changing ANY wire</strong> (Plan -&gt; Call -&gt; Approve -&gt; Power-Off Connect -&gt; Recheck); (2) <strong>Power-On Order:</strong> plug <code>12 V</code> into <code>J2</code> -&gt; switch ON -&gt; confirm all 4 power LEDs (<code>5V0, 3V3, 1V8, 1V0</code>) -&gt; ONLY THEN plug USB-C into <strong><code>J1</code> (lower USB-C = FPGA)</strong> or <strong><code>J9</code> (upper USB-C = ESP32)</strong>; (3) <strong>NEVER</strong> add/remove wires or flip boot switches (<code>SW17/36/37</code>) while powered on; (4) <strong>No food/drinks</strong> on table, hold board by edges (ESD), and unplug when leaving table!</div>
 
 <ul>
 <li><strong>Event:</strong> SYNTHESIZE 2026 FPGA Hardware Hackathon (<del>24-Hour</del> <strong>~19-Hour Net Build Window: 2:00 PM Dec 28 -&gt; 10:00 AM Dec 29 Freeze; 11:30 AM – 1:00 PM Judging</strong>, NMAMIT, Nitte)</li>
@@ -1374,35 +1374,35 @@
 │   ├── clk_wiz_mmcm_aud/                # MMCM_1: 24 MHz x 32.0 / 62.5 = exact 12.288000 MHz
 │   ├── fifo_cdc_audio/                  # Dual-clock 64-bit x 512 BRAM FIFO
 │   └── xfft_1024_stream/                # 1024-pt Pipelined Streaming FFT (Q1.15 scaled)
-├── rtl/
-│   ├── top/                             # Owned by Karthik
-│   │   └── acousticore7_top.v           # Top-level wiring across CD1, CDC, Path 1/2/3, UI
-│   ├── capture/                         # Owned by Srivathsa (clk_aud = 12.288 MHz)
-│   │   ├── i2s_4ch_sync_rx.v            # Shared SCK/WS (J16 IO_12..15), 1-BCLK delay, 24b-&gt;Q1.15
-│   │   ├── dac_adc_fallback.v           # Rulebook §8.3 Internal DDS / 1-bit RC (1k+10nF) -&gt; MCP3202 (H14)
-│   │   └── input_mux.v                  # Glitch-free SS7 sensor vs fallback selector
-│   ├── path1_dsp/                       # Owned by Karthik (clk_sys = 100 MHz)
-│   │   ├── beamformer_4ch_das.v         # 4-ch delay-and-sum + 1-mic bypass + angle LUT
-│   │   ├── decim2x_hann_window.v        # 15-tap anti-alias FIR + 50% overlap + Hann ROM
-│   │   ├── fft_mag_approx.v             # Alpha-Max + Beta-Min |X| (1 clock, 0 sqrt)
-│   │   ├── rpm_order_tracker.v          # Fundamental k1 tracker + 1x/2x/3x/bearing bands
-│   │   └── baseline_scorer.v            # LEARN BRAM + 512x2b user mask w_k + L1 + L3 F8
-│   ├── path2_tdoa/                      # Owned by Priya (clk_sys = 100 MHz @ 48 kHz)
-│   │   ├── tdoa_3pair_correlator.v      # 3 pairs x +-14 lags time-muxed in 6 DSP48E1
-│   │   └── tdoa_angle_led_lut.v         # -60..+60 deg ROM + 8-LED one-hot driver
-│   ├── path3_sram/                      # Owned by Nagabhushan (clk_sys = 100 MHz)
-│   │   ├── sram_blackbox_ctrl.v         # 40ns async IS61WV25616 (ub_n=0, lb_n=0) + 0.5s freeze
-│   │   └── sd_spi_dumper.v              # Dedicated J6 (D8..C12) raw-sector SPI CMD24/25 export
-│   └── ui_fsm/                          # Owned by Nagabhushan (clk_sys = 100 MHz)
-│       ├── fault_fsm_ui.v               # Master FSM + 16 direct keys SW0..SWF + DRV8833 PWM
-│       ├── lcd16x2_driver.v             # 8-bit DS1WC1602A controller (lcd_rw=0 write-only!)
-│       ├── max7219_seg7_led_driver.v    # MAX7219 3-pin SPI 7-seg (J15/J16/H12) + 8-LED mux
-│       └── spim_esp32_adc_arbiter.v     # 4 MHz SPIm Master (ESP_CS=F14 / ADC_CS=H14) + CRC8
-├── sim/                                 # Unit &amp; integration Vivado xsim testbenches
-│   ├── tb_i2s_4ch_sync_rx.v
-│   ├── tb_path1_dsp_chain.v             # Verifies 23.44 Hz peak, LEARN, mask 0x, L3 clap
-│   ├── tb_tdoa_3pair.v                  # Verifies -10, 0, +10 synthetic sample delays
-│   └── tb_sram_spim_mask.v              # Verifies CRC8 SPI mask update &amp; SRAM ub_n/lb_n wrap
+├── rtl/                                 # All fresh project RTL written in SystemVerilog (.sv, IEEE 1800-2017)!
+│   ├── top/                             # Master Laptop (Karthik)
+│   │   └── acousticore7_top.sv          # Top-level wiring across CD1, CDC, Path 1/2/3, UI
+│   ├── capture/                         # clk_aud = 12.288 MHz
+│   │   ├── i2s_4ch_sync_rx.sv           # Shared SCK/WS (J16 IO_12..15), 1-BCLK delay, 24b-&gt;Q1.15
+│   │   ├── dac_adc_fallback.sv          # Rulebook §8.3 Internal DDS / 1-bit RC (1k+10nF) -&gt; MCP3202 (H14)
+│   │   └── input_mux.sv                 # Glitch-free SS7 sensor vs fallback selector
+│   ├── path1_dsp/                       # clk_sys = 100 MHz
+│   │   ├── beamformer_4ch_das.sv        # 4-ch delay-and-sum + 1-mic bypass + angle LUT
+│   │   ├── decim2x_hann_window.sv       # 15-tap anti-alias FIR + 50% overlap + Hann ROM
+│   │   ├── fft_mag_approx.sv            # Alpha-Max + Beta-Min |X| (1 clock, 0 sqrt)
+│   │   ├── rpm_order_tracker.sv         # Fundamental k1 tracker + 1x/2x/3x/bearing bands
+│   │   └── baseline_scorer.sv           # LEARN BRAM + 512x2b user mask w_k + L1 + L3 F8
+│   ├── path2_tdoa/                      # clk_sys = 100 MHz @ 48 kHz
+│   │   ├── tdoa_3pair_correlator.sv     # 3 pairs x +-14 lags time-muxed in 6 DSP48E1
+│   │   └── tdoa_angle_led_lut.sv        # -60..+60 deg ROM + 8-LED one-hot driver
+│   ├── path3_sram/                      # clk_sys = 100 MHz (Scope-cut priority: 1st SD, 2nd SRAM)
+│   │   ├── sram_blackbox_ctrl.sv        # 40ns async IS61WV25616 (ub_n=0, lb_n=0) + 0.5s freeze
+│   │   └── sd_spi_dumper.sv             # Dedicated J6 (D8..C12) raw-sector SPI CMD24/25 export
+│   └── ui_fsm/                          # clk_sys = 100 MHz
+│       ├── fault_fsm_ui.sv              # Master FSM (enum) + 16 direct active-high keys SW0..SWF
+│       ├── lcd16x2_driver.sv            # 8-bit DS1WC1602A controller (lcd_rw=0 write-only!)
+│       ├── max7219_seg7_led_driver.sv   # MAX7219 3-pin SPI 7-seg (J15/J16/H12) + 2048Hz buzzer K5
+│       └── spim_esp32_adc_arbiter.sv    # 4 MHz SPIm Master (ESP_CS=F14 / ADC_CS=H14) + CRC8
+├── sim/                                 # Unit &amp; integration Vivado xsim SystemVerilog testbenches
+│   ├── tb_i2s_4ch_sync_rx.sv
+│   ├── tb_path1_dsp_chain.sv            # Verifies 23.44 Hz peak, LEARN, mask 0x, L3 clap
+│   ├── tb_tdoa_3pair.sv                 # Verifies -10, 0, +10 synthetic sample delays
+│   └── tb_sram_spim_mask.sv             # Verifies CRC8 SPI mask update &amp; SRAM ub_n/lb_n wrap
 ├── esp32_ui/                            # Owned by Nagabhushan (USB-C J9, Optional SW UI, Zero DSP)
 │   ├── esp32_softap_ws.ino              # SoftAP &quot;AcoustiCore-7&quot; + WebSocket + SPI Slave (GPIO4-7)
 │   └── index_html.h                     # Self-contained &lt;18 KB Spectrum + Drag-to-Mask UI
@@ -1429,112 +1429,103 @@
 </ul>
 </li>
 </ul>
-<h3>Phase 1: Hours 0 to 4: Board Bring-Up &amp; Isolated Subsystem Proof (GATE 1)</h3>
+<h3>Phase 1: <del>Hours 0 to 4</del> <strong>2:00 PM – 4:30 PM (2.5h)</strong>: Board Bring-Up &amp; Isolated Subsystem Proof (GATE 1)</h3>
 <ul>
-<li><strong>Task 1.1: Board Verification, XDC &amp; Clocking (<code>Srivathsa</code>, H0–H2)</strong><ul>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>1.1.1</code> <strong>Flip configuration switches <code>SW17=1, SW36=0, SW37=1</code> (JTAG Mode!)</strong>; confirm Anmaya <strong><code>24.000 MHz</code></strong> clock pin (<strong><code>D13</code></strong>, <code>41.667 ns</code> period in <code>.xdc</code>), <strong><code>J16 Pin 20 = 3.3 V</code> / <code>Pin 19 = GND</code></strong> physical orientation with multimeter, onboard <code>M2</code> cooling fan acoustic level, and JTAG programming over USB-C <code>J1</code>.</li>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>1.1.2</code> Create <code>constraints/anmaya_xc7a35t.xdc</code> (targeting <code>xc7a35tftg256-1</code>) from Section 15 official pin table: <code>clk_24mhz (D13)</code>, <code>J16</code> PMOD (<code>IO_12..15 = P3, N4, P4, P5</code>), SRAM (<code>T12..T7</code> incl. <strong><code>sram_ub_n=P8, sram_lb_n=T7</code></strong>), 8-bit LCD (<code>G4..H1</code>), <strong><code>MAX7219</code> 7-seg (<code>J15/J16/H12</code>)</strong>, 8 LEDs (<code>D5..D14</code>), <strong>16 direct keypad keys (<code>A13..E5</code>)</strong>, 8 switches (<code>C9..A8</code>), active buzzer (<code>K5</code>), relay (<code>L5</code>), <code>DRV8833</code> (<code>F12/H11</code>), <del><code>AD9744</code> DAC (<code>H16..A14</code>),</del> <strong>dedicated <code>microSD</code> <code>J6</code> (<code>D8..C12</code>)</strong>, and <strong>shared <code>SPIm</code> (<code>G11/G12/G14</code> + <code>adc_cs=H14</code> + <code>esp_cs=F14</code>)</strong>.</li>
+<li><strong>Task 1.1: Onboard-First Bring-Up, Strict Power Sequence, XDC &amp; Clocking (<code>Master Laptop + Co-Pilot</code>, 2:00 – 3:00 PM)</strong><ul>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>1.1.1</code> <strong>STRICT LAB SAFETY SEQUENCE (<code>Compact_Board_Training.pptx</code> Slides 6, 7, 16):</strong> With <strong>zero external wires connected</strong>, plug organizer-supplied <code>12 V</code> adapter into <code>J2</code> -&gt; switch ON -&gt; verify <strong>all 4 power LEDs (<code>5V0, 3V3, 1V8, 1V0</code>)</strong> light -&gt; ONLY THEN plug USB-C into <strong><code>J1</code> (LOWER USB-C = FPGA, NOT <code>J9</code>!)</strong> -&gt; run quick onboard <code>SS0..SS7 -&gt; LED1..LED8</code> sanity check &amp; confirm <code>DONE LED (D2)</code> lights! <em>(Never flip <code>SW17/36/37</code> while powered on!)</em></li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>1.1.1b</code> <strong>5-STEP MENTOR APPROVAL FOR <code>J16</code> MIC POD (Slides 2–3, 19):</strong> Show mentor <strong>Figure D</strong> (module = <code>4x INMP441</code>, <code>3.3 V</code>, <code>~5.6 mA</code> total, pins <code>J16 Col 1–4</code>: <code>3.3V, GND, P5, P4, N4, P3</code>), power OFF &amp; unplug board, continuity-check <code>3.3V &lt;-&gt; GND</code> (no beep!), connect approved wires cleanly in one shot, have mentor recheck, then power ON!</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>1.1.2</code> Create <code>constraints/anmaya_xc7a35t.xdc</code> (targeting <code>xc7a35tftg256-1</code>, <code>LVCMOS33</code> on every user pin, <code>BITSTREAM.GENERAL.CRC ENABLE</code>) from Section 15 official pin table: <code>clk_24mhz (D13)</code>, <code>J16</code> PMOD (<code>IO_12..15 = P3, N4, P4, P5</code>), SRAM (<code>T12..T7</code> incl. <strong><code>sram_ub_n=P8, sram_lb_n=T7</code></strong>), 8-bit LCD (<code>G4..H1</code>), <strong><code>MAX7219</code> 7-seg (<code>J15/J16/H12</code>)</strong>, 8 LEDs (<code>D5..D14</code>), <strong>16 direct active-high keys (<code>A13..E5</code>)</strong>, 8 switches (<code>C9..A8</code>), <code>2048 Hz</code> buzzer (<code>K5</code>), relay (<code>L5</code>), <code>DRV8833</code> (<code>F12/H11</code>), <del><code>AD9744</code> DAC (<code>H16..A14</code>),</del> <strong>dedicated <code>microSD</code> <code>J6</code> (<code>D8..C12</code>)</strong>, and <strong>shared <code>SPIm</code> (<code>G11/G12/G14</code> + <code>adc_cs=H14</code> + <code>esp_cs=F14</code>)</strong>.</li>
 <li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>1.1.3</code> Instantiate dual MMCM (<code>MMCM_0</code>: <code>24 x 37.5 / 9 = 100.000 MHz</code>; <code>MMCM_1</code>: <code>24 x 32.0 / 62.5 = 12.288000 MHz</code>, <code>0.000%</code> error!) and verify combined <code>locked</code> LED (<code>LED1 = D5</code>) + 1 Hz heartbeat blink on hardware.</li>
 </ul>
 </li>
-<li><strong>Task 1.2: 4-Channel Lockstep I2S Capture &amp; CDC FIFO (<code>Srivathsa</code>, H2–H4)</strong><ul>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>1.2.1</code> Author <code>i2s_4ch_sync_rx.v</code> (integer <code>SCK = /4</code>, <code>WS = /256</code>, explicit 1-BCLK MSB delay, 24-bit -&gt; Q1.15 rounding with saturation, <code>mic_fault[3:0]</code> stuck-line detector).</li>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>1.2.2</code> Simulate <code>tb_i2s_4ch_sync_rx.v</code> verifying all 4 channels decode exact signed values with zero off-by-1 bit slip.</li>
+<li><strong>Task 1.2: 4-Channel Lockstep I2S Capture &amp; CDC FIFO (<code>.sv</code>, 3:00 – 4:00 PM)</strong><ul>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>1.2.1</code> Author <code>i2s_4ch_sync_rx.sv</code> (integer <code>SCK = /4</code>, <code>WS = /256</code>, explicit 1-BCLK MSB delay, 24-bit -&gt; Q1.15 rounding with saturation, <code>mic_fault[3:0]</code> stuck-line detector).</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>1.2.2</code> Simulate <code>tb_i2s_4ch_sync_rx.sv</code> verifying all 4 channels decode exact signed values with zero off-by-1 bit slip.</li>
 <li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>1.2.3</code> Instantiate <code>fifo_cdc_audio</code> (<code>64b x 512</code> independent-clock BRAM FIFO) and verify live microphone audio levels on onboard 8 LEDs (<code>D5..D14</code>: clap -&gt; LEDs jump on all 4 channels!).</li>
 </ul>
 </li>
-<li><strong>Task 1.3: Path 1 DSP Core &amp; FFT Simulation (<code>Karthik</code>, H0–H4)</strong><ul>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>1.3.1</code> Create Vivado project (<del><code>XC7A35T</code></del> <strong><code>xc7a35tftg256-1</code></strong>) and instantiate <code>xfft_1024_stream</code> (<code>PG109</code>, Pipelined Streaming, Q1.15 scaled, Natural Order).</li>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>1.3.2</code> Generate <code>1024</code>-pt Q1.15 Hann table (<code>gen_hann_rom.py</code> on-site) and author <code>beamformer_4ch_das.v</code> (<code>4-ch</code> sum + <code>1-mic</code> bypass + delay taps) and <code>decim2x_hann_window.v</code> (15-tap FIR + 50% overlap ring).</li>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>1.3.3</code> Author <code>fft_mag_approx.v</code> (Alpha-Max + Beta-Min) and simulate a <code>1,000 Hz</code> sine wave verifying exact peak at <code>bin 43</code> (<code>43 x 23.44 = 1008 Hz</code>).</li>
+<li><strong>Task 1.3: Path 1 DSP Core &amp; FFT Simulation (<code>.sv</code>, 3:30 – 4:30 PM)</strong><ul>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>1.3.1</code> Create Vivado 2026.2 project (<del><code>XC7A35T</code></del> <strong><code>xc7a35tftg256-1</code></strong>) and instantiate <code>xfft_1024_stream</code> (<code>PG109</code>, Pipelined Streaming, Q1.15 scaled, Natural Order).</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>1.3.2</code> Generate <code>1024</code>-pt Q1.15 Hann table (<code>gen_hann_rom.py</code> on-site) and author <code>beamformer_4ch_das.sv</code> (<code>4-ch</code> sum + <code>1-mic</code> bypass + delay taps) and <code>decim2x_hann_window.sv</code> (15-tap FIR + 50% overlap ring).</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>1.3.3</code> Author <code>fft_mag_approx.sv</code> (Alpha-Max + Beta-Min) and simulate a <code>1,000 Hz</code> sine wave verifying exact peak at <code>bin 43</code> (<code>43 x 23.44 = 1008 Hz</code>).</li>
 </ul>
 </li>
-<li><strong>Task 1.4: Path 2 TDOA Core Simulation (<code>Priya</code>, H0–H4)</strong><ul>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>1.4.1</code> Author <code>tdoa_3pair_correlator.v</code> (<code>3 pairs x +-14 lags</code>, time-multiplexed across <code>6 DSP48E1</code> slices, <code>1024</code>-sample block accumulation).</li>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>1.4.2</code> Simulate <code>tb_tdoa_3pair.v</code> injecting delayed broadband signals (<code>-10</code>, <code>0</code>, <code>+10</code> sample shifts) and confirm exact peak lag recovery and <code>-42° / 0° / +42°</code> LED output.</li>
+<li><strong>Task 1.4: Onboard Peripherals Bring-Up (<code>.sv</code> or Approved Anmaya Reference Drivers)</strong><ul>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>1.5.1</code> Author and test <code>lcd16x2_driver.sv</code> (<strong>8-bit mode, permanently tie <code>lcd_rw (H3) = 0</code>, init <code>0x38-&gt;0x0C-&gt;0x06-&gt;0x01-&gt;0x80/0xC0</code>!</strong>), <del><code>seg7_led_driver.v</code>, keypad scanner</del> <strong><code>max7219_seg7_led_driver.sv</code> (3-pin SPI <code>J15/J16/H12</code>, <code>~1 MHz</code>, init <code>0x0C01/0x09FF/0x0A08/0x0B03</code>, digits <code>0x01..0x04</code>), direct 16-key <code>SW0..SWF</code> active-high debouncer (zero matrix scan!)</strong>, <strong>buzzer (<code>K5</code>, drive <code>2048 Hz</code> square wave per Anmaya <code>buzzer_relay.v</code>!)</strong> / relay (<code>L5</code>, active-high) outputs on Anmaya hardware.</li>
 </ul>
 </li>
-<li><strong>Task 1.5: Onboard Peripherals &amp; External SRAM R/W Proof (<code>Nagabhushan</code>, H0–H4)</strong><ul>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>1.5.1</code> Author and test <code>lcd16x2_driver.v</code> (<strong>8-bit mode, permanently tie <code>lcd_rw (H3) = 0</code>, init <code>0x38-&gt;0x0C-&gt;0x06-&gt;0x01-&gt;0x80/0xC0</code>!</strong>), <del><code>seg7_led_driver.v</code>, keypad scanner</del> <strong><code>max7219_seg7_led_driver.v</code> (3-pin SPI <code>J15/J16/H12</code>, <code>~1 MHz</code>, init <code>0x0C01/0x09FF/0x0A08/0x0B03</code>, digits <code>0x01..0x04</code>), direct 16-key <code>SW0..SWF</code> active-high debouncer (zero matrix scan!)</strong>, <strong>buzzer (<code>K5</code>, drive <code>2048 Hz</code> square wave per Anmaya <code>buzzer_relay.v</code>!)</strong> / relay (<code>L5</code>, active-high) outputs, and optional <code>DRV8833</code> <code>M1</code> PWM (<code>F12/H11</code>) on Anmaya hardware.</li>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>1.5.2</code> Author <code>sram_blackbox_ctrl.v</code> (<code>40 ns</code> conservative async write/read FSM, <strong>MUST tie <code>sram_ub_n (P8) = 0</code> and <code>sram_lb_n (T7) = 0</code>!</strong>) and run automated ramp/checkerboard write-verify across <code>192K</code> words (<code>0</code> readback errors!).</li>
+<li><strong>GATE 1 CHECK (4:30 PM):</strong> Mentor-approved 4-mic I2S live on hardware + FFT bin peak verified in sim + 8-bit LCD / <code>MAX7219</code> 7-seg / active-high keys / <code>2048 Hz</code> buzzer verified on hardware. Commit <code>gate1-bringup</code> to Git + USB!</li>
 </ul>
-</li>
-<li><strong>GATE 1 CHECK (Hour 4):</strong> Live 4-mic I2S verified on hardware + FFT bin peak verified in sim + TDOA lag verified in sim + SRAM R/W + 8-bit LCD / <code>MAX7219</code> 7-seg / direct keys verified on hardware.</li>
-</ul>
-<h3>Phase 2: Hours 4 to 8: Core Standalone MVP Integration (GATE 2: MUST PASS!)</h3>
+<h3>Phase 2: <del>Hours 4 to 8</del> <strong>4:30 PM – 8:00 PM (BEFORE DINNER!)</strong>: Core Standalone MVP Integration (GATE 2: MUST PASS!)</h3>
 <ul>
-<li><strong>Task 2.1: One-Button <code>LEARN HEALTHY</code>, User Mask BRAM &amp; Layer 3 Persistence (<code>Karthik</code>, H4–H6)</strong><ul>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>2.1.1</code> Author <code>rpm_order_tracker.v</code> (slew-limited <code>k1</code> fundamental tracker + <code>1x, 2x, 3x</code> + <code>2 to 10 kHz</code> bearing band accumulators).</li>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>2.1.2</code> Author <code>baseline_scorer.v</code> with dual-port <code>512 x 16</code> healthy BRAM (<code>16</code>-frame <code>&gt;&gt; 4</code> average + clap outlier guard), dual-port <code>512 x 2</code> frequency mask BRAM (<code>w_k</code> defaulting to <code>2'b01</code> across bins <code>2..511</code>), <code>&lt; 35 us</code> streaming L1 scorer, and Layer 3 <code>F8</code> persistence FSM.</li>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>2.1.3</code> Verify <code>tb_path1_dsp_chain.v</code>: prove (a) <code>LEARN</code> saves baseline, (b) <code>2</code>-frame clap resets at <code>F2</code>, (c) <code>10</code>-frame bearing fault latches at <code>F8</code>, and (d) setting <code>w_k = 00</code> on <code>bin 21</code> (<code>~500 Hz</code>) zeroes a <code>500 Hz</code> tone's L1 score!</li>
+<li><strong>Task 2.1: One-Button <code>LEARN HEALTHY</code>, User Mask BRAM &amp; Layer 3 Persistence (<code>.sv</code>, 4:30 – 6:30 PM)</strong><ul>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>2.1.1</code> Author <code>rpm_order_tracker.sv</code> (slew-limited <code>k1</code> fundamental tracker + <code>1x, 2x, 3x</code> + <code>2 to 10 kHz</code> bearing band accumulators).</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>2.1.2</code> Author <code>baseline_scorer.sv</code> with dual-port <code>512 x 16</code> healthy BRAM (<code>16</code>-frame <code>&gt;&gt; 4</code> average + clap outlier guard), dual-port <code>512 x 2</code> frequency mask BRAM (<code>w_k</code> defaulting to <code>2'b01</code> across bins <code>2..511</code>), <code>&lt; 35 us</code> streaming L1 scorer, and Layer 3 <code>F8</code> persistence FSM.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>2.1.3</code> Verify <code>tb_path1_dsp_chain.sv</code>: prove (a) <code>LEARN</code> saves baseline, (b) <code>2</code>-frame clap resets at <code>F2</code>, (c) <code>10</code>-frame bearing fault latches at <code>F8</code>, and (d) setting <code>w_k = 00</code> on <code>bin 21</code> (<code>~500 Hz</code>) zeroes a <code>500 Hz</code> tone's L1 score!</li>
 </ul>
 </li>
-<li><strong>Task 2.2: End-to-End Path 1 Hardware Integration (<code>Karthik + Srivathsa + Nagabhushan</code>, H6–H8)</strong><ul>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>2.2.1</code> Connect <code>i2s_4ch_sync_rx -&gt; fifo_cdc_audio -&gt; beamformer -&gt; decim_hann -&gt; xfft -&gt; rpm_tracker -&gt; baseline_scorer -&gt; fault_fsm_ui -&gt; LCD / MAX7219 7-seg / Active Buzzer / Relay</code>.</li>
+<li><strong>Task 2.2: End-to-End Path 1 Hardware Integration (6:30 – 8:00 PM)</strong><ul>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>2.2.1</code> Connect <code>i2s_4ch_sync_rx.sv -&gt; fifo_cdc_audio -&gt; beamformer_4ch_das.sv -&gt; decim2x_hann_window.sv -&gt; xfft -&gt; rpm_order_tracker.sv -&gt; baseline_scorer.sv -&gt; fault_fsm_ui.sv -&gt; LCD / MAX7219 7-seg / 2048 Hz Buzzer / Relay</code>.</li>
 <li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>2.2.2</code> Synthesize, place &amp; route, verify <code>WNS &gt; 0 ns</code> at <code>100 MHz</code>, and program Artix-7.</li>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>2.2.3</code> <strong>Live Rig Calibration (<code>Priya</code>):</strong> Run <code>5 V</code> motor healthy -&gt; press direct key <code>SWA (D4)</code> (<code>LEARN</code>) -&gt; verify <code>HEALTHY MATCH</code> -&gt; attach imbalance clip &amp; rub tab -&gt; verify alarm latches in <code>~170 ms</code> -&gt; flip <code>SS0 (C9)</code> (<code>1-Mic</code> vs <code>4-Mic</code>) and clap loudly to tune threshold cleanly.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>2.2.3</code> <strong>Live Rig Calibration (Hardware Team):</strong> Run <code>5 V</code> motor healthy -&gt; press direct key <code>SWA (D4)</code> (<code>LEARN</code>) -&gt; verify <code>HEALTHY MATCH</code> -&gt; attach imbalance clip &amp; rub tab -&gt; verify alarm latches in <code>~170 ms</code> -&gt; flip <code>SS0 (C9)</code> (<code>1-Mic</code> vs <code>4-Mic</code>) and clap loudly to tune threshold cleanly.</li>
 </ul>
 </li>
-<li><strong>GATE 2 CHECK (Hour 8: MANDATORY MVP LOCK!):</strong> Both core <code>PSI_03</code> objectives (<code>4-mic</code> noise rejection + real-time spectral fault detection) working live on the <code>5 V</code> motor with zero PC/Wi-Fi. Save golden MVP <code>.bit</code> backup!</li>
+<li><strong>GATE 2 CHECK (8:00 PM — MANDATORY MVP LOCK BEFORE DINNER!):</strong> Both core <code>PSI_03</code> objectives (<code>4-mic</code> noise rejection + real-time spectral fault detection) working live on the <code>5 V</code> motor with zero PC/Wi-Fi. Commit <code>gate2-mvp</code> + copy <code>.bit</code> to USB &amp; Backup Laptop!</li>
 </ul>
-<h3>Phase 3: Hours 8 to 14: Path 2 TDOA, Path 3 SRAM/microSD &amp; Rulebook §8.3 Fallback (GATE 3)</h3>
+<h3>Phase 3: <del>Hours 8 to 14</del> <strong>8:30 PM – 1:30 AM (5h)</strong>: Path 2 TDOA, §8.3 Fallback &amp; Optional Path 3 SRAM/microSD (GATE 3)</h3>
 <ul>
-<li><strong>Task 3.1: Rulebook §8.3 Onboard DAC-to-ADC Fallback (<code>Srivathsa</code>, H8–H11)</strong><ul>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>3.1.1</code> <del><strong>Verify <code>J5</code> (<code>AD9744</code> DAC op-amp output) peak voltage is <code>&lt;= 3.3 V</code> with multimeter and check <code>LM35</code> jumper on <code>J8 pin 3</code></strong>;</del> <strong>NOTE: <code>U24 AD9744</code> is NOT POPULATED (DNP) on NMAMIT boards!</strong> Check <code>LM35</code> jumper on <code>J8 pin 3</code>; author <code>dac_adc_fallback.v</code> (DDS healthy motor tone + <code>SS4..SS5</code> selectable imbalance/bearing/clap injection -&gt; <del><strong>external <code>MCP4725</code> I2C DAC on spare <code>J16</code> OR <code>1-bit</code> Sigma-Delta RC DAC <code>1 kΩ + 0.1 µF</code></strong></del> <strong>Primary: direct internal digital DDS bypass inside <code>Input_MUX</code> (0 wires, keeps <code>SPIm</code> free!) OR Optional Analog: <code>1-bit</code> Sigma-Delta RC DAC (<code>1 kΩ + 10 nF</code>, <code>fc ≈ 16 kHz</code>) on spare <code>J16 (N3)</code></strong> -&gt; loopback jumper to <code>J8 pin 3</code> -&gt; <strong><code>12b MCP3202</code> SPI ADC via shared <code>SPIm</code> <code>adc_cs = H14</code> (pause <code>ESP32</code> <code>SPIm</code> bursts while <code>SS7=1</code>!)</strong> -&gt; Q1.15) and <code>input_mux.v</code> (<code>SS7</code>).</li>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>3.1.2</code> Unplug <code>J16</code> mics, flip <code>SS7=1</code>, run <code>LEARN</code> on synthetic healthy tone, inject synthetic bearing fault (<code>SS4..SS5=10</code>) and clap (<code>11</code>), confirm exact same alarm &amp; rejection behavior!</li>
+<li><strong>Task 3.1: Live Path 2 TDOA + 8-LED Integration (<code>.sv</code>, 8:30 – 10:30 PM)</strong><ul>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>3.2.1</code> Author &amp; simulate <code>tdoa_3pair_correlator.sv</code> (<code>3 pairs x +-14 lags</code>, <code>6 DSP48E1</code>) + <code>tb_tdoa_3pair.sv</code> + <code>tdoa_angle_led_lut.sv</code> connected to live <code>48 kHz</code> CDC stream + <code>band_energy_ok</code> gate from Path 1.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>3.2.2</code> Test 3-motor rig (<code>-40° / 0° / +40°</code>) &amp; broadband phone sound in the hackathon hall; tune IIR lag smoothing (<code>8</code> to <code>16</code> frames) so <code>LED1..LED8</code> track smoothly despite room echoes.</li>
 </ul>
 </li>
-<li><strong>Task 3.2: Live Path 2 TDOA + 8-LED Integration (<code>Priya</code>, H8–H12)</strong><ul>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>3.2.1</code> Connect <code>tdoa_3pair_correlator.v</code> and <code>tdoa_angle_led_lut.v</code> to live <code>48 kHz</code> CDC stream + <code>band_energy_ok</code> gate from Path 1.</li>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>3.2.2</code> Test dual <code>5 V</code> motors (<code>-40°</code> &amp; <code>+40°</code>) &amp; phone tone source in the hackathon hall; tune IIR lag smoothing (<code>8</code> to <code>16</code> frames) so <code>LED1..LED8</code> track smoothly despite room echoes.</li>
+<li><strong>Task 3.2: Rulebook §8.3 Internal DDS Fallback (<code>.sv</code>, 10:30 – 11:30 PM)</strong><ul>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>3.1.1</code> <strong>NOTE: <code>U24 AD9744</code> is NOT POPULATED (DNP) on NMAMIT boards!</strong> Author <code>dac_adc_fallback.sv</code> (<strong>Primary: direct internal digital DDS bypass inside <code>input_mux.sv</code> (<code>SS7</code>)</strong> — zero extra mentor-approval wires, keeps <code>SPIm</code> 100% free for ESP32! Optional analog <code>1 kΩ + 10 nF</code> RC -&gt; <code>J8.3</code> ONLY if explicitly requested + mentor-approved!).</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>3.1.2</code> Flip <code>SS7=1</code>, run <code>LEARN</code> on synthetic healthy tone, inject synthetic bearing fault (<code>SS4..SS5=10</code>) and clap (<code>11</code>), confirm exact same alarm &amp; rejection behavior!</li>
 </ul>
 </li>
-<li><strong>Task 3.3: Live Path 3 2.0s SRAM Ring Buffer &amp; microSD Export (<code>Nagabhushan</code>, H8–H13)</strong><ul>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>3.3.1</code> Wire <code>sram_blackbox_ctrl.v</code> (<code>ub_n=0, lb_n=0</code>) to decimated <code>24 kHz</code> 4-ch stream (<code>192,000</code> words = <code>2.0 s</code>), <code>F8</code> trigger -&gt; <code>0.5 s</code> post-capture (<code>48,000</code> words) -&gt; freeze!</li>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>3.3.2</code> Author <code>sd_spi_dumper.v</code> (<strong>dedicated <code>J6</code> pins <code>sd_sck=C11, sd_cmd=B12, sd_d0=D8, sd_d3=B11</code>, NOT <code>H14</code>!</strong>) and <code>scripts/unpack_sd_blackbox.py</code>; confirm Path 1/2 never stall during dump and frozen 2s fault audio plays back cleanly on laptop!</li>
+<li><strong>Task 3.3: Path 3 2.0s SRAM Ring Buffer &amp; microSD Export (<code>.sv</code>, 11:30 PM – 1:30 AM — <em>12:30 AM Scope-Cut Check!</em>)</strong><ul>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>3.3.1</code> Author &amp; test <code>sram_blackbox_ctrl.sv</code> (<code>40 ns</code> async FSM, <strong><code>sram_ub_n (P8)=0, sram_lb_n (T7)=0</code>!</strong>) wired to decimated <code>24 kHz</code> 4-ch stream (<code>192,000</code> words = <code>2.0 s</code>), <code>F8</code> trigger -&gt; <code>0.5 s</code> post-capture (<code>48,000</code> words) -&gt; freeze!</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>3.3.2</code> <em>(Drop FIRST at 12:30 AM if behind!)</em> Author <code>sd_spi_dumper.sv</code> (<strong>dedicated <code>J6</code> pins <code>sd_sck=C11, sd_cmd=B12, sd_d0=D8, sd_d3=B11</code>, NOT <code>H14</code>!</strong>) and <code>scripts/unpack_sd_blackbox.py</code>; confirm Path 1/2 never stall during dump and frozen 2s fault audio plays back cleanly on <code>16 GB</code> card!</li>
 </ul>
 </li>
-<li><strong>Task 3.4: Multi-Motor Beam Steering Hook (<code>Karthik</code>, H11–H14)</strong><ul>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>3.4.1</code> Verify integer delay LUT inside <code>beamformer_4ch_das.v</code> for <code>-40°</code>, <code>0°</code>, <code>+40°</code> steered via direct keys <del><code>* / 0 / #</code></del> <strong><code>SWE (C4) / SW0 (A13) / SWF (E5)</code></strong> or <del>UART</del> <strong><code>SPIm</code></strong> <code>CMD_SET_BEAM_STEER</code>.</li>
+<li><strong>GATE 3 CHECK (1:30 AM):</strong> Path 1 + Path 2 TDOA + §8.3 DDS (+ SRAM/SD if kept) running simultaneously with <code>WNS &gt; 0</code>, DSP <code>&lt; 30%</code>, BRAM <code>&lt; 30%</code>. Commit <code>gate3-hw</code> + USB backup!</li>
 </ul>
-</li>
-<li><strong>GATE 3 CHECK (Hour 14):</strong> Full 3-path Artix-7 hardware (<code>Path 1 + Path 2 + Path 3 + §8.3 Fallback</code>) running simultaneously with <code>WNS &gt; 0</code>, DSP <code>&lt; 30%</code>, BRAM <code>&lt; 30%</code>. Save golden 3-path <code>.bit</code> backup!</li>
-</ul>
-<h3>Phase 4: Hours 14 to 19: Judge-Suggested Interactive WebSocket Spectrum Analyzer &amp; Frequency Masking (GATE 4)</h3>
+<h3>Phase 4: <del>Hours 14 to 19</del> <strong>1:30 AM – 6:30 AM (5h)</strong>: Judge-Suggested Interactive WebSocket Spectrum Analyzer &amp; Frequency Masking (GATE 4)</h3>
 <ul>
-<li><strong>Task 4.1: Bidirectional <del>UART</del> Shared <code>SPIm</code> &amp; CRC8 Hardware Engine (<code>Srivathsa + Karthik</code>, H14–H17)</strong><ul>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>4.1.1</code> Author <del><code>uart_bidir_ctrl.v</code> (<code>460800</code> baud 8N1)</del> <strong><code>spim_esp32_adc_arbiter.v</code> (<code>4 MHz</code> Mode-0 SPI Master on <code>G11/G12/G14</code>, arbitrating <code>esp_cs=F14</code> and <code>adc_cs=H14</code>; backup: 2-wire <code>J16-&gt;J13</code> UART)</strong>: MOSI packs <code>144</code>-byte telemetry frame (<code>0xAA55</code>, status flags, RPM, L1, TDOA angle/lag, <code>mask_crc8</code>, <code>128</code> downsampled spectrum bars, <code>CRC8</code>) every <code>66.7 ms</code> (<code>15 Hz</code>, <code>288 us</code> burst).</li>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>4.1.2</code> Implement full-duplex MISO double-buffered parser for <code>CMD_SET_FREQ_MASK (0x01, 132B)</code>, <code>CMD_SET_BEAM_STEER (0x02, 5B)</code>, and <code>CMD_RESET_DEFAULT_MASK (0x03, 5B)</code>; commit <code>512 x 2-bit</code> weights to <code>baseline_scorer.v</code> BRAM ONLY when <code>CRC8</code> passes; flash <code>&quot;MASK UPDATED OK&quot;</code> on <code>16x2</code> LCD.</li>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>4.1.3</code> Verify corrupt-CRC resilience and <code>adc_cs</code>/<code>esp_cs</code> bus arbitration in <code>tb_sram_spim_mask.v</code> (corrupt packet must leave BRAM mask completely untouched).</li>
+<li><strong>Task 4.1: Bidirectional Shared <code>SPIm</code> &amp; CRC8 Hardware Engine (<code>.sv</code>, 1:30 – 3:30 AM)</strong><ul>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>4.1.1</code> Author <del><code>uart_bidir_ctrl.v</code> (<code>460800</code> baud 8N1)</del> <strong><code>spim_esp32_adc_arbiter.sv</code> (<code>4 MHz</code> Mode-0 SPI Master on <code>G11/G12/G14</code>, arbitrating <code>esp_cs=F14</code> and <code>adc_cs=H14</code> — NEVER assert both CS low at once per Training Slide 16!)</strong>: MOSI packs <code>144</code>-byte telemetry frame (<code>0xAA55</code>, status flags, RPM, L1, TDOA angle/lag, <code>mask_crc8</code>, <code>128</code> downsampled spectrum bars, <code>CRC8</code>) every <code>66.7 ms</code> (<code>15 Hz</code>, <code>288 us</code> burst).</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>4.1.2</code> Implement full-duplex MISO double-buffered parser for <code>CMD_SET_FREQ_MASK (0x01, 132B)</code>, <code>CMD_SET_BEAM_STEER (0x02, 5B)</code>, and <code>CMD_RESET_DEFAULT_MASK (0x03, 5B)</code>; commit <code>512 x 2-bit</code> weights to <code>baseline_scorer.sv</code> BRAM ONLY when <code>CRC8</code> passes; flash <code>&quot;MASK UPDATED OK&quot;</code> on <code>16x2</code> LCD.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>4.1.3</code> Verify corrupt-CRC resilience and <code>adc_cs</code>/<code>esp_cs</code> bus mutual exclusion in <code>tb_sram_spim_mask.sv</code>.</li>
 </ul>
 </li>
-<li><strong>Task 4.2: Optional <code>ESP32-C3</code> SoftAP WebSocket Spectrum Analyzer UI (<code>Nagabhushan</code>, H14–H18)</strong><ul>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>4.2.1</code> Program <code>esp32_softap_ws.ino</code> over dedicated USB-C <strong><code>J9</code></strong> (<code>BOOT=SW18</code>, <code>NRST=SW19</code>): launch local Wi-Fi SoftAP <code>AcoustiCore-7</code> (<code>192.168.4.1</code>, zero internet), configure <strong>SPI Slave (<code>GPIO5=SCK, GPIO7=MOSI, GPIO4=MISO, GPIO6=CS</code>)</strong> to bridge FPGA frames to WebSocket clients at <code>15 Hz</code> and queue browser mask/steer commands onto MISO.</li>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>4.2.2</code> Author self-contained <code>index_html.h</code> (<code>&lt; 18 KB</code>): live <code>&lt;canvas&gt;</code> spectrum bar chart (<code>0 to 12 kHz</code>), mouse/touch drag-to-mask brush (<code>Ignore 0x</code>, <code>Keep 1x</code>, <code>Boost 2x</code>, <code>Critical 4x</code>), 1-tap presets (<code>Default</code>, <code>Notch 50 Hz</code>, <code>Bearing 2–10 kHz</code>), <code>Apply Mask to FPGA</code> button with live <code>mask_crc8</code> ACK badge, polar TDOA radar, and multi-motor angle selector.</li>
+<li><strong>Task 4.2: Optional <code>ESP32-C3</code> SoftAP Wow-Factor WebSocket UI (3:30 – 5:30 AM)</strong><ul>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>4.2.1</code> Program <code>esp32_softap_ws.ino</code> over <strong><code>J9</code> (UPPER USB-C, board already powered on <code>J2</code>!)</strong> (<code>BOOT=SW18</code>, <code>NRST=SW19</code>): launch local Wi-Fi SoftAP <code>AcoustiCore-7</code> (<code>192.168.4.1</code>, zero internet), configure <strong>SPI Slave (<code>GPIO5=SCK, GPIO7=MOSI, GPIO4=MISO, GPIO6=CS</code>)</strong> to bridge FPGA frames to WebSocket clients at <code>15 Hz</code> and queue browser mask/steer commands onto MISO.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>4.2.2</code> Drop in Co-Pilot's standalone vanilla-JS <code>index_html.h</code> (<code>&lt; 20 KB</code>, zero CDN, designed with <code>unslop</code> + <code>design-taste-frontend</code> / Stitch): 60 fps <code>&lt;canvas&gt;</code> spectrum bar chart (<code>0 to 12 kHz</code>) + color-coded drag-to-mask EQ overlay (<code>Ignore 0x</code>, <code>Keep 1x</code>, <code>Boost 2x</code>, <code>Critical 4x</code>) + 1-tap presets + 4-band mini health strip + live <code>mask_crc8</code> ACK badge + glowing polar TDOA radar.</li>
 </ul>
 </li>
-<li><strong>Task 4.3: Live Frequency-Masking &amp; Standalone-Disconnect Proof (<code>All 4</code>, H18–H19)</strong><ul>
+<li><strong>Task 4.3: Live Frequency-Masking &amp; Standalone-Disconnect Proof (5:30 – 6:30 AM)</strong><ul>
 <li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>4.3.1</code> Play a loud steady <code>500 Hz</code> tone on a phone next to the motor -&gt; watch spike appear on browser spectrum -&gt; drag-mask <code>400 to 600 Hz</code> to <code>Ignore (0x)</code> -&gt; tap <code>Apply Mask</code> -&gt; confirm FPGA LCD shows <code>MASK UPDATED OK</code> and immediately stops alerting on <code>500 Hz</code> while STILL detecting a real motor rub fault!</li>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>4.3.2</code> Hold <code>ESP32-C3</code> in reset (<code>SW19</code>) -&gt; confirm Artix-7 continues detecting faults, pointing LEDs, driving LCD/<code>MAX7219</code> 7-seg/relay, and freezing SRAM with zero degradation.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>4.3.2</code> Hold <code>ESP32-C3</code> in reset (<code>SW19</code>) -&gt; confirm Artix-7 continues detecting faults, pointing LEDs, driving LCD/<code>MAX7219</code> 7-seg/<code>2048 Hz</code> buzzer/relay with zero degradation.</li>
 </ul>
 </li>
-<li><strong>GATE 4 CHECK (Hour 19: FULL FEATURE LOCK!):</strong> Judge-requested interactive frequency masking + multi-motor steering + all 3 hardware paths verified live end-to-end. Save golden <code>.bit</code> backup!</li>
+<li><strong>GATE 4 CHECK (6:30 AM: FULL FEATURE LOCK!):</strong> Judge-requested interactive frequency masking + Path 1 + Path 2 + §8.3 verified live end-to-end. Commit <code>gate4-ws-ui</code> + USB backup!</li>
 </ul>
-<h3>Phase 5: Hours 19 to 24: SPI Flash Cold Boot, Hardening &amp; Demo Rehearsals (GATE 5)</h3>
+<h3>Phase 5: <del>Hours 19 to 24</del> <strong>6:30 AM – 11:00 AM</strong>: SPI Flash Cold Boot, Hardening &amp; Demo Rehearsals (GATE 5: 10:00 AM FREEZE!)</h3>
 <ul>
-<li><strong>Task 5.1: Timing Closure, Utilization Audit &amp; SPI Flash Cold Boot (<code>Karthik + Srivathsa</code>, H19–H21)</strong><ul>
+<li><strong>Task 5.1: Timing Closure, Utilization Audit &amp; SPI Flash Cold Boot (6:30 – 8:30 AM, around 7:30 Breakfast)</strong><ul>
 <li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>5.1.1</code> Run final Vivado <code>impl_1</code>, screenshot final Timing Summary (<code>WNS &gt; 0</code>), Power, and Utilization report (<code>DSP48E1</code>, <code>BRAM</code>, <code>LUTs</code>) for judge display.</li>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>5.1.2</code> Generate <code>.mcs</code> / <code>.bin</code> flash image (<code>set_property BITSTREAM.GENERAL.CRC ENABLE [current_design]</code>) and program Anmaya onboard <strong><code>MX25L3233F</code></strong> (<code>32Mb</code>, base <code>0x00000000</code>) SPI Configuration Flash; <strong>flip <code>SW17=0, SW36=0, SW37=1</code> (Master SPI Flash boot!)</strong>, unplug USB-JTAG (<code>J1</code>), power-cycle board (or press <strong><code>BTN2 (PROGRAM)</code></strong>) and confirm <strong><code>DONE LED (D2)</code></strong> lights in <code>&lt; 3 s</code> autonomous cold boot!</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>5.1.2</code> Generate <code>.mcs</code> / <code>.bin</code> flash image (<code>set_property BITSTREAM.GENERAL.CRC ENABLE [current_design]</code>) and program Anmaya onboard <strong><code>MX25L3233F</code></strong> (<code>32Mb</code>, base <code>0x00000000</code>) SPI Configuration Flash (<strong>NEVER unplug power/USB while flashing per Slide 16!</strong>); with power OFF verify <strong><code>SW17=0, SW36=0, SW37=1</code> (Master SPI Flash boot!)</strong>, unplug USB-JTAG (<code>J1</code>), power-cycle <code>J2</code> (or press <strong><code>BTN2 (PROGRAM)</code></strong>) and confirm <strong><code>DONE LED (D2)</code></strong> lights in <code>&lt; 3 s</code> autonomous cold boot!</li>
 </ul>
 </li>
-<li><strong>Task 5.2: Soak Test &amp; Code Freeze (<code>All 4</code>, H21–H22)</strong><ul>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>5.2.1</code> Run 15-minute continuous soak test with dual motors running, repeated claps, music playback, TDOA angle moves, frequency mask toggles, and SRAM freeze/reset cycles.</li>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>5.2.2</code> <strong>HOUR 22 STRICT CODE FREEZE:</strong> Back up final <code>.bit</code>, <code>.mcs</code>, <code>esp32_ui/</code>, and Vivado utilization screenshots onto 2 USB drives + 2 laptops. Tape down mic bar and motor stand on demo table.</li>
+<li><strong>Task 5.2: Soak Test &amp; 10:00 AM Hard Code Freeze (8:30 – 10:00 AM)</strong><ul>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>5.2.1</code> Run 15-minute continuous soak test with 3 motors, repeated claps, music playback, <code>500 Hz</code> frequency mask toggles, and TDOA angle moves.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>5.2.2</code> <strong>10:00 AM STRICT CODE FREEZE:</strong> Git-tag <code>final-demo</code>; back up final <code>.bit</code>, <code>.mcs</code>, <code>esp32_ui/</code>, and Vivado utilization screenshots onto Backup Laptop + 2 USB drives. Tape down mic pod and A3 mat on demo table.</li>
 </ul>
 </li>
-<li><strong>Task 5.3: Live Demo Rehearsals (<code>All 4</code>, H22–H24)</strong><ul>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>5.3.1</code> Run 3 timed 5-minute full bench rehearsals following Section 8 choreography (each member owning their exact 60-second proof cleanly).</li>
-<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>5.3.2</code> Charge demo phone/laptop to 100%, verify spare mics/motor/loopback jumper are within arm's reach, and keep <a href="#harmful-link">handwritten_formula_sheet.pdf</a> on the desk.</li>
+<li><strong>Task 5.3: Timed 5-Min Demo + 5-Min Q&amp;A Rehearsals (10:00 – 11:00 AM, Judging at 11:30 AM)</strong><ul>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>5.3.1</code> Run 2 timed 5-minute full bench rehearsals following Section 8 choreography (leaving 5 minutes for judge Q&amp;A inside the ~10-min slot).</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" disabled/><code>5.3.2</code> Charge demo phone/laptop to 100%, verify spare mics/motor are within arm's reach, and keep <a href="#harmful-link">handwritten_formula_sheet.pdf</a> on the desk.</li>
 </ul>
 </li>
 </ul>
@@ -2238,16 +2229,16 @@
 <text x="972.5" y="984" font-family="Consolas, monospace" font-size="8.2" fill="#e2e8f0" text-anchor="middle">GPIO21</text>
 <rect x="596" y="1000" width="410" height="56" rx="6" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
 <text x="606" y="1016" font-family="Consolas, monospace" font-size="8.9" font-weight="800" fill="#991b1b">J2 BARREL (2.5mm*): 5-12V DC (Rec: 12V 1.5-2A, 200x115mm PCB)</text>
-<text x="606" y="1032" font-family="Consolas, monospace" font-size="8.9" font-weight="700" fill="#0f172a">USB-C J1 = FPGA JTAG  |  USB-C J9 = ESP32 (SW18 BOOT, SW19 NRST)</text>
-<text x="606" y="1047" font-family="Consolas, monospace" font-size="8.4" fill="#7f1d1d">*Datasheet=2.5mm vs Manual=2.1mm: verify tip + PWR 5V/3V3/1V8/1V0!</text>
+<text x="606" y="1032" font-family="Consolas, monospace" font-size="8.7" font-weight="700" fill="#0f172a">USB-C J1 (LOWER)=FPGA JTAG | J9 (UPPER)=ESP32 (Power J2 FIRST!)</text>
+<text x="606" y="1047" font-family="Consolas, monospace" font-size="8.4" fill="#7f1d1d">Organizer 12V adapter -> 4 PWR LEDs lit -> THEN plug USB J1/J9!</text>
 <rect x="20" y="1084" width="1000" height="236" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-<text x="34" y="1110" font-size="13.2" font-weight="800" fill="#38bdf8">6. PRE-POWER-ON HARDWARE WIRING CHECKLIST (VERIFY EVERY SINGLE LINE BEFORE PLUGGING IN!)</text>
-<text x="34" y="1136" font-family="Consolas, monospace" font-size="9.9" fill="#f8fafc"><tspan font-weight="800" fill="#34d399">☐ CHECK 1 (Power Polarity):</tspan> Measure J16 Col 1 = +3.30V and Col 2 = GND with multimeter BEFORE plugging in INMP441 mic bar. Check J2 barrel voltage!</text>
-<text x="34" y="1165" font-family="Consolas, monospace" font-size="9.9" fill="#f8fafc"><tspan font-weight="800" fill="#34d399">☐ CHECK 2 (Mic L/R Straps):</tspan> Verify continuity: M0 L/R -> GND, M1 L/R -> 3.3V, M2 L/R -> GND, M3 L/R -> 3.3V. Wrong L/R collides on SD0/SD1.</text>
-<text x="34" y="1194" font-family="Consolas, monospace" font-size="9.9" fill="#f8fafc"><tspan font-weight="800" fill="#34d399">☐ CHECK 3 (I2S Pull-Downs):</tspan> Confirm 100 kΩ resistors on SD0->GND and SD1->GND (no external 0.1 uF caps needed!). Keep mic cable <= 20 cm.</text>
+<text x="34" y="1110" font-size="13.0" font-weight="800" fill="#38bdf8">6. MANDATORY MENTOR-APPROVAL &amp; PRE-POWER-ON CHECKLIST (Compact_Board_Training.pptx!)</text>
+<text x="34" y="1136" font-family="Consolas, monospace" font-size="9.9" fill="#f8fafc"><tspan font-weight="800" fill="#34d399">☐ CHECK 1 (Mentor 5-Step):</tspan> Show mentor THIS page BEFORE connecting any wire! Connect w/ board OFF & unplugged; multimeter 3V3-GND no-beep -> recheck!</text>
+<text x="34" y="1165" font-family="Consolas, monospace" font-size="9.9" fill="#f8fafc"><tspan font-weight="800" fill="#34d399">☐ CHECK 2 (Power -> USB):</tspan> Plug 12V into J2 -> switch ON -> confirm ALL 4 PWR LEDs (5V0/3V3/1V8/1V0) -> ONLY THEN plug USB into J1 (lower) / J9 (upper)!</text>
+<text x="34" y="1194" font-family="Consolas, monospace" font-size="9.9" fill="#f8fafc"><tspan font-weight="800" fill="#34d399">☐ CHECK 3 (Mic Bar & L/R):</tspan> M0/M2 L/R->GND, M1/M3 L/R->3.3V; 100k pull-downs on SD0/SD1 (no external 0.1uF caps); cable <= 20 cm (~5.6 mA total @ 3.3V).</text>
 <text x="34" y="1223" font-family="Consolas, monospace" font-size="9.9" fill="#f8fafc"><tspan font-weight="800" fill="#34d399">☐ CHECK 4 (Motor Isolation):</tspan> Motor 5V GND NOT tied to FPGA GND! Use USB-A charger/bank + USB-A-to-C cable ONLY on 2-wire USB-C socket (never C-to-C PD!).</text>
-<text x="34" y="1252" font-family="Consolas, monospace" font-size="9.9" fill="#f8fafc"><tspan font-weight="800" fill="#34d399">☐ CHECK 5 (Config Switches):</tspan> SW17=0, SW36=0, SW37=1 works for BOTH Master SPI Flash & Vivado JTAG (1-0-1 = JTAG-only). Confirm DONE LED (D2) lights!</text>
-<text x="34" y="1281" font-family="Consolas, monospace" font-size="9.9" fill="#f8fafc"><tspan font-weight="800" fill="#34d399">☐ CHECK 6 (Pin & Bus Safety):</tspan> Tie lcd_rw(H3)=0, sram_ub_n(P8)=0, sram_lb_n(T7)=0; H14=ADC CS, B11=uSD CS; pause ESP32 SPIm if polling ADC (1k+10nF)!</text>
+<text x="34" y="1252" font-family="Consolas, monospace" font-size="9.9" fill="#f8fafc"><tspan font-weight="800" fill="#34d399">☐ CHECK 5 (Boot & Flash):</tspan> NEVER flip SW17/36/37 powered ON! 0-0-1 works for Flash & JTAG (MX25L3233F @ 0x0, BTN2 reload, D2 DONE; never unplug flashing).</text>
+<text x="34" y="1281" font-family="Consolas, monospace" font-size="9.9" fill="#f8fafc"><tspan font-weight="800" fill="#34d399">☐ CHECK 6 (Pin & Bus Safety):</tspan> Tie lcd_rw(H3)=0, ub_n(P8)=0, lb_n(T7)=0; K5=2048Hz buzzer; H14=ADC CS, B11=uSD CS; NEVER select ADC(H14) & ESP(F14) together!</text>
 </svg>
     </div>
   </div>
