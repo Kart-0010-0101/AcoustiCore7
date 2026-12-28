@@ -1,0 +1,45 @@
+# Vivado & Xilinx build/runtime artifacts (regenerate from .tcl / .sv / .xdc)
+*.jou
+*.log
+*.str
+*.dcp
+*.backup.jou
+*.backup.log
+.Xil/
+**/*.cache/
+**/*.hw/
+**/*.ip_user_files/
+**/*.runs/
+**/*.sim/
+**/*.gen/
+**/*.hbs/
+**/*.ioplanning/
+**/.Xil/
+vivado_pid*.debug
+webtalk*
+usage_statistics_webtalk.*
+
+# ESP32 / Arduino / PlatformIO build artifacts
+.pio/
+build/
+sdkconfig.old
+
+# Large Round 2 media & raw clips (keep repo lightweight & fast)
+clips/
+adobe_enhance/
+_archive_round2_previews/
+*.mp4
+*.wav
+*.mov
+*.zip
+*.docx
+*.pptx
+handwritten_formula_sheet.png
+
+# OS & Editor junk
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+__pycache__/
+*.pyc

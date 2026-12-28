@@ -1,0 +1,6 @@
+create_clock -period 41.667 -name sys_clk [get_ports clk_24mhz]
+set_property -dict {PACKAGE_PIN D13 IOSTANDARD LVCMOS33} [get_ports clk_24mhz]
+set_property -dict {PACKAGE_PIN E12 IOSTANDARD LVCMOS33} [get_ports {stepper_sig[0]}]
+set_property -dict {PACKAGE_PIN E13 IOSTANDARD LVCMOS33} [get_ports {stepper_sig[1]}]
+set_property -dict {PACKAGE_PIN E11 IOSTANDARD LVCMOS33} [get_ports {stepper_sig[2]}]
+set_property -dict {PACKAGE_PIN D11 IOSTANDARD LVCMOS33} [get_ports {stepper_sig[3]}]

@@ -1,0 +1,6 @@
+create_clock -period 41.667 -name sys_clk [get_ports clk_24mhz]
+set_property -dict {PACKAGE_PIN D13 IOSTANDARD LVCMOS33} [get_ports clk_24mhz]
+set_property -dict {PACKAGE_PIN H14 IOSTANDARD LVCMOS33} [get_ports adc_cs]
+set_property -dict {PACKAGE_PIN G11 IOSTANDARD LVCMOS33} [get_ports spi_sck]
+set_property -dict {PACKAGE_PIN G12 IOSTANDARD LVCMOS33} [get_ports spi_mosi]
+set_property -dict {PACKAGE_PIN G14 IOSTANDARD LVCMOS33} [get_ports spi_miso]
