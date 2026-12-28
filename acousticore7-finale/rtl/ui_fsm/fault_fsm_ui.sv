@@ -34,6 +34,12 @@ module fault_fsm_ui #(
     input  logic        fault_latched,
     input  logic [2:0]  fault_type,
 
+    // Phase 4 SPIm remote feedback (from ESP32-C3 WebSocket UI)
+    input  logic        spim_mask_updated,
+    input  logic        spim_mask_reset,
+    input  logic        spim_steer_wr,
+    input  logic [1:0]  spim_steer_val,
+
     // Control pulses / selects out to Path 1, Sec 8.3 DDS, & Path 3 SRAM/SD
     output logic        learn_req,
     output logic        unlearn_req,
@@ -66,6 +72,8 @@ module fault_fsm_ui #(
 
     logic [27:0] th_banner_cnt;
     logic        th_last_dir;    // 0 = [1] more sensitive (-TH), 1 = [2] less sensitive (+TH)
+    logic [27:0] mask_banner_cnt;
+    logic        mask_was_reset;
     logic [25:0] f_hold_cnt;
     logic [3:0]  persist_disp;   // Visual peak-hold of persist_cnt for readable LCD claps
 
@@ -78,9 +86,11 @@ module fault_fsm_ui #(
             db_cnt        <= '0;
             mic_sel       <= 2'b00;
             steer_sel     <= 2'b00;
-            th_banner_cnt <= 28'd0;
-            th_last_dir   <= 1'b0;
-            f_hold_cnt    <= 26'd0;
+            th_banner_cnt   <= 28'd0;
+            th_last_dir     <= 1'b0;
+            mask_banner_cnt <= 28'd0;
+            mask_was_reset  <= 1'b0;
+            f_hold_cnt      <= 26'd0;
             persist_disp  <= 4'd0;
         end else begin
             key_s0    <= keypad_sw;
@@ -95,10 +105,22 @@ module fault_fsm_ui #(
                 db_cnt <= db_cnt + 1'b1;
             end
 
-            // Beam angle selection via keypad [0]=0 deg, [E]=-40 deg, [F]=+40 deg
-            if (key_pulse[0])       steer_sel <= 2'b00;
+            // Beam angle selection via keypad [0]=0 deg, [E]=-40 deg, [F]=+40 deg, or WebSocket UI!
+            if (spim_steer_wr)      steer_sel <= spim_steer_val;
+            else if (key_pulse[0])  steer_sel <= 2'b00;
             else if (key_pulse[14]) steer_sel <= 2'b01;
             else if (key_pulse[15]) steer_sel <= 2'b10;
+
+            // 1.5 s confirmation banner when WebSocket applies/resets frequency mask
+            if (spim_mask_updated) begin
+                mask_banner_cnt <= TH_BANNER_TICKS[27:0];
+                mask_was_reset  <= 1'b0;
+            end else if (spim_mask_reset || key_pulse[11]) begin
+                mask_banner_cnt <= TH_BANNER_TICKS[27:0];
+                mask_was_reset  <= 1'b1;
+            end else if (mask_banner_cnt != 28'd0) begin
+                mask_banner_cnt <= mask_banner_cnt - 28'd1;
+            end
 
             // Mentor 4:1 single-mic noise MUX selection via keypad [4]=M0 .. [7]=M3
             if (key_pulse[4])      mic_sel <= 2'b00;
@@ -218,8 +240,9 @@ module fault_fsm_ui #(
     wire [7:0]  mode_ch = sw[0] ? "1" : "4";
     wire [7:0]  mic_ch  = 8'h30 + {6'd0, mic_sel};
     wire [23:0] mode_3c = sw[7] ? "DDS" : (sw[0] ? {"1M", mic_ch} : "4M ");
-    wire [7:0]  p_ch    = (persist_disp >= 4'd8) ? "8" : dig2ascii(persist_disp);
-    wire        show_th = (th_banner_cnt != 28'd0);
+    wire [7:0]  p_ch      = (persist_disp >= 4'd8) ? "8" : dig2ascii(persist_disp);
+    wire        show_th   = (th_banner_cnt != 28'd0);
+    wire        show_mask = (mask_banner_cnt != 28'd0);
 
     // -------------------------------------------------------------------------
     // 3. 16x2 Character LCD Screen Mux (30 Hz flicker-free refresh!)
@@ -231,6 +254,9 @@ module fault_fsm_ui #(
         end else if (learn_active) begin
             lcd_line0 = "LEARNING BASE...";
             lcd_line1 = {"FRAME ", dig2ascii(lf_t), dig2ascii(lf_o), "/64  OK "};
+        end else if (show_mask) begin
+            lcd_line0 = mask_was_reset ? "FREQ MASK RESET " : "MASK UPDATED OK ";
+            lcd_line1 = mask_was_reset ? "FACTORY 1X BANDS" : "FPGA BRAM ACTIVE";
         end else if (!baseline_valid) begin
             lcd_line0 = sw[7] ? "DDS FALLBACK 8.3" : {"ACOUSTICORE ", mode_3c, " "};
             lcd_line1 = show_th

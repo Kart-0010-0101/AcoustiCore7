@@ -74,7 +74,10 @@ module acousticore7_top #(
     output logic        sd_d3,
     input  logic        sd_det,
 
-    // Shared SPIm CS parks (Phase 4) + Buzzer & Relay
+    // Shared SPIm Bus (ESP32-C3 + MCP3202 CS interlock) + Buzzer & Relay
+    output logic        spi_sck,
+    output logic        spi_mosi,
+    input  logic        spi_miso,
     output logic        adc_cs,
     output logic        esp_cs,
     output logic        buzzer,
@@ -82,10 +85,6 @@ module acousticore7_top #(
 );
     // Normalize Anmaya Slide Switches: UP (toward LEDs) = 1 (ON), DOWN = 0 (OFF)
     wire [7:0] sw = ~slide_sw;
-
-    // Park unused SPIm chip selects HIGH (active in Phase 4)
-    assign adc_cs = 1'b1;
-    assign esp_cs = 1'b1;
 
     // -------------------------------------------------------------------------
     // 1. Dual-MMCM Clock Generation (100.000 MHz + 12.288000 MHz)
@@ -235,6 +234,17 @@ module acousticore7_top #(
     logic        [2:0]  fault_type;
     logic        [7:0]  mask_crc8;
 
+    // Phase 4 SPIm <-> ESP32-C3 full-duplex command signals
+    logic               spim_mask_wr_en;
+    logic        [8:0]  spim_mask_wr_addr;
+    logic        [1:0]  spim_mask_wr_w;
+    logic               spim_mask_reset, spim_mask_updated;
+    logic               spim_steer_wr;
+    logic        [1:0]  spim_steer_val;
+    logic               spim_learn_req, spim_ack_clear, spim_unlearn_req;
+    logic               spim_dump_req, spim_thresh_dec, spim_thresh_inc;
+    logic        [7:0]  spim_active_crc8;
+
     path1_fft_frontend #(
         .HANN_MEM_FILE (HANN_MEM_FILE)
     ) u_path1_fe (
@@ -286,16 +296,16 @@ module acousticore7_top #(
         .mag_valid          (fft_mag_valid),
         .frame_done         (fft_frame_done),
         .k1_bin             (k1_bin),
-        .learn_req          (learn_req),
-        .unlearn_req        (unlearn_req),
-        .ack_clear          (ack_clear),
-        .mask_reset         (mask_reset),
+        .learn_req          (learn_req   | spim_learn_req),
+        .unlearn_req        (unlearn_req | spim_unlearn_req),
+        .ack_clear          (ack_clear   | spim_ack_clear),
+        .mask_reset         (mask_reset  | spim_mask_reset),
         .force_default_mask (sw[6]),
-        .thresh_dec         (thresh_dec),
-        .thresh_inc         (thresh_inc),
-        .mask_wr_en         (1'b0), // Connected to SPIm ESP32 parser in Phase 4
-        .mask_wr_addr       (9'd0),
-        .mask_wr_w          (2'b01),
+        .thresh_dec         (thresh_dec  | spim_thresh_dec),
+        .thresh_inc         (thresh_inc  | spim_thresh_inc),
+        .mask_wr_en         (spim_mask_wr_en),
+        .mask_wr_addr       (spim_mask_wr_addr),
+        .mask_wr_w          (spim_mask_wr_w),
         .learn_settling     (learn_settling),
         .learn_active       (learn_active),
         .learn_frame_cnt    (learn_frame_cnt),
@@ -360,7 +370,7 @@ module acousticore7_top #(
             frozen_d1 <= sram_frozen;
         end
     end
-    wire sram_freeze_trig = (fault_latched && !fault_d1) || manual_dump_req;
+    wire sram_freeze_trig = (fault_latched && !fault_d1) || manual_dump_req || spim_dump_req;
     wire sd_dump_trig     = (sram_frozen && !frozen_d1);
 
     sram_blackbox_ctrl #(
@@ -372,7 +382,7 @@ module acousticore7_top #(
         .ch0            (aud_ch0), .ch1 (aud_ch1), .ch2 (aud_ch2), .ch3 (aud_ch3),
         .sample_en      (aud_valid),
         .freeze_req     (sram_freeze_trig),
-        .resume_req     (ack_clear && !sd_dump_busy),
+        .resume_req     ((ack_clear || spim_ack_clear) && !sd_dump_busy),
         .rd_req         (sram_rd_req),
         .rd_idx         (sram_rd_idx),
         .rd_data        (sram_rd_data),
@@ -509,9 +519,13 @@ module acousticore7_top #(
         .l1_score        (l1_score),
         .l1_thresh       (l1_thresh),
         .persist_cnt     (persist_cnt),
-        .fault_latched   (fault_latched),
-        .fault_type      (fault_type),
-        .learn_req       (learn_req),
+        .fault_latched     (fault_latched),
+        .fault_type        (fault_type),
+        .spim_mask_updated (spim_mask_updated),
+        .spim_mask_reset   (spim_mask_reset),
+        .spim_steer_wr     (spim_steer_wr),
+        .spim_steer_val    (spim_steer_val),
+        .learn_req         (learn_req),
         .unlearn_req     (unlearn_req),
         .ack_clear       (ack_clear),
         .mask_reset      (mask_reset),
@@ -559,6 +573,59 @@ module acousticore7_top #(
         .seg_clk    (seg_clk),
         .buzzer     (buzzer),
         .relay_out  (relay_out)
+    );
+
+    // -------------------------------------------------------------------------
+    // 9B. Phase 4 Shared SPIm <-> ESP32-C3 Full-Duplex Telemetry & Mask Engine
+    // -------------------------------------------------------------------------
+    spim_esp32_adc_arbiter #(
+        .FRAME_INTERVAL_TICKS (6_666_667), // 15.0 Hz @ 100 MHz
+        .SPI_HALF_TICKS       (25)         // 2.000 MHz Mode 0 SPI
+    ) u_spim_esp32 (
+        .clk_sys            (clk_sys),
+        .rst_sys_n          (rst_sys_n),
+        .fft_mag            (fft_mag),
+        .fft_bin            (fft_bin),
+        .fft_mag_valid      (fft_mag_valid),
+        .fault_latched      (fault_latched),
+        .learn_active       (learn_active),
+        .baseline_valid     (baseline_valid),
+        .sw_1mic            (sw[0]),
+        .sw_fallback        (sw[7]),
+        .sram_frozen        (sram_frozen),
+        .sram_post_cap      (sram_post_cap),
+        .sd_dump_busy       (sd_dump_busy),
+        .sd_err             (sd_err),
+        .custom_mask_active (custom_mask_active),
+        .steer_sel_in       (steer_sel),
+        .fault_type         (fault_type),
+        .rpm_est            (rpm_est),
+        .dom_freq_hz        (dom_freq_hz),
+        .l1_score           (l1_score),
+        .tdoa_angle_deg     (tdoa_angle_deg),
+        .tdoa_lag           (tdoa_lag),
+        .persist_cnt        (persist_cnt),
+        .mic_fault          (mic_fault_sys),
+        .hw_mask_reset      (mask_reset),
+        .mask_wr_en         (spim_mask_wr_en),
+        .mask_wr_addr       (spim_mask_wr_addr),
+        .mask_wr_w          (spim_mask_wr_w),
+        .cmd_mask_reset     (spim_mask_reset),
+        .cmd_mask_updated   (spim_mask_updated),
+        .cmd_steer_wr       (spim_steer_wr),
+        .cmd_steer_val      (spim_steer_val),
+        .cmd_learn_req      (spim_learn_req),
+        .cmd_ack_clear      (spim_ack_clear),
+        .cmd_unlearn_req    (spim_unlearn_req),
+        .cmd_dump_req       (spim_dump_req),
+        .cmd_thresh_dec     (spim_thresh_dec),
+        .cmd_thresh_inc     (spim_thresh_inc),
+        .active_mask_crc8   (spim_active_crc8),
+        .spi_sck            (spi_sck),
+        .spi_mosi           (spi_mosi),
+        .spi_miso           (spi_miso),
+        .esp_cs             (esp_cs),
+        .adc_cs             (adc_cs)
     );
 
     // -------------------------------------------------------------------------

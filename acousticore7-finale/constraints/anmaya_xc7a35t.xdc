@@ -115,10 +115,10 @@ set_property -dict {PACKAGE_PIN J4 IOSTANDARD LVCMOS33} [get_ports {lcd_d[5]}]
 set_property -dict {PACKAGE_PIN H2 IOSTANDARD LVCMOS33} [get_ports {lcd_d[6]}]
 set_property -dict {PACKAGE_PIN H1 IOSTANDARD LVCMOS33} [get_ports {lcd_d[7]}]
 
-## 9. Shared SPIm Bus (ESP32-C3 + MCP3202 ADC; CS pins H14/F14 active above!) (Task 4.1)
-# set_property -dict {PACKAGE_PIN G11 IOSTANDARD LVCMOS33} [get_ports spi_sck]
-# set_property -dict {PACKAGE_PIN G12 IOSTANDARD LVCMOS33} [get_ports spi_mosi]
-# set_property -dict {PACKAGE_PIN G14 IOSTANDARD LVCMOS33} [get_ports spi_miso]
+## 9. Shared SPIm Bus (ESP32-C3 + MCP3202 ADC; CS pins H14/F14 active above!) (Task 4.1 - ACTIVE!)
+set_property -dict {PACKAGE_PIN G11 IOSTANDARD LVCMOS33} [get_ports spi_sck]
+set_property -dict {PACKAGE_PIN G12 IOSTANDARD LVCMOS33} [get_ports spi_mosi]
+set_property -dict {PACKAGE_PIN G14 IOSTANDARD LVCMOS33} [get_ports spi_miso]
 
 ## 10. 256K x 16 External Async SRAM (U3 IS61WV25616EDBLL; Ctrl pins active above!) (Task 3.3 - ACTIVE!)
 set_property -dict {PACKAGE_PIN T12 IOSTANDARD LVCMOS33} [get_ports {sram_a[0]}]
