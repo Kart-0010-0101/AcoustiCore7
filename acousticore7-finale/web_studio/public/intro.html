@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AcoustiCore-7 — Cinema Intro</title>
+  <link rel="stylesheet" href="/vendor/fonts/400.css" />
+  <link rel="stylesheet" href="/vendor/fonts/500.css" />
+  <link rel="stylesheet" href="/vendor/fonts/600.css" />
+  <link rel="stylesheet" href="/vendor/fonts/700.css" />
+  <link rel="stylesheet" href="/css/intro.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/build/three.module.js",
+        "three/addons/": "/vendor/three/examples/jsm/",
+        "gsap": "/vendor/gsap/index.js",
+        "gsap/ScrollTrigger": "/vendor/gsap/ScrollTrigger.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="stage" aria-label="AcoustiCore-7 3D acoustic diagnostic cinema"></canvas>
+
+  <header id="top-chrome" aria-label="Intro navigation">
+    <a class="brand" href="/intro.html">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span>AcoustiCore-7</span>
+    </a>
+
+    <nav id="act-dots" aria-label="Story acts">
+      <button class="act-dot" data-stop="0.04" aria-label="Act 1"></button>
+      <button class="act-dot" data-stop="0.18" aria-label="Act 2"></button>
+      <button class="act-dot" data-stop="0.30" aria-label="Act 3"></button>
+      <button class="act-dot" data-stop="0.45" aria-label="Act 4"></button>
+      <button class="act-dot" data-stop="0.58" aria-label="Act 5"></button>
+      <button class="act-dot" data-stop="0.72" aria-label="Act 6"></button>
+      <button class="act-dot" data-stop="0.81" aria-label="Act 7"></button>
+      <button class="act-dot" data-stop="0.94" aria-label="Act 8"></button>
+    </nav>
+
+    <div class="chrome-right">
+      <span class="scroll-hint">Scroll / →</span>
+      <a class="portal-link" href="/">Live Demo →</a>
+    </div>
+  </header>
+
+  <main id="hud-layer" aria-live="polite">
+    <!-- Act 2: F1 Monogram + Specular Sweep -->
+    <section id="hud-f1" class="hud-panel" aria-label="2016 Malaysian GP Lap 40">
+      <div class="f1-mark-wrap">
+        <svg class="f1-monogram" viewBox="0 0 360 96" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="F1">
+          <defs>
+            <linearGradient id="f1-sweep-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="rgba(255,255,255,0)" />
+              <stop offset="42%" stop-color="rgba(245,158,11,0)" />
+              <stop offset="50%" stop-color="rgba(255,248,220,0.95)" />
+              <stop offset="58%" stop-color="rgba(245,158,11,0.35)" />
+              <stop offset="100%" stop-color="rgba(255,255,255,0)" />
+            </linearGradient>
+            <clipPath id="f1-clip">
+              <path d="M56 16H212L196 34H78L68 46H172L156 64H52L24 92H0L56 16Z" />
+              <path d="M236 16H278L208 92H166L236 16Z" />
+              <path d="M300 16H360L290 92H230L300 16Z" />
+            </clipPath>
+          </defs>
+          <g clip-path="url(#f1-clip)">
+            <rect x="0" y="0" width="360" height="96" fill="rgba(244,246,250,0.92)" />
+            <rect id="f1-sweep-bar" x="-160" y="-20" width="140" height="140" fill="url(#f1-sweep-grad)" />
+          </g>
+        </svg>
+      </div>
+      <div class="f1-stamp">2016 · MALAYSIAN GP · LAP 40</div>
+    </section>
+
+    <!-- Act 4: Single CAD Reticle Callout — Bearing -->
+    <section id="hud-bearing" class="hud-panel hud-callout" aria-label="Big-end bearing fatigue wear">
+      <div class="cad-reticle">
+        <span class="reticle-ring"></span>
+        <span class="reticle-line"></span>
+        <span class="reticle-label">BIG-END BEARING · FATIGUE WEAR</span>
+      </div>
+    </section>
+
+    <!-- Act 6: Single CAD Reticle Callout — Rotor Blade -->
+    <section id="hud-blade" class="hud-panel hud-callout" aria-label="Fan blade micro-fatigue crack">
+      <div class="cad-reticle cad-reticle--cyan">
+        <span class="reticle-ring"></span>
+        <span class="reticle-line"></span>
+        <span class="reticle-label">FAN BLADE · MICRO-FATIGUE CRACK</span>
+      </div>
+    </section>
+
+    <!-- Act 7: Kinetic Typography Pivot -->
+    <section id="hud-kinetic" class="hud-panel hud-scrim" aria-label="The solution">
+      <div class="kinetic-beat kinetic-beat-a">
+        <h1 class="kinetic-q">What is the solution?</h1>
+        <div class="amber-sweep" aria-hidden="true"></div>
+      </div>
+      <div class="kinetic-beat kinetic-beat-b">
+        <p class="kinetic-line kinetic-line-1">We cannot prevent every failure.</p>
+        <p class="kinetic-line kinetic-line-2">We help identify it before it breaks.</p>
+      </div>
+    </section>
+
+    <!-- Act 8A: Animated 3-Layer FSM Flow -->
+    <section id="hud-fsm" class="hud-panel hud-scrim" aria-label="Artix-7 FPGA 3-layer FSM pipeline">
+      <div class="fsm-stage">
+        <div class="fsm-kicker">ARTIX-7 XC7A15T · DETERMINISTIC PIPELINE</div>
+        <svg id="fsm-svg" viewBox="0 0 1160 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="3-layer FSM flow">
+          <defs>
+            <filter id="glow-amber" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="4" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <filter id="glow-cyan" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="4" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+
+          <!-- Connector rails -->
+          <g class="fsm-rails">
+            <line x1="202" y1="100" x2="248" y2="100" />
+            <line x1="432" y1="100" x2="478" y2="100" />
+            <line x1="662" y1="100" x2="708" y2="100" />
+            <line x1="892" y1="100" x2="938" y2="100" />
+          </g>
+
+          <!-- Animated signal packets -->
+          <g class="fsm-packets" filter="url(#glow-amber)">
+            <circle class="fsm-packet" data-edge="0" cx="202" cy="100" r="4.5" />
+            <circle class="fsm-packet" data-edge="1" cx="432" cy="100" r="4.5" />
+            <circle class="fsm-packet" data-edge="2" cx="662" cy="100" r="4.5" />
+            <circle class="fsm-packet" data-edge="3" cx="892" cy="100" r="4.5" />
+          </g>
+
+          <!-- Stage nodes -->
+          <g class="fsm-node" data-idx="0" transform="translate(20, 44)">
+            <rect width="182" height="112" rx="10" />
+            <text class="node-tag" x="16" y="28">INPUT</text>
+            <text class="node-title" x="16" y="60">4x INMP441</text>
+            <text class="node-sub" x="16" y="82">I2S Lockstep Array</text>
+            <text class="node-spec" x="16" y="102">48 kHz</text>
+          </g>
+
+          <g class="fsm-node" data-idx="1" transform="translate(250, 44)">
+            <rect width="182" height="112" rx="10" />
+            <text class="node-tag" x="16" y="28">LAYER 1</text>
+            <text class="node-title" x="16" y="60">Beamforming</text>
+            <text class="node-sub" x="16" y="82">Spatial DAS Filter</text>
+            <text class="node-spec" x="16" y="102">4-Mic Focus</text>
+          </g>
+
+          <g class="fsm-node" data-idx="2" transform="translate(480, 44)">
+            <rect width="182" height="112" rx="10" />
+            <text class="node-tag" x="16" y="28">LAYER 2</text>
+            <text class="node-title" x="16" y="60">1024-pt FFT</text>
+            <text class="node-sub" x="16" y="82">Spectral L1 Score</text>
+            <text class="node-spec" x="16" y="102">23.4 Hz/bin</text>
+          </g>
+
+          <g class="fsm-node" data-idx="3" transform="translate(710, 44)">
+            <rect width="182" height="112" rx="10" />
+            <text class="node-tag" x="16" y="28">LAYER 3</text>
+            <text class="node-title" x="16" y="60">F8 Gate</text>
+            <text class="node-sub" x="16" y="82">Temporal Persistence</text>
+            <text class="node-spec" x="16" y="102">170 ms</text>
+          </g>
+
+          <g class="fsm-node fsm-node--output" data-idx="4" transform="translate(940, 44)">
+            <rect width="200" height="112" rx="10" />
+            <text class="node-tag" x="16" y="28">OUTPUT</text>
+            <text class="node-title" x="16" y="60">TDOA + SRAM</text>
+            <text class="node-sub" x="16" y="82">2s Black-Box Capture</text>
+            <text class="node-spec" x="16" y="102">0 Cloud</text>
+          </g>
+        </svg>
+
+        <div class="fsm-metrics" aria-label="Hardware specs">
+          <span>48 kHz</span>
+          <span>23.4 Hz/bin</span>
+          <span>170 ms</span>
+          <span>0 Cloud</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Act 8B: Live Waveform & FFT Spectrum -> Portal -->
+    <section id="hud-portal" class="hud-panel hud-scrim" aria-label="Live waveform and FFT demo portal">
+      <div class="portal-stage">
+        <div class="signal-grid">
+          <div class="signal-card">
+            <div class="signal-head">
+              <span>TIME DOMAIN</span>
+              <span class="signal-unit">48 kHz PCM</span>
+            </div>
+            <canvas id="waveform-canvas" width="520" height="150"></canvas>
+          </div>
+          <div class="signal-card">
+            <div class="signal-head">
+              <span>1024-PT FFT SPECTRUM</span>
+              <span class="signal-unit">23.4 Hz/bin</span>
+            </div>
+            <canvas id="fft-canvas" width="520" height="150"></canvas>
+          </div>
+        </div>
+
+        <div class="persistence-bar" aria-label="F1 to F8 persistence gate">
+          <span class="pbar-label">F1–F8 GATE</span>
+          <div class="pbar-cells">
+            <span class="pbar-cell">F1</span>
+            <span class="pbar-cell">F2</span>
+            <span class="pbar-cell">F3</span>
+            <span class="pbar-cell">F4</span>
+            <span class="pbar-cell">F5</span>
+            <span class="pbar-cell">F6</span>
+            <span class="pbar-cell">F7</span>
+            <span class="pbar-cell">F8</span>
+          </div>
+        </div>
+
+        <p class="signature-line">Noise into diagnostic intelligence.</p>
+        <a class="cta-portal" href="/">Enter Live FPGA Workbench -&gt;</a>
+      </div>
+    </section>
+  </main>
+
+  <div id="scroll-runway" style="height: 850vh"></div>
+
+  <script type="module">
+    import { createIntroEngine } from '/js/intro_engine.js';
+    createIntroEngine(document.getElementById('stage'));
+  </script>
+</body>
+</html>

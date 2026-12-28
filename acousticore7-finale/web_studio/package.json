@@ -1,0 +1,16 @@
+{
+  "name": "acousticore7-web-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline local Web Studio & WebSocket proxy for AcoustiCore-7 (NMAMIT SYNTHESIZE 2026)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@fontsource/space-grotesk": "^5.1.0",
+    "gsap": "^3.12.5",
+    "three": "^0.170.0",
+    "ws": "^8.18.0"
+  }
+}
