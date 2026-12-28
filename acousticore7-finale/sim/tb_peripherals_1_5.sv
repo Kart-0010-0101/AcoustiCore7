@@ -179,6 +179,10 @@ module tb_peripherals_1_5;
             $fatal(1, "[FAIL] LCD Row 0 expected 'ACOUSTICORE-7   ', got '%s'", r0_str);
         if (r1_str != "G1.5 K:A  SW:01 ")
             $fatal(1, "[FAIL] LCD Row 1 expected 'G1.5 K:A  SW:01 ', got '%s'", r1_str);
+        if (spi_pkts[12] !== 16'h0101 || spi_pkts[13] !== 16'h0285 ||
+            spi_pkts[14] !== 16'h0301 || spi_pkts[15] !== 16'h0400)
+            $fatal(1, "[FAIL] MAX7219 L->R digits mismatch for '15.10': %h %h %h %h",
+                   spi_pkts[12], spi_pkts[13], spi_pkts[14], spi_pkts[15]);
         if (seg_d3 !== 4'd1 || seg_d2 !== 4'd5 || seg_d1 !== 4'd1 || seg_d0 !== 4'd0)
             $fatal(1, "[FAIL] 7-Seg expected 15.10 after SWA, got %0d%0d.%0d%0d", seg_d3, seg_d2, seg_d1, seg_d0);
 

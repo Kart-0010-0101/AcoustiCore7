@@ -66,10 +66,11 @@ module max7219_seg7_led_driver #(
                         3'd1: shift <= 16'h09FF; // Code-B BCD decode all digits
                         3'd2: shift <= 16'h0A08; // Intensity medium-high
                         3'd3: shift <= 16'h0B03; // Scan limit = 4 digits (0..3)
-                        3'd4: shift <= {8'h01, dp[0], 3'b000, d0}; // Digit 0 (LSD)
-                        3'd5: shift <= {8'h02, dp[1], 3'b000, d1}; // Digit 1
-                        3'd6: shift <= {8'h03, dp[2], 3'b000, d2}; // Digit 2
-                        3'd7: shift <= {8'h04, dp[3], 3'b000, d3}; // Digit 3 (MSD)
+                        // Hardware-verified on Anmaya board: 0x01=leftmost (d3) .. 0x04=rightmost (d0)
+                        3'd4: shift <= {8'h01, dp[3], 3'b000, d3}; // Leftmost digit (MSD)
+                        3'd5: shift <= {8'h02, dp[2], 3'b000, d2};
+                        3'd6: shift <= {8'h03, dp[1], 3'b000, d1};
+                        3'd7: shift <= {8'h04, dp[0], 3'b000, d0}; // Rightmost digit (LSD)
                     endcase
                     state <= 6'd1;
                 end else if (state <= 6'd32) begin
