@@ -140,15 +140,19 @@ module baseline_scorer #(
     // Effective weight w_k (honors SS6 force_default_mask!)
     wire [1:0] eff_w = force_default_mask ? ((s1_bin < 9'd2) ? 2'b00 : 2'b01) : mask_rd;
 
-    // Combinational |mag - base| and 2-bit shift weight in Stage 1
+    // Combinational |mag - base| with Rayleigh noise-floor deadband + 2-bit shift weight
+    // Soft-threshold deadband ignores < 25% + 16 random hall-noise jitter per bin so
+    // healthy L1 sits near 0 while real motor/bearing peaks pop cleanly above threshold!
     wire [15:0] raw_diff = (s1_mag >= base_rd) ? (s1_mag - base_rd) : (base_rd - s1_mag);
+    wire [15:0] bin_dbnd = {2'b00, base_rd[15:2]} + 16'd16; // 25% of baseline + 16 floor
+    wire [15:0] adj_diff = (raw_diff > bin_dbnd) ? (raw_diff - bin_dbnd) : 16'd0;
     logic [17:0] w_diff_s1;
     always_comb begin
         unique case (eff_w)
-            2'b00: w_diff_s1 = 18'd0;              // IGNORE / MASKED OUT (0x)
-            2'b01: w_diff_s1 = {2'b00, raw_diff};  // KEEP NORMAL (1x)
-            2'b10: w_diff_s1 = {1'b0, raw_diff, 1'b0}; // WATCH (2x)
-            2'b11: w_diff_s1 = {raw_diff, 2'b00};  // CRITICAL (4x)
+            2'b00: w_diff_s1 = 18'd0;                   // IGNORE / MASKED OUT (0x)
+            2'b01: w_diff_s1 = {2'b00, adj_diff};       // KEEP NORMAL (1x)
+            2'b10: w_diff_s1 = {1'b0, adj_diff, 1'b0};  // WATCH (2x)
+            2'b11: w_diff_s1 = {adj_diff, 2'b00};       // CRITICAL (4x)
         endcase
     end
 
@@ -243,11 +247,11 @@ module baseline_scorer #(
                 mask_crc8 <= {mask_crc8[6:0], mask_crc8[7]} ^ mask_wr_addr[7:0] ^ {6'd0, mask_wr_w};
             end
 
-            // 2. Live bench threshold nudging (SW1 = -12.5%, SW2 = +12.5%)
-            if (thresh_dec && l1_thresh > 24'd1000) begin
-                l1_thresh <= l1_thresh - (l1_thresh >> 3);
-            end else if (thresh_inc && l1_thresh < 24'd8_000_000) begin
-                l1_thresh <= l1_thresh + (l1_thresh >> 3);
+            // 2. Live bench threshold nudging (SW1 = -25% more sensitive, SW2 = +25% less sensitive)
+            if (thresh_dec && l1_thresh > 24'd400) begin
+                l1_thresh <= l1_thresh - (l1_thresh >> 2);
+            end else if (thresh_inc && l1_thresh < 24'd12_000_000) begin
+                l1_thresh <= l1_thresh + (l1_thresh >> 2);
             end
 
             // 3. LEARN trigger & ACK/Clear handling

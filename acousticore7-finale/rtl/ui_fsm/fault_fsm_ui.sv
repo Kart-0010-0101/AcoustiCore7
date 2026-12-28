@@ -34,12 +34,15 @@ module fault_fsm_ui #(
     input  logic        fault_latched,
     input  logic [2:0]  fault_type,
 
-    // Control pulses / selects out to Path 1 DSP
+    // Control pulses / selects out to Path 1, Sec 8.3 DDS, & Path 3 SRAM/SD
     output logic        learn_req,
     output logic        ack_clear,
     output logic        mask_reset,
+    output logic        manual_dump_req,
+    output logic        dds_clap_trig,
     output logic        thresh_dec,
     output logic        thresh_inc,
+    output logic [1:0]  mic_sel,
     output logic [1:0]  steer_sel,
 
     // Display & actuator outputs
@@ -72,6 +75,7 @@ module fault_fsm_ui #(
             key_stable    <= 16'h0000;
             key_pulse     <= 16'h0000;
             db_cnt        <= '0;
+            mic_sel       <= 2'b00;
             steer_sel     <= 2'b00;
             th_banner_cnt <= 28'd0;
             th_last_dir   <= 1'b0;
@@ -94,6 +98,12 @@ module fault_fsm_ui #(
             if (key_pulse[0])       steer_sel <= 2'b00;
             else if (key_pulse[14]) steer_sel <= 2'b01;
             else if (key_pulse[15]) steer_sel <= 2'b10;
+
+            // Mentor 4:1 single-mic noise MUX selection via keypad [4]=M0 .. [7]=M3
+            if (key_pulse[4])      mic_sel <= 2'b00;
+            else if (key_pulse[5]) mic_sel <= 2'b01;
+            else if (key_pulse[6]) mic_sel <= 2'b10;
+            else if (key_pulse[7]) mic_sel <= 2'b11;
 
             // 1.5 s threshold banner trigger when [1] or [2] pressed
             if (key_pulse[1]) begin
@@ -121,11 +131,13 @@ module fault_fsm_ui #(
         end
     end
 
-    assign learn_req  = key_pulse[10]; // [A] LEARN HEALTHY (0.5 s settle + 64 frames)
-    assign mask_reset = key_pulse[11]; // [B] Reset User Mask
-    assign ack_clear  = key_pulse[13]; // [D] ACK / Clear Fault
-    assign thresh_dec = key_pulse[1];  // [1] Threshold -12.5% (more sensitive)
-    assign thresh_inc = key_pulse[2];  // [2] Threshold +12.5% (less sensitive)
+    assign learn_req       = key_pulse[10]; // [A] LEARN HEALTHY (0.5 s settle + 64 frames)
+    assign mask_reset      = key_pulse[11]; // [B] Reset User Mask
+    assign manual_dump_req = key_pulse[12]; // [C] Manual SRAM freeze + microSD dump
+    assign ack_clear       = key_pulse[13]; // [D] ACK / Clear Fault + resume SRAM
+    assign dds_clap_trig   = key_pulse[9];  // [9] Fire 40 ms clap burst in Sec 8.3 DDS mode
+    assign thresh_dec      = key_pulse[1];  // [1] Threshold -25% (more sensitive)
+    assign thresh_inc      = key_pulse[2];  // [2] Threshold +25% (less sensitive)
 
     // -------------------------------------------------------------------------
     // 2. Time-Multiplexed 14-Bit Binary -> 4-Digit BCD Engine (Double-Dabble)
@@ -201,9 +213,11 @@ module fault_fsm_ui #(
         else                               begin lf_t = 4'd0; lf_o = learn_frame_cnt[3:0];    end
     end
 
-    wire [7:0] mode_ch = sw[0] ? "1" : "4";
-    wire [7:0] p_ch    = (persist_disp >= 4'd8) ? "8" : dig2ascii(persist_disp);
-    wire       show_th = (th_banner_cnt != 28'd0);
+    wire [7:0]  mode_ch = sw[0] ? "1" : "4";
+    wire [7:0]  mic_ch  = 8'h30 + {6'd0, mic_sel};
+    wire [23:0] mode_3c = sw[7] ? "DDS" : (sw[0] ? {"1M", mic_ch} : "4M ");
+    wire [7:0]  p_ch    = (persist_disp >= 4'd8) ? "8" : dig2ascii(persist_disp);
+    wire        show_th = (th_banner_cnt != 28'd0);
 
     // -------------------------------------------------------------------------
     // 3. 16x2 Character LCD Screen Mux (30 Hz flicker-free refresh!)
@@ -216,7 +230,7 @@ module fault_fsm_ui #(
             lcd_line0 = "LEARNING BASE...";
             lcd_line1 = {"FRAME ", dig2ascii(lf_t), dig2ascii(lf_o), "/64  OK "};
         end else if (!baseline_valid) begin
-            lcd_line0 = {"ACOUSTICORE-7 ", mode_ch, "M"};
+            lcd_line0 = sw[7] ? "DDS FALLBACK 8.3" : {"ACOUSTICORE ", mode_3c, " "};
             lcd_line1 = show_th
                         ? {"TH:", dig2ascii(th_bcd[15:12]), dig2ascii(th_bcd[11:8]),
                            dig2ascii(th_bcd[7:4]), dig2ascii(th_bcd[3:0]),
@@ -237,7 +251,7 @@ module fault_fsm_ui #(
                         : {"L1:", dig2ascii(l1_bcd[15:12]), dig2ascii(l1_bcd[11:8]),
                            dig2ascii(l1_bcd[7:4]), dig2ascii(l1_bcd[3:0]), "  [D]ACK "};
         end else begin
-            lcd_line0 = {"OK ", mode_ch, "M  RPM:", dig2ascii(rpm_bcd[15:12]),
+            lcd_line0 = {"OK ", mode_3c, " RPM:", dig2ascii(rpm_bcd[15:12]),
                          dig2ascii(rpm_bcd[11:8]), dig2ascii(rpm_bcd[7:4]),
                          dig2ascii(rpm_bcd[3:0]), " "};
             lcd_line1 = show_th

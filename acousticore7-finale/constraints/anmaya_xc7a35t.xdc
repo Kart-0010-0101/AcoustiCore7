@@ -120,50 +120,50 @@ set_property -dict {PACKAGE_PIN H1 IOSTANDARD LVCMOS33} [get_ports {lcd_d[7]}]
 # set_property -dict {PACKAGE_PIN G12 IOSTANDARD LVCMOS33} [get_ports spi_mosi]
 # set_property -dict {PACKAGE_PIN G14 IOSTANDARD LVCMOS33} [get_ports spi_miso]
 
-## 10. 256K x 16 External Async SRAM (U3 IS61WV25616EDBLL; Ctrl pins active above!) (Task 3.3)
-# set_property -dict {PACKAGE_PIN T12 IOSTANDARD LVCMOS33} [get_ports {sram_a[0]}]
-# set_property -dict {PACKAGE_PIN R12 IOSTANDARD LVCMOS33} [get_ports {sram_a[1]}]
-# set_property -dict {PACKAGE_PIN T13 IOSTANDARD LVCMOS33} [get_ports {sram_a[2]}]
-# set_property -dict {PACKAGE_PIN T14 IOSTANDARD LVCMOS33} [get_ports {sram_a[3]}]
-# set_property -dict {PACKAGE_PIN T15 IOSTANDARD LVCMOS33} [get_ports {sram_a[4]}]
-# set_property -dict {PACKAGE_PIN P13 IOSTANDARD LVCMOS33} [get_ports {sram_a[5]}]
-# set_property -dict {PACKAGE_PIN R13 IOSTANDARD LVCMOS33} [get_ports {sram_a[6]}]
-# set_property -dict {PACKAGE_PIN N12 IOSTANDARD LVCMOS33} [get_ports {sram_a[7]}]
-# set_property -dict {PACKAGE_PIN N11 IOSTANDARD LVCMOS33} [get_ports {sram_a[8]}]
-# set_property -dict {PACKAGE_PIN P11 IOSTANDARD LVCMOS33} [get_ports {sram_a[9]}]
-# set_property -dict {PACKAGE_PIN R7  IOSTANDARD LVCMOS33} [get_ports {sram_a[10]}]
-# set_property -dict {PACKAGE_PIN T8  IOSTANDARD LVCMOS33} [get_ports {sram_a[11]}]
-# set_property -dict {PACKAGE_PIN R8  IOSTANDARD LVCMOS33} [get_ports {sram_a[12]}]
-# set_property -dict {PACKAGE_PIN T9  IOSTANDARD LVCMOS33} [get_ports {sram_a[13]}]
-# set_property -dict {PACKAGE_PIN M6  IOSTANDARD LVCMOS33} [get_ports {sram_a[14]}]
-# set_property -dict {PACKAGE_PIN T5  IOSTANDARD LVCMOS33} [get_ports {sram_a[15]}]
-# set_property -dict {PACKAGE_PIN R6  IOSTANDARD LVCMOS33} [get_ports {sram_a[16]}]
-# set_property -dict {PACKAGE_PIN R5  IOSTANDARD LVCMOS33} [get_ports {sram_a[17]}]
-# set_property -dict {PACKAGE_PIN R16 IOSTANDARD LVCMOS33} [get_ports {sram_d[0]}]
-# set_property -dict {PACKAGE_PIN P15 IOSTANDARD LVCMOS33} [get_ports {sram_d[1]}]
-# set_property -dict {PACKAGE_PIN P16 IOSTANDARD LVCMOS33} [get_ports {sram_d[2]}]
-# set_property -dict {PACKAGE_PIN N16 IOSTANDARD LVCMOS33} [get_ports {sram_d[3]}]
-# set_property -dict {PACKAGE_PIN M16 IOSTANDARD LVCMOS33} [get_ports {sram_d[4]}]
-# set_property -dict {PACKAGE_PIN M14 IOSTANDARD LVCMOS33} [get_ports {sram_d[5]}]
-# set_property -dict {PACKAGE_PIN N14 IOSTANDARD LVCMOS33} [get_ports {sram_d[6]}]
-# set_property -dict {PACKAGE_PIN P14 IOSTANDARD LVCMOS33} [get_ports {sram_d[7]}]
-# set_property -dict {PACKAGE_PIN T10 IOSTANDARD LVCMOS33} [get_ports {sram_d[8]}]
-# set_property -dict {PACKAGE_PIN N9  IOSTANDARD LVCMOS33} [get_ports {sram_d[9]}]
-# set_property -dict {PACKAGE_PIN P9  IOSTANDARD LVCMOS33} [get_ports {sram_d[10]}]
-# set_property -dict {PACKAGE_PIN N6  IOSTANDARD LVCMOS33} [get_ports {sram_d[11]}]
-# set_property -dict {PACKAGE_PIN R10 IOSTANDARD LVCMOS33} [get_ports {sram_d[12]}]
-# set_property -dict {PACKAGE_PIN P10 IOSTANDARD LVCMOS33} [get_ports {sram_d[13]}]
-# set_property -dict {PACKAGE_PIN M12 IOSTANDARD LVCMOS33} [get_ports {sram_d[14]}]
-# set_property -dict {PACKAGE_PIN R11 IOSTANDARD LVCMOS33} [get_ports {sram_d[15]}]
+## 10. 256K x 16 External Async SRAM (U3 IS61WV25616EDBLL; Ctrl pins active above!) (Task 3.3 - ACTIVE!)
+set_property -dict {PACKAGE_PIN T12 IOSTANDARD LVCMOS33} [get_ports {sram_a[0]}]
+set_property -dict {PACKAGE_PIN R12 IOSTANDARD LVCMOS33} [get_ports {sram_a[1]}]
+set_property -dict {PACKAGE_PIN T13 IOSTANDARD LVCMOS33} [get_ports {sram_a[2]}]
+set_property -dict {PACKAGE_PIN T14 IOSTANDARD LVCMOS33} [get_ports {sram_a[3]}]
+set_property -dict {PACKAGE_PIN T15 IOSTANDARD LVCMOS33} [get_ports {sram_a[4]}]
+set_property -dict {PACKAGE_PIN P13 IOSTANDARD LVCMOS33} [get_ports {sram_a[5]}]
+set_property -dict {PACKAGE_PIN R13 IOSTANDARD LVCMOS33} [get_ports {sram_a[6]}]
+set_property -dict {PACKAGE_PIN N12 IOSTANDARD LVCMOS33} [get_ports {sram_a[7]}]
+set_property -dict {PACKAGE_PIN N11 IOSTANDARD LVCMOS33} [get_ports {sram_a[8]}]
+set_property -dict {PACKAGE_PIN P11 IOSTANDARD LVCMOS33} [get_ports {sram_a[9]}]
+set_property -dict {PACKAGE_PIN R7  IOSTANDARD LVCMOS33} [get_ports {sram_a[10]}]
+set_property -dict {PACKAGE_PIN T8  IOSTANDARD LVCMOS33} [get_ports {sram_a[11]}]
+set_property -dict {PACKAGE_PIN R8  IOSTANDARD LVCMOS33} [get_ports {sram_a[12]}]
+set_property -dict {PACKAGE_PIN T9  IOSTANDARD LVCMOS33} [get_ports {sram_a[13]}]
+set_property -dict {PACKAGE_PIN M6  IOSTANDARD LVCMOS33} [get_ports {sram_a[14]}]
+set_property -dict {PACKAGE_PIN T5  IOSTANDARD LVCMOS33} [get_ports {sram_a[15]}]
+set_property -dict {PACKAGE_PIN R6  IOSTANDARD LVCMOS33} [get_ports {sram_a[16]}]
+set_property -dict {PACKAGE_PIN R5  IOSTANDARD LVCMOS33} [get_ports {sram_a[17]}]
+set_property -dict {PACKAGE_PIN R16 IOSTANDARD LVCMOS33} [get_ports {sram_d[0]}]
+set_property -dict {PACKAGE_PIN P15 IOSTANDARD LVCMOS33} [get_ports {sram_d[1]}]
+set_property -dict {PACKAGE_PIN P16 IOSTANDARD LVCMOS33} [get_ports {sram_d[2]}]
+set_property -dict {PACKAGE_PIN N16 IOSTANDARD LVCMOS33} [get_ports {sram_d[3]}]
+set_property -dict {PACKAGE_PIN M16 IOSTANDARD LVCMOS33} [get_ports {sram_d[4]}]
+set_property -dict {PACKAGE_PIN M14 IOSTANDARD LVCMOS33} [get_ports {sram_d[5]}]
+set_property -dict {PACKAGE_PIN N14 IOSTANDARD LVCMOS33} [get_ports {sram_d[6]}]
+set_property -dict {PACKAGE_PIN P14 IOSTANDARD LVCMOS33} [get_ports {sram_d[7]}]
+set_property -dict {PACKAGE_PIN T10 IOSTANDARD LVCMOS33} [get_ports {sram_d[8]}]
+set_property -dict {PACKAGE_PIN N9  IOSTANDARD LVCMOS33} [get_ports {sram_d[9]}]
+set_property -dict {PACKAGE_PIN P9  IOSTANDARD LVCMOS33} [get_ports {sram_d[10]}]
+set_property -dict {PACKAGE_PIN N6  IOSTANDARD LVCMOS33} [get_ports {sram_d[11]}]
+set_property -dict {PACKAGE_PIN R10 IOSTANDARD LVCMOS33} [get_ports {sram_d[12]}]
+set_property -dict {PACKAGE_PIN P10 IOSTANDARD LVCMOS33} [get_ports {sram_d[13]}]
+set_property -dict {PACKAGE_PIN M12 IOSTANDARD LVCMOS33} [get_ports {sram_d[14]}]
+set_property -dict {PACKAGE_PIN R11 IOSTANDARD LVCMOS33} [get_ports {sram_d[15]}]
 
-## 11. Dedicated microSD Card Slot - J6 (Separate from SPIm!) (Task 3.3)
-# set_property -dict {PACKAGE_PIN D8  IOSTANDARD LVCMOS33} [get_ports sd_d0]  ; # MISO
+## 11. Dedicated microSD Card Slot - J6 (Separate from SPIm!) (Task 3.3 - ACTIVE!)
+set_property -dict {PACKAGE_PIN D8  IOSTANDARD LVCMOS33} [get_ports sd_d0]  ; # MISO
 # set_property -dict {PACKAGE_PIN D9  IOSTANDARD LVCMOS33} [get_ports sd_d1]
 # set_property -dict {PACKAGE_PIN B10 IOSTANDARD LVCMOS33} [get_ports sd_d2]
-# set_property -dict {PACKAGE_PIN B11 IOSTANDARD LVCMOS33} [get_ports sd_d3]  ; # SPI CS (NOT H14!)
-# set_property -dict {PACKAGE_PIN B12 IOSTANDARD LVCMOS33} [get_ports sd_cmd] ; # MOSI
-# set_property -dict {PACKAGE_PIN C11 IOSTANDARD LVCMOS33} [get_ports sd_sck] ; # CLK
-# set_property -dict {PACKAGE_PIN C12 IOSTANDARD LVCMOS33} [get_ports sd_det] ; # Card Detect
+set_property -dict {PACKAGE_PIN B11 IOSTANDARD LVCMOS33} [get_ports sd_d3]  ; # SPI CS (NOT H14!)
+set_property -dict {PACKAGE_PIN B12 IOSTANDARD LVCMOS33} [get_ports sd_cmd] ; # MOSI
+set_property -dict {PACKAGE_PIN C11 IOSTANDARD LVCMOS33} [get_ports sd_sck] ; # CLK
+set_property -dict {PACKAGE_PIN C12 IOSTANDARD LVCMOS33} [get_ports sd_det] ; # Card Detect
 
 ## 12. Optional Onboard DC Motor Driver - U28 DRV8833 (M1)
 # set_property -dict {PACKAGE_PIN F12 IOSTANDARD LVCMOS33} [get_ports dc_motor_in1]

@@ -19,6 +19,7 @@ module path1_fft_frontend #(
     input  logic signed [15:0] ch3,
     input  logic               sample_en,
     input  logic               sw_1mic_bypass,
+    input  logic        [1:0]  mic_sel,
     input  logic        [1:0]  steer_sel,
 
     // 24 kHz decimated beamformed tap (for Path 3 SRAM / debug)
@@ -64,6 +65,7 @@ module path1_fft_frontend #(
         .ch3            (ch3),
         .sample_en      (sample_en),
         .sw_1mic_bypass (sw_1mic_bypass),
+        .mic_sel        (mic_sel),
         .steer_sel      (steer_sel),
         .bf_out         (bf_out),
         .bf_valid       (bf_valid)

@@ -1,28 +1,27 @@
 `timescale 1ns / 1ps
 // =============================================================================
-// AcoustiCore-7 (PSI_03) | Top-Level Module (Phase 2 / Gate 2 Standalone MVP!)
+// AcoustiCore-7 (PSI_03) | Top-Level Module (Phase 3 / Gate 3 Full Hardware Lock!)
 // Target: Anmaya Compact Board (XC7A15T-FTG256-1, pin-compatible w/ XC7A35T)
 //
-// Complete Standalone Path 1 Pipeline (Zero PC, Zero Wi-Fi, 100% Real-Time FPGA):
-//   Dual-MMCM (100 MHz + 12.288 MHz) -> 4-Ch Lockstep I2S RX -> RAMB36E1 CDC FIFO
-//   -> 4-Ch DAS Beamformer -> 2x Decim FIR + 1024-pt Hann -> PG109 1024-pt FFT
-//   -> Alpha-Max Mag -> RPM Order Tracker -> LEARN/Mask BRAM + L1 + Layer 3 F8
-//   -> 16x2 LCD + MAX7219 7-Seg + 8 LEDs + 2048 Hz Buzzer + Form-C Relay K1!
+// Complete 3-Path Standalone Hardware Pipeline:
+//   - Input: Dual-MMCM (100 MHz + 12.288 MHz) -> 4-Ch I2S RX -> RAMB36E1 CDC FIFO
+//            -> Sec 8.3 Internal DDS Fallback MUX (S8) -> 4-Ch Digital DC Blocker (~30 Hz)
+//   - Path 1: 4-Ch DAS Beamformer (+ 4:1 Single-Mic MUX [4]..[7]) -> 2x Decim/Hann
+//             -> PG109 1024-pt FFT -> Alpha-Max Mag -> RPM Tracker -> 64f LEARN +
+//             512x2b User Mask + Deadband L1 Scorer + Layer 3 F8 Persistence Gate!
+//   - Path 2: Full 48 kHz 3-Pair TDOA Cross-Correlator (1 DSP48E1) -> 8-LED Bearing!
+//   - Path 3: 2.0 s External Async SRAM Black-Box (U3 IS61WV25616EDBLL) +
+//             Dedicated J6 microSD SPI Raw-Sector Dumper (750 sectors @ LBA 2048)!
 //
 // Physical Slide Switches (Normalized: UP = ON = 1, DOWN = OFF = 0):
-//   - S1 (sw[0]): 1-Mic Bypass (DOWN = 4-Mic Beamformed, UP = 1-Mic A/B proof!)
-//   - S2 (sw[1]): LED View (DOWN = Live 8-LED VU bar, UP = Per-mic / Debug view)
+//   - S1 (sw[0]): 1-Mic Bypass (DOWN = 4M, UP = 1M0..1M3 selected via [4]..[7]!)
+//   - S2 (sw[1]): 8-LED Mode (DOWN = TDOA Bearing, UP+S5=DN = VU bar, UP+S5=UP = Debug)
 //   - S3 (sw[2]): 7-Seg Mode (DOWN = Dominant Hz, UP = Motor RPM)
 //   - S4 (sw[3]): Bench Mute (UP = silences 2048 Hz buzzer & Relay K1)
-//   - S5 (sw[4]): When S2=UP: DOWN = Per-mic 2-LED check, UP = MMCM/CDC/Fault debug
+//   - S5 (sw[4]): Debug sub-mode when S2=UP
+//   - S6 (sw[5]): Sec 8.3 DDS Bearing Fault Inject (2.8 kHz @ -40 deg Left when S8=UP)
 //   - S7 (sw[6]): Force Default Mask (UP = bypass custom frequency mask)
-//
-// Keypad Buttons (Active-High):
-//   - [A]: One-Button LEARN HEALTHY (16 clean frames -> BRAM)
-//   - [B]: Reset Frequency Mask to Factory Default
-//   - [D]: ACK / Clear Latched Fault
-//   - [1]/[2]: Live Bench Threshold -12.5% (more sensitive) / +12.5% (less sensitive)
-//   - [0]/[E]/[F]: Beam Steer 0 deg / -40 deg Left / +40 deg Right
+//   - S8 (sw[7]): Rulebook Sec 8.3 Internal DDS Fallback Select (UP = DDS active!)
 // =============================================================================
 module acousticore7_top #(
     parameter int unsigned SYS_HALF_SEC_TICKS  = 50_000_000, // 0.5 s @ 100.000 MHz
@@ -30,11 +29,12 @@ module acousticore7_top #(
     parameter int unsigned STUCK_THRESH_FRAMES =       4096, // ~85 ms @ 48 kHz
     parameter int unsigned VU_DECAY_SHIFT      =         12, // Peak hold decay (~40 ms)
     parameter int unsigned LCD_POWERON_TICKS   =  5_000_000, // 50 ms @ 100 MHz
-    parameter int unsigned LCD_STEP_TICKS      =     50_000, // 0.5 ms @ 100 MHz (~30 Hz refresh!)
+    parameter int unsigned LCD_STEP_TICKS      =     50_000, // 0.5 ms @ 100 MHz (~30 Hz refresh)
     parameter int unsigned SEG_SPI_HALF_TICKS  =         50, // 1.000 MHz MAX7219 SPI
     parameter int unsigned BZR_HALF_TICKS      =     24_414, // 2048.0 Hz square wave
     parameter int unsigned KEY_DEBOUNCE_TICKS  =  1_000_000, // 10 ms @ 100 MHz
-    parameter string       HANN_MEM_FILE       = "hann_1024_q15.mem"
+    parameter string       HANN_MEM_FILE       = "hann_1024_q15.mem",
+    parameter bit          TDOA_FLIP_LR        = 1'b0        // Flip to 1 if L/R reversed on bench
 )(
     input  logic        clk_24mhz,
     input  logic [7:0]  slide_sw,
@@ -58,12 +58,23 @@ module acousticore7_top #(
     output logic        seg_load,
     output logic        seg_clk,
 
-    // Mandatory Day-1 hardware safety pins + Buzzer & Relay
+    // Path 3: U3 External 256K x 16 Async SRAM
+    output logic [17:0] sram_a,
+    inout  wire  [15:0] sram_d,
     output logic        sram_ce_n,
     output logic        sram_oe_n,
     output logic        sram_we_n,
     output logic        sram_ub_n,
     output logic        sram_lb_n,
+
+    // Path 3: Dedicated J6 microSD SPI Slot (Separate from SPIm H14!)
+    output logic        sd_sck,
+    output logic        sd_cmd,
+    input  logic        sd_d0,
+    output logic        sd_d3,
+    input  logic        sd_det,
+
+    // Shared SPIm CS parks (Phase 4) + Buzzer & Relay
     output logic        adc_cs,
     output logic        esp_cs,
     output logic        buzzer,
@@ -72,14 +83,9 @@ module acousticore7_top #(
     // Normalize Anmaya Slide Switches: UP (toward LEDs) = 1 (ON), DOWN = 0 (OFF)
     wire [7:0] sw = ~slide_sw;
 
-    // Mandatory Day-1 Safety Ties (Inactive peripherals parked safely)
-    assign sram_ce_n = 1'b1;
-    assign sram_oe_n = 1'b1;
-    assign sram_we_n = 1'b1;
-    assign sram_ub_n = 1'b0;
-    assign sram_lb_n = 1'b0;
-    assign adc_cs    = 1'b1;
-    assign esp_cs    = 1'b1;
+    // Park unused SPIm chip selects HIGH (active in Phase 4)
+    assign adc_cs = 1'b1;
+    assign esp_cs = 1'b1;
 
     // -------------------------------------------------------------------------
     // 1. Dual-MMCM Clock Generation (100.000 MHz + 12.288000 MHz)
@@ -98,7 +104,7 @@ module acousticore7_top #(
     );
 
     // -------------------------------------------------------------------------
-    // 2. 4-Channel Lockstep I2S Receiver (clk_aud = 12.288 MHz)
+    // 2. 4-Channel Lockstep I2S Receiver + RAMB36E1 CDC FIFO
     // -------------------------------------------------------------------------
     logic signed [15:0] i2s_ch0, i2s_ch1, i2s_ch2, i2s_ch3;
     logic               i2s_frame_valid;
@@ -126,8 +132,7 @@ module acousticore7_top #(
     (* ASYNC_REG = "TRUE" *) logic [4:0] stat_sync0, stat_sync1;
     always_ff @(posedge clk_sys or negedge rst_sys_n) begin
         if (!rst_sys_n) begin
-            stat_sync0 <= 5'd0;
-            stat_sync1 <= 5'd0;
+            stat_sync0 <= 5'd0; stat_sync1 <= 5'd0;
         end else begin
             stat_sync0 <= {mic_fault_aud, fifo_ovf_aud};
             stat_sync1 <= stat_sync0;
@@ -136,12 +141,8 @@ module acousticore7_top #(
     wire [3:0] mic_fault_sys = stat_sync1[4:1];
     wire       fifo_ovf_sys  = stat_sync1[0];
 
-    // -------------------------------------------------------------------------
-    // 3. Dual-Clock Gray-Coded BRAM CDC Audio FIFO (12.288 MHz -> 100.000 MHz)
-    // -------------------------------------------------------------------------
     logic [63:0] cdc_dout;
-    logic        cdc_valid;
-    logic        cdc_empty;
+    logic        cdc_valid, cdc_empty;
     logic [9:0]  cdc_rd_level;
 
     cdc_audio_fifo #(
@@ -163,13 +164,55 @@ module acousticore7_top #(
         .rd_level_est  (cdc_rd_level)
     );
 
-    wire signed [15:0] sys_ch0 = cdc_dout[15:0];
-    wire signed [15:0] sys_ch1 = cdc_dout[31:16];
-    wire signed [15:0] sys_ch2 = cdc_dout[47:32];
-    wire signed [15:0] sys_ch3 = cdc_dout[63:48];
+    wire signed [15:0] raw_ch0 = cdc_dout[15:0];
+    wire signed [15:0] raw_ch1 = cdc_dout[31:16];
+    wire signed [15:0] raw_ch2 = cdc_dout[47:32];
+    wire signed [15:0] raw_ch3 = cdc_dout[63:48];
 
     // -------------------------------------------------------------------------
-    // 4. Path 1 Full Spectral & Fault Detection Pipeline (100.000 MHz)
+    // 3. Rulebook Sec 8.3 Internal DDS Fallback + Input MUX + 4-Ch DC Blocker
+    // -------------------------------------------------------------------------
+    logic               dds_clap_trig;
+    logic signed [15:0] fb_ch0, fb_ch1, fb_ch2, fb_ch3;
+    logic               fb_valid;
+    logic signed [15:0] mux_ch0, mux_ch1, mux_ch2, mux_ch3;
+    logic               mux_valid;
+    logic signed [15:0] aud_ch0, aud_ch1, aud_ch2, aud_ch3;
+    logic               aud_valid;
+
+    dac_adc_fallback u_dds_fallback (
+        .clk_sys      (clk_sys),
+        .rst_sys_n    (rst_sys_n),
+        .sample_en    (cdc_valid),
+        .fault_inject (sw[5]),         // S6 UP -> 2.8 kHz bearing fault @ -40 deg
+        .clap_trigger (dds_clap_trig), // Keypad [9] -> 40 ms clap impulse
+        .fb_ch0       (fb_ch0), .fb_ch1 (fb_ch1), .fb_ch2 (fb_ch2), .fb_ch3 (fb_ch3),
+        .fb_valid     (fb_valid)
+    );
+
+    input_mux u_input_mux (
+        .clk_sys      (clk_sys),
+        .rst_sys_n    (rst_sys_n),
+        .sel_fallback (sw[7]),         // S8 UP -> Sec 8.3 DDS fallback!
+        .i2s_ch0      (raw_ch0), .i2s_ch1 (raw_ch1), .i2s_ch2 (raw_ch2), .i2s_ch3 (raw_ch3),
+        .i2s_valid    (cdc_valid),
+        .fb_ch0       (fb_ch0),  .fb_ch1  (fb_ch1),  .fb_ch2  (fb_ch2),  .fb_ch3  (fb_ch3),
+        .fb_valid     (fb_valid),
+        .mux_ch0      (mux_ch0), .mux_ch1 (mux_ch1), .mux_ch2 (mux_ch2), .mux_ch3 (mux_ch3),
+        .mux_valid    (mux_valid)
+    );
+
+    dc_blocker_4ch u_dc_blocker (
+        .clk_sys   (clk_sys),
+        .rst_sys_n (rst_sys_n),
+        .in_ch0    (mux_ch0), .in_ch1 (mux_ch1), .in_ch2 (mux_ch2), .in_ch3 (mux_ch3),
+        .in_valid  (mux_valid),
+        .out_ch0   (aud_ch0), .out_ch1 (aud_ch1), .out_ch2 (aud_ch2), .out_ch3 (aud_ch3),
+        .out_valid (aud_valid)
+    );
+
+    // -------------------------------------------------------------------------
+    // 4. Path 1 Spectral & Fault Detection Pipeline (100.000 MHz)
     // -------------------------------------------------------------------------
     logic signed [15:0] decim_out;
     logic               decim_valid;
@@ -183,8 +226,8 @@ module acousticore7_top #(
     logic        [23:0] band_1x, band_2x, band_3x, band_bearing, total_energy;
     logic               band_energy_ok;
 
-    logic               learn_req, ack_clear, mask_reset, thresh_dec, thresh_inc;
-    logic        [1:0]  steer_sel;
+    logic               learn_req, ack_clear, mask_reset, manual_dump_req, thresh_dec, thresh_inc;
+    logic        [1:0]  mic_sel, steer_sel;
     logic               learn_settling, learn_active, baseline_valid, fault_latched, custom_mask_active;
     logic        [6:0]  learn_frame_cnt;
     logic        [23:0] l1_score, l1_thresh;
@@ -197,12 +240,10 @@ module acousticore7_top #(
     ) u_path1_fe (
         .clk_sys        (clk_sys),
         .rst_sys_n      (rst_sys_n),
-        .ch0            (sys_ch0),
-        .ch1            (sys_ch1),
-        .ch2            (sys_ch2),
-        .ch3            (sys_ch3),
-        .sample_en      (cdc_valid),
+        .ch0            (aud_ch0), .ch1 (aud_ch1), .ch2 (aud_ch2), .ch3 (aud_ch3),
+        .sample_en      (aud_valid),
         .sw_1mic_bypass (sw[0]),
+        .mic_sel        (mic_sel),
         .steer_sel      (steer_sel),
         .decim_out      (decim_out),
         .decim_valid    (decim_valid),
@@ -251,7 +292,7 @@ module acousticore7_top #(
         .force_default_mask (sw[6]),
         .thresh_dec         (thresh_dec),
         .thresh_inc         (thresh_inc),
-        .mask_wr_en         (1'b0),   // Connected to SPIm ESP32 parser in Phase 4
+        .mask_wr_en         (1'b0), // Connected to SPIm ESP32 parser in Phase 4
         .mask_wr_addr       (9'd0),
         .mask_wr_w          (2'b01),
         .learn_settling     (learn_settling),
@@ -268,7 +309,110 @@ module acousticore7_top #(
     );
 
     // -------------------------------------------------------------------------
-    // 5. Live 4-Channel Peak-Hold VU Meter (3-stage pipelined @ 100 MHz)
+    // 5. Path 2: Live 48 kHz 3-Pair TDOA Cross-Correlator & 8-LED Bearing LUT
+    // -------------------------------------------------------------------------
+    logic signed [4:0] tdoa_lag;
+    logic              tdoa_valid;
+    logic signed [7:0] tdoa_angle_deg;
+    logic        [7:0] tdoa_leds;
+
+    tdoa_3pair_correlator #(
+        .BLOCK_SAMPLES (1024),
+        .FLIP_LR       (TDOA_FLIP_LR)
+    ) u_tdoa (
+        .clk_sys        (clk_sys),
+        .rst_sys_n      (rst_sys_n),
+        .ch0            (aud_ch0), .ch1 (aud_ch1), .ch2 (aud_ch2), .ch3 (aud_ch3),
+        .sample_en      (aud_valid),
+        .band_energy_ok (band_energy_ok),
+        .best_lag       (tdoa_lag),
+        .tdoa_valid     (tdoa_valid)
+    );
+
+    tdoa_angle_led_lut u_tdoa_lut (
+        .best_lag      (tdoa_lag),
+        .signal_active (band_energy_ok),
+        .angle_deg     (tdoa_angle_deg),
+        .led_onehot    (tdoa_leds)
+    );
+
+    // -------------------------------------------------------------------------
+    // 6. Path 3: 2.0 s External Async SRAM Black-Box + Dedicated J6 microSD Dump
+    // -------------------------------------------------------------------------
+    logic        sram_rd_req, sram_rd_valid, sram_frozen, sram_post_cap;
+    logic [17:0] sram_rd_idx;
+    logic [15:0] sram_rd_data;
+    logic [15:0] sram_d_out;
+    logic        sram_d_oe;
+    logic        sd_dump_busy, sd_dump_done, sd_err;
+
+    assign sram_d = sram_d_oe ? sram_d_out : 16'hZZZZ;
+
+    // Edge-detect fault_latched & sram_frozen for clean auto-freeze -> auto-SD-dump
+    logic fault_d1, frozen_d1;
+    always_ff @(posedge clk_sys or negedge rst_sys_n) begin
+        if (!rst_sys_n) begin
+            fault_d1  <= 1'b0;
+            frozen_d1 <= 1'b0;
+        end else begin
+            fault_d1  <= fault_latched;
+            frozen_d1 <= sram_frozen;
+        end
+    end
+    wire sram_freeze_trig = (fault_latched && !fault_d1) || manual_dump_req;
+    wire sd_dump_trig     = (sram_frozen && !frozen_d1);
+
+    sram_blackbox_ctrl #(
+        .RING_WORDS (192_000), // 2.000 s @ 4-ch 24 kHz
+        .POST_WORDS ( 48_000)  // 0.500 s post-trigger
+    ) u_sram_bb (
+        .clk_sys        (clk_sys),
+        .rst_sys_n      (rst_sys_n),
+        .ch0            (aud_ch0), .ch1 (aud_ch1), .ch2 (aud_ch2), .ch3 (aud_ch3),
+        .sample_en      (aud_valid),
+        .freeze_req     (sram_freeze_trig),
+        .resume_req     (ack_clear && !sd_dump_busy),
+        .rd_req         (sram_rd_req),
+        .rd_idx         (sram_rd_idx),
+        .rd_data        (sram_rd_data),
+        .rd_valid       (sram_rd_valid),
+        .sram_frozen    (sram_frozen),
+        .post_capturing (sram_post_cap),
+        .sram_a         (sram_a),
+        .sram_d_out     (sram_d_out),
+        .sram_d_in      (sram_d),
+        .sram_d_oe      (sram_d_oe),
+        .sram_ce_n      (sram_ce_n),
+        .sram_oe_n      (sram_oe_n),
+        .sram_we_n      (sram_we_n),
+        .sram_ub_n      (sram_ub_n),
+        .sram_lb_n      (sram_lb_n)
+    );
+
+    sd_spi_dumper #(
+        .START_SECTOR (32'd2048),
+        .NUM_SECTORS  (750),
+        .SLOW_DIV     (125),
+        .FAST_DIV     (8)
+    ) u_sd_dumper (
+        .clk_sys       (clk_sys),
+        .rst_sys_n     (rst_sys_n),
+        .dump_start    (sd_dump_trig),
+        .dump_busy     (sd_dump_busy),
+        .dump_done     (sd_dump_done),
+        .sd_err        (sd_err),
+        .sram_rd_req   (sram_rd_req),
+        .sram_rd_idx   (sram_rd_idx),
+        .sram_rd_data  (sram_rd_data),
+        .sram_rd_valid (sram_rd_valid),
+        .sd_sck        (sd_sck),
+        .sd_cmd        (sd_cmd),
+        .sd_d0         (sd_d0),
+        .sd_d3         (sd_d3)
+    );
+
+    // -------------------------------------------------------------------------
+    // 7. Live DC-Blocked Peak-Hold VU Meter (3-stage pipelined @ 100 MHz)
     // -------------------------------------------------------------------------
     function automatic logic [15:0] abs16(input logic signed [15:0] x);
         if (x == 16'sh8000) return 16'h7FFF;
@@ -278,7 +422,6 @@ module acousticore7_top #(
     logic [15:0] abs_ch  [0:3];
     logic [15:0] max_01, max_23;
     logic        abs_valid, max_valid;
-    logic [15:0] peak_ch [0:3];
     logic [15:0] peak_max;
     logic [VU_DECAY_SHIFT-1:0] vu_decay_cnt;
 
@@ -286,39 +429,25 @@ module acousticore7_top #(
 
     always_ff @(posedge clk_sys or negedge rst_sys_n) begin
         if (!rst_sys_n) begin
-            for (int i = 0; i < 4; i++) begin
-                abs_ch[i]  <= 16'd0;
-                peak_ch[i] <= 16'd0;
-            end
-            max_01       <= 16'd0;
-            max_23       <= 16'd0;
-            abs_valid    <= 1'b0;
-            max_valid    <= 1'b0;
-            peak_max     <= 16'd0;
-            vu_decay_cnt <= '0;
+            for (int i = 0; i < 4; i++) abs_ch[i] <= 16'd0;
+            max_01 <= 16'd0; max_23 <= 16'd0;
+            abs_valid <= 1'b0; max_valid <= 1'b0;
+            peak_max <= 16'd0; vu_decay_cnt <= '0;
         end else begin
             vu_decay_cnt <= vu_decay_cnt + 1'b1;
-            abs_valid    <= cdc_valid;
+            abs_valid    <= aud_valid;
             max_valid    <= abs_valid;
 
-            if (cdc_valid) begin
-                abs_ch[0] <= abs16(sys_ch0);
-                abs_ch[1] <= abs16(sys_ch1);
-                abs_ch[2] <= abs16(sys_ch2);
-                abs_ch[3] <= abs16(sys_ch3);
+            if (aud_valid) begin
+                abs_ch[0] <= abs16(aud_ch0);
+                abs_ch[1] <= abs16(aud_ch1);
+                abs_ch[2] <= abs16(aud_ch2);
+                abs_ch[3] <= abs16(aud_ch3);
             end
-
             if (abs_valid) begin
-                for (int i = 0; i < 4; i++) begin
-                    if (abs_ch[i] > peak_ch[i]) peak_ch[i] <= abs_ch[i];
-                end
                 max_01 <= (abs_ch[0] > abs_ch[1]) ? abs_ch[0] : abs_ch[1];
                 max_23 <= (abs_ch[2] > abs_ch[3]) ? abs_ch[2] : abs_ch[3];
-            end else if (&vu_decay_cnt) begin
-                for (int i = 0; i < 4; i++)
-                    peak_ch[i] <= peak_ch[i] - (peak_ch[i] >> 4) - (|peak_ch[i] ? 16'd1 : 16'd0);
             end
-
             if (max_valid) begin
                 if (amax_s3 > peak_max) peak_max <= amax_s3;
             end else if (&vu_decay_cnt) begin
@@ -339,47 +468,25 @@ module acousticore7_top #(
         vu_bar[7] = (peak_max >= 16'd20480);
     end
 
-    logic [7:0] per_mic_leds;
-    always_comb begin
-        per_mic_leds[0] = (peak_ch[0] >= 16'd128);
-        per_mic_leds[1] = (peak_ch[0] >= 16'd1024);
-        per_mic_leds[2] = (peak_ch[1] >= 16'd128);
-        per_mic_leds[3] = (peak_ch[1] >= 16'd1024);
-        per_mic_leds[4] = (peak_ch[2] >= 16'd128);
-        per_mic_leds[5] = (peak_ch[2] >= 16'd1024);
-        per_mic_leds[6] = (peak_ch[3] >= 16'd128);
-        per_mic_leds[7] = (peak_ch[3] >= 16'd1024);
-    end
-
     // -------------------------------------------------------------------------
-    // 6. Dual-Domain 1 Hz Heartbeats
+    // 8. Dual-Domain 1 Hz Heartbeats
     // -------------------------------------------------------------------------
-    logic [25:0] cnt_sys;
-    logic        hb_sys;
+    logic [25:0] cnt_sys; logic hb_sys;
     always_ff @(posedge clk_sys or negedge rst_sys_n) begin
-        if (!rst_sys_n) begin
-            cnt_sys <= 26'd0; hb_sys <= 1'b0;
-        end else if (cnt_sys == SYS_HALF_SEC_TICKS - 1) begin
-            cnt_sys <= 26'd0; hb_sys <= ~hb_sys;
-        end else begin
-            cnt_sys <= cnt_sys + 26'd1;
-        end
+        if (!rst_sys_n) begin cnt_sys <= 26'd0; hb_sys <= 1'b0; end
+        else if (cnt_sys == SYS_HALF_SEC_TICKS - 1) begin cnt_sys <= 26'd0; hb_sys <= ~hb_sys; end
+        else cnt_sys <= cnt_sys + 26'd1;
     end
 
-    logic [22:0] cnt_aud;
-    logic        hb_aud;
+    logic [22:0] cnt_aud; logic hb_aud;
     always_ff @(posedge clk_aud or negedge rst_aud_n) begin
-        if (!rst_aud_n) begin
-            cnt_aud <= 23'd0; hb_aud <= 1'b0;
-        end else if (cnt_aud == AUD_HALF_SEC_TICKS - 1) begin
-            cnt_aud <= 23'd0; hb_aud <= ~hb_aud;
-        end else begin
-            cnt_aud <= cnt_aud + 23'd1;
-        end
+        if (!rst_aud_n) begin cnt_aud <= 23'd0; hb_aud <= 1'b0; end
+        else if (cnt_aud == AUD_HALF_SEC_TICKS - 1) begin cnt_aud <= 23'd0; hb_aud <= ~hb_aud; end
+        else cnt_aud <= cnt_aud + 23'd1;
     end
 
     // -------------------------------------------------------------------------
-    // 7. Standalone UI, 16x2 LCD, MAX7219 7-Seg, 2048 Hz Buzzer & Relay K1
+    // 9. Standalone UI, 16x2 LCD, MAX7219 7-Seg, 2048 Hz Buzzer & Relay K1
     // -------------------------------------------------------------------------
     logic [127:0] lcd_line0, lcd_line1;
     logic [3:0]   seg_d3, seg_d2, seg_d1, seg_d0, seg_dp;
@@ -406,15 +513,15 @@ module acousticore7_top #(
         .learn_req       (learn_req),
         .ack_clear       (ack_clear),
         .mask_reset      (mask_reset),
+        .manual_dump_req (manual_dump_req),
+        .dds_clap_trig   (dds_clap_trig),
         .thresh_dec      (thresh_dec),
         .thresh_inc      (thresh_inc),
+        .mic_sel         (mic_sel),
         .steer_sel       (steer_sel),
         .lcd_line0       (lcd_line0),
         .lcd_line1       (lcd_line1),
-        .seg_d3          (seg_d3),
-        .seg_d2          (seg_d2),
-        .seg_d1          (seg_d1),
-        .seg_d0          (seg_d0),
+        .seg_d3          (seg_d3), .seg_d2 (seg_d2), .seg_d1 (seg_d1), .seg_d0 (seg_d0),
         .seg_dp          (seg_dp),
         .buzzer_en       (buzzer_en),
         .relay_en        (relay_en)
@@ -440,10 +547,7 @@ module acousticore7_top #(
     ) u_seg7_bzr (
         .clk_sys    (clk_sys),
         .rst_sys_n  (rst_sys_n),
-        .d3         (seg_d3),
-        .d2         (seg_d2),
-        .d1         (seg_d1),
-        .d0         (seg_d0),
+        .d3         (seg_d3), .d2 (seg_d2), .d1 (seg_d1), .d0 (seg_d0),
         .dp         (seg_dp),
         .buzzer_en  (buzzer_en),
         .relay_en   (relay_en),
@@ -456,16 +560,16 @@ module acousticore7_top #(
     );
 
     // -------------------------------------------------------------------------
-    // 8. Onboard 8-LED Mode Mux (UP = ON!)
-    //    - S2=DOWN             : Live 8-LED VU bar (flashes all 8 @ 2 Hz on fault!)
-    //    - S2=UP, S5=DOWN      : Per-mic 2-LED check (L1-2=M0 .. L7-8=M3)
-    //    - S2=UP, S5=UP        : Clock/CDC/Mic-Fault hardware debug
+    // 10. Locked-In 8-LED Mode Mux (UP = ON!)
+    //     - S2=DOWN             : Path 2 TDOA 8-LED Bearing (Demo Default!)
+    //     - S2=UP, S5=DOWN      : Live DC-Blocked 8-LED VU Bar
+    //     - S2=UP, S5=UP        : Clock/CDC/Mic-Fault Debug
     // -------------------------------------------------------------------------
     always_comb begin
         if (!sw[1]) begin
-            led = fault_latched ? (cnt_sys[24] ? 8'hFF : vu_bar) : vu_bar;
+            led = tdoa_leds;
         end else if (!sw[4]) begin
-            led = per_mic_leds;
+            led = vu_bar;
         end else begin
             led = {mic_fault_sys, fifo_ovf_sys, hb_aud, hb_sys, mmcm_locked};
         end

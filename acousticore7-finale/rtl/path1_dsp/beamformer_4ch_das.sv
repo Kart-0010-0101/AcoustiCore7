@@ -22,6 +22,7 @@ module beamformer_4ch_das (
     input  logic signed [15:0] ch3,
     input  logic               sample_en,
     input  logic               sw_1mic_bypass,
+    input  logic        [1:0]  mic_sel,        // Mentor 4:1 single-mic noise MUX (M0..M3 when bypass=1)
     input  logic        [1:0]  steer_sel,
 
     output logic signed [15:0] bf_out,
@@ -49,11 +50,20 @@ module beamformer_4ch_das (
     logic signed [15:0] raw0_s1;
     logic signed [16:0] sum01_s1, sum23_s1;
 
-    // Combinational tap mux & coherent average (clean synthesis, zero Synth 8-6014 warnings)
+    // Combinational tap mux, 4:1 single-mic noise MUX, & coherent average
     wire signed [15:0] t0 = (d0 == 4'd0) ? ch0 : dl0[d0 - 4'd1];
     wire signed [15:0] t1 = (d1 == 4'd0) ? ch1 : dl1[d1 - 4'd1];
     wire signed [15:0] t2 = (d2 == 4'd0) ? ch2 : dl2[d2 - 4'd1];
     wire signed [15:0] t3 = (d3 == 4'd0) ? ch3 : dl3[d3 - 4'd1];
+    logic signed [15:0] raw_mux_ch;
+    always_comb begin
+        unique case (mic_sel)
+            2'b00: raw_mux_ch = ch0;
+            2'b01: raw_mux_ch = ch1;
+            2'b10: raw_mux_ch = ch2;
+            2'b11: raw_mux_ch = ch3;
+        endcase
+    end
     wire signed [17:0] sum_all =
         $signed({sum01_s1[16], sum01_s1}) + $signed({sum23_s1[16], sum23_s1}) + 18'sd2;
 
@@ -89,7 +99,7 @@ module beamformer_4ch_das (
 
                 sum01_s1  <= $signed({t0[15], t0}) + $signed({t1[15], t1});
                 sum23_s1  <= $signed({t2[15], t2}) + $signed({t3[15], t3});
-                raw0_s1   <= ch0;
+                raw0_s1   <= raw_mux_ch;
                 bypass_s1 <= sw_1mic_bypass;
             end
 
