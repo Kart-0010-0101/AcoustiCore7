@@ -46,8 +46,8 @@ module tb_gate2_mvp_path1;
     logic        [8:0]  mask_wr_addr;
     logic        [1:0]  mask_wr_w;
 
-    logic               learn_active, baseline_valid, fault_latched, custom_mask_active;
-    logic        [4:0]  learn_frame_cnt;
+    logic               learn_settling, learn_active, baseline_valid, fault_latched, custom_mask_active;
+    logic        [6:0]  learn_frame_cnt;
     logic        [23:0] l1_score, l1_thresh;
     logic        [3:0]  persist_cnt;
     logic        [2:0]  fault_type;
@@ -93,9 +93,11 @@ module tb_gate2_mvp_path1;
     );
 
     baseline_scorer #(
-        .LEARN_FRAMES   (16),
-        .PERSIST_TARGET (8),
-        .MIN_L1_THRESH  (24'd4000)
+        .LEARN_SETTLE_FRAMES (0),
+        .LEARN_FRAMES        (16),
+        .LEARN_SHIFT         (4),
+        .PERSIST_TARGET      (8),
+        .MIN_L1_THRESH       (24'd4000)
     ) u_scorer (
         .clk_sys            (clk_sys),
         .rst_sys_n          (rst_sys_n),
@@ -113,6 +115,7 @@ module tb_gate2_mvp_path1;
         .mask_wr_en         (mask_wr_en),
         .mask_wr_addr       (mask_wr_addr),
         .mask_wr_w          (mask_wr_w),
+        .learn_settling     (learn_settling),
         .learn_active       (learn_active),
         .learn_frame_cnt    (learn_frame_cnt),
         .baseline_valid     (baseline_valid),

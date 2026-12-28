@@ -15,9 +15,11 @@
 //   - Auto-scaled + bench-tunable threshold (thresh_inc / thresh_dec pulses!)
 // =============================================================================
 module baseline_scorer #(
-    parameter int unsigned LEARN_FRAMES   = 16,     // Power of 2 (shift = 4)
-    parameter int unsigned PERSIST_TARGET = 8,      // 8 frames * 21.33 ms = 170.7 ms
-    parameter logic [23:0] MIN_L1_THRESH  = 24'd4000
+    parameter int unsigned LEARN_SETTLE_FRAMES = 24,  // ~0.51 s button-release settle before LEARN
+    parameter int unsigned LEARN_FRAMES        = 64,  // Power of 2 (shift = 6) -> ~1.37 s capture
+    parameter int unsigned LEARN_SHIFT         = 6,   // log2(LEARN_FRAMES)
+    parameter int unsigned PERSIST_TARGET      = 8,   // 8 frames * 21.33 ms = 170.7 ms
+    parameter logic [23:0] MIN_L1_THRESH       = 24'd4000
 )(
     input  logic        clk_sys,
     input  logic        rst_sys_n,
@@ -43,8 +45,9 @@ module baseline_scorer #(
     input  logic [1:0]  mask_wr_w,
 
     // Diagnostic outputs
+    output logic        learn_settling,     // 1 during 0.5s post-press settle ("RELEASE [A]...")
     output logic        learn_active,
-    output logic [4:0]  learn_frame_cnt,    // 0..16 for live LCD progress
+    output logic [6:0]  learn_frame_cnt,    // 0..64 for live LCD progress
     output logic        baseline_valid,     // 1 once LEARN has saved a healthy baseline
     output logic [23:0] l1_score,
     output logic [23:0] l1_thresh,
@@ -61,14 +64,14 @@ module baseline_scorer #(
     //    - mask_mem  : 512 x  2-bit user frequency weights   (16 LUTRAMs, 0 BRAM!)
     // -------------------------------------------------------------------------
     (* ram_style = "block" *)       logic [15:0] base_mem  [0:511];
-    (* ram_style = "block" *)       logic [19:0] learn_acc [0:511];
+    (* ram_style = "block" *)       logic [21:0] learn_acc [0:511];
     (* ram_style = "distributed" *) logic [1:0]  mask_mem  [0:511];
 
     // Pre-initialize memories for clean power-on / simulation defaults
     initial begin
         for (int i = 0; i < 512; i++) begin
             base_mem[i]  = 16'd0;
-            learn_acc[i] = 20'd0;
+            learn_acc[i] = 22'd0;
             mask_mem[i]  = (i < 2) ? 2'b00 : 2'b01; // DC bins 0..1 ignored, 2..511 = 1x
         end
     end
@@ -98,7 +101,7 @@ module baseline_scorer #(
     logic [15:0] s1_mag;
     logic [8:0]  s1_bin;
     logic [15:0] base_rd;
-    logic [19:0] acc_rd;
+    logic [21:0] acc_rd;
     logic [1:0]  mask_rd;
 
     // Reset-free BRAM read ports (Stage 0 -> 1)
@@ -111,8 +114,9 @@ module baseline_scorer #(
     end
 
     // LEARN state registers
-    logic       learn_pending;  // Armed by learn_req; starts cleanly on next bin 0!
-    logic [4:0] learn_idx;      // 0..15 current frame being accumulated
+    logic       learn_pending;  // Armed by learn_req; enters settle on next bin 0!
+    logic [5:0] settle_cnt;     // Counts 0..LEARN_SETTLE_FRAMES-1 (~0.5 s release guard)
+    logic [6:0] learn_idx;      // 0..63 current frame being accumulated
     logic [23:0] learn_cur_sum;
     logic [23:0] learn_ref_sum; // Frame 0 energy for 3x clap outlier guard
     logic       learn_skip_frame;
@@ -120,7 +124,7 @@ module baseline_scorer #(
 
     // Write enables computed cleanly in Stage 1
     wire        do_learn_wr   = s1_valid && learn_active && !learn_skip_frame;
-    wire [19:0] next_acc_val  = (learn_idx == 5'd0) ? {4'd0, s1_mag} : (acc_rd + {4'd0, s1_mag});
+    wire [21:0] next_acc_val  = (learn_idx == 7'd0) ? {6'd0, s1_mag} : (acc_rd + {6'd0, s1_mag});
     wire        is_last_learn = (learn_idx == LEARN_FRAMES - 1);
 
     // Reset-free BRAM write ports (Stage 1)
@@ -128,7 +132,7 @@ module baseline_scorer #(
         if (do_learn_wr) begin
             learn_acc[s1_bin] <= next_acc_val;
             if (is_last_learn) begin
-                base_mem[s1_bin] <= next_acc_val[19:4]; // Exact /16 average!
+                base_mem[s1_bin] <= next_acc_val[15 + LEARN_SHIFT : LEARN_SHIFT]; // Exact /64 average!
             end
         end
     end
@@ -200,9 +204,11 @@ module baseline_scorer #(
             s2_wdiff           <= 18'd0;
             s2_bin             <= 9'd0;
             learn_pending      <= 1'b0;
+            learn_settling     <= 1'b0;
+            settle_cnt         <= 6'd0;
             learn_active       <= 1'b0;
-            learn_idx          <= 5'd0;
-            learn_frame_cnt    <= 5'd0;
+            learn_idx          <= 7'd0;
+            learn_frame_cnt    <= 7'd0;
             learn_cur_sum      <= 24'd0;
             learn_ref_sum      <= 24'd0;
             learn_skip_frame   <= 1'b0;
@@ -245,7 +251,7 @@ module baseline_scorer #(
             end
 
             // 3. LEARN trigger & ACK/Clear handling
-            if (learn_req && !learn_active) begin
+            if (learn_req && !learn_active && !learn_settling) begin
                 learn_pending <= 1'b1;
                 fault_latched <= 1'b0;
                 fault_type    <= 3'd0;
@@ -257,16 +263,22 @@ module baseline_scorer #(
                 persist_cnt   <= 4'd0;
             end
 
-            // Start LEARN cleanly on bin 0 of the next FFT frame
+            // Start 0.5 s button-release settle (or immediate LEARN if LEARN_SETTLE_FRAMES==0) on bin 0
             if (mag_valid && bin_idx == 9'd0) begin
                 if (learn_pending) begin
                     learn_pending    <= 1'b0;
-                    learn_active     <= 1'b1;
-                    learn_idx        <= 5'd0;
-                    learn_frame_cnt  <= 5'd0;
+                    learn_idx        <= 7'd0;
+                    learn_frame_cnt  <= 7'd0;
                     learn_ref_sum    <= 24'd0;
                     learn_skip_frame <= 1'b0;
                     base_energy_acc  <= 24'd0;
+                    if (LEARN_SETTLE_FRAMES == 0) begin
+                        learn_settling <= 1'b0;
+                        learn_active   <= 1'b1;
+                    end else begin
+                        learn_settling <= 1'b1;
+                        settle_cnt     <= 6'd0;
+                    end
                 end
                 learn_cur_sum <= 24'd0;
             end else if (mag_valid && bin_idx >= 9'd2) begin
@@ -283,7 +295,7 @@ module baseline_scorer #(
 
             // Track learned baseline total energy on final LEARN frame
             if (do_learn_wr && is_last_learn && s1_bin >= 9'd2) begin
-                base_energy_acc <= base_energy_acc + {8'd0, next_acc_val[19:4]};
+                base_energy_acc <= base_energy_acc + {8'd0, next_acc_val[15 + LEARN_SHIFT : LEARN_SHIFT]};
             end
 
             // Stage 1 -> 2
@@ -313,23 +325,31 @@ module baseline_scorer #(
 
             // End-of-Frame Decision (fires 2 clocks after bin 511!)
             if (s2_last) begin
-                if (learn_active) begin
-                    if (learn_idx == 5'd0) begin
+                if (learn_settling) begin
+                    if (settle_cnt >= LEARN_SETTLE_FRAMES - 1) begin
+                        learn_settling <= 1'b0;
+                        learn_active   <= 1'b1;
+                        learn_idx      <= 7'd0;
+                    end else begin
+                        settle_cnt <= settle_cnt + 6'd1;
+                    end
+                end else if (learn_active) begin
+                    if (learn_idx == 7'd0) begin
                         // Frame 0 sets energy reference for outlier guard
                         learn_ref_sum   <= learn_cur_sum;
-                        learn_idx       <= 5'd1;
-                        learn_frame_cnt <= 5'd1;
+                        learn_idx       <= 7'd1;
+                        learn_frame_cnt <= 7'd1;
                     end else if (!learn_skip_frame &&
                                  learn_ref_sum > 24'd2000 &&
                                  learn_cur_sum > ((learn_ref_sum << 1) + learn_ref_sum)) begin
-                        // Clap outlier (> 3x healthy energy) -> restart clean 16-frame capture!
-                        learn_idx       <= 5'd0;
-                        learn_frame_cnt <= 5'd0;
+                        // Clap outlier (> 3x healthy energy) -> restart clean 64-frame capture!
+                        learn_idx       <= 7'd0;
+                        learn_frame_cnt <= 7'd0;
                         base_energy_acc <= 24'd0;
                     end else if (is_last_learn) begin
-                        // All 16 clean frames averaged into base_mem!
+                        // All 64 clean frames averaged into base_mem!
                         learn_active    <= 1'b0;
-                        learn_frame_cnt <= LEARN_FRAMES[4:0];
+                        learn_frame_cnt <= LEARN_FRAMES[6:0];
                         baseline_valid  <= 1'b1;
                         // Auto-scale threshold = max(MIN_L1_THRESH, baseline_energy / 2)
                         base_thresh     <= ((base_energy_acc >> 1) > MIN_L1_THRESH)
@@ -339,8 +359,8 @@ module baseline_scorer #(
                         persist_cnt     <= 4'd0;
                         l1_score        <= 24'd0;
                     end else begin
-                        learn_idx       <= learn_idx + 5'd1;
-                        learn_frame_cnt <= learn_idx + 5'd1;
+                        learn_idx       <= learn_idx + 7'd1;
+                        learn_frame_cnt <= learn_idx + 7'd1;
                     end
                 end else if (baseline_valid) begin
                     // RUN MODE: Latch L1 score & run Layer 3 Temporal Persistence Gate

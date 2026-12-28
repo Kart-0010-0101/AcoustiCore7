@@ -7,7 +7,8 @@
 // =============================================================================
 module lcd16x2_driver #(
     parameter int unsigned POWERON_TICKS = 5_000_000, // 50 ms @ 100 MHz (HD44780 power-on)
-    parameter int unsigned STEP_TICKS    =   250_000  // 2.5 ms per EN half-phase (> 1.52 ms clear!)
+    parameter int unsigned STEP_TICKS    =    50_000, // 0.5 ms per EN half-phase (~30 Hz refresh!)
+    parameter int unsigned CLEAR_TICKS   =   300_000  // 3.0 ms after one-time 0x01 clear cmd (> 1.52 ms)
 )(
     input  logic         clk_sys,
     input  logic         rst_sys_n,
@@ -75,7 +76,7 @@ module lcd16x2_driver #(
                 wait_cnt <= wait_cnt + 23'd1;
             end
         end else begin
-            if (wait_cnt >= STEP_TICKS - 1) begin
+            if (wait_cnt >= ((step_idx == 6'd4 && !en_phase) ? (CLEAR_TICKS - 1) : (STEP_TICKS - 1))) begin
                 wait_cnt <= 23'd0;
                 if (!en_phase) begin
                     lcd_rs   <= cur_rs;

@@ -1,7 +1,7 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
 ----------------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version : Vivado v.2026.2 (win64) Build 6713330 Sat Nov 07 01:26:36 MST 2026
-| Date         : Mon Dec 28 21:11:36 2026
+| Date         : Mon Dec 28 22:45:38 2026
 | Host         : DELL-INSPIRON running 64-bit major release  (build 9200)
 | Command      : report_cdc -file c:/Users/lapto/Desktop/demo/synthesize-fpga-hackathon/acousticore7-finale/reports/gate2_mvp_xc7a15t_cdc_check.rpt
 | Design       : acousticore7_top
