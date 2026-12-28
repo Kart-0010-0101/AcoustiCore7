@@ -1,4 +1,5 @@
 # Vivado & Xilinx build/runtime artifacts (regenerate from .tcl / .sv / .xdc)
+acousticore7-finale/vivado_proj/
 *.jou
 *.log
 *.str
