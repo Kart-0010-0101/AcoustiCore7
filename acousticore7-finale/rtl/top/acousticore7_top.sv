@@ -226,7 +226,7 @@ module acousticore7_top #(
     logic        [23:0] band_1x, band_2x, band_3x, band_bearing, total_energy;
     logic               band_energy_ok;
 
-    logic               learn_req, ack_clear, mask_reset, manual_dump_req, thresh_dec, thresh_inc;
+    logic               learn_req, unlearn_req, ack_clear, mask_reset, manual_dump_req, thresh_dec, thresh_inc;
     logic        [1:0]  mic_sel, steer_sel;
     logic               learn_settling, learn_active, baseline_valid, fault_latched, custom_mask_active;
     logic        [6:0]  learn_frame_cnt;
@@ -287,6 +287,7 @@ module acousticore7_top #(
         .frame_done         (fft_frame_done),
         .k1_bin             (k1_bin),
         .learn_req          (learn_req),
+        .unlearn_req        (unlearn_req),
         .ack_clear          (ack_clear),
         .mask_reset         (mask_reset),
         .force_default_mask (sw[6]),
@@ -511,6 +512,7 @@ module acousticore7_top #(
         .fault_latched   (fault_latched),
         .fault_type      (fault_type),
         .learn_req       (learn_req),
+        .unlearn_req     (unlearn_req),
         .ack_clear       (ack_clear),
         .mask_reset      (mask_reset),
         .manual_dump_req (manual_dump_req),

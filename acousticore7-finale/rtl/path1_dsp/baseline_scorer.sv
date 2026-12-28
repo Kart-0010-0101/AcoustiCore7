@@ -33,6 +33,7 @@ module baseline_scorer #(
 
     // Hardware control buttons / switches
     input  logic        learn_req,          // 1-clock pulse (Keypad SWA)
+    input  logic        unlearn_req,        // 1-clock pulse (Keypad SW3: clear learned baseline!)
     input  logic        ack_clear,          // 1-clock pulse (Keypad SWD)
     input  logic        mask_reset,         // 1-clock pulse (Keypad SWB)
     input  logic        force_default_mask, // Slide switch SS6
@@ -120,6 +121,7 @@ module baseline_scorer #(
     logic [23:0] learn_cur_sum;
     logic [23:0] learn_ref_sum; // Frame 0 energy for 3x clap outlier guard
     logic       learn_skip_frame;
+    logic [1:0] learn_restarts; // Cap outlier restarts at 2 so LEARN never hangs in loud hall!
     logic [23:0] base_energy_acc;
 
     // Write enables computed cleanly in Stage 1
@@ -216,6 +218,7 @@ module baseline_scorer #(
             learn_cur_sum      <= 24'd0;
             learn_ref_sum      <= 24'd0;
             learn_skip_frame   <= 1'b0;
+            learn_restarts     <= 2'd0;
             base_energy_acc    <= 24'd0;
             baseline_valid     <= 1'b0;
             acc_l1             <= 24'd0;
@@ -254,12 +257,24 @@ module baseline_scorer #(
                 l1_thresh <= l1_thresh + (l1_thresh >> 2);
             end
 
-            // 3. LEARN trigger & ACK/Clear handling
-            if (learn_req && !learn_active && !learn_settling) begin
-                learn_pending <= 1'b1;
-                fault_latched <= 1'b0;
-                fault_type    <= 3'd0;
-                persist_cnt   <= 4'd0;
+            // 3. LEARN / UNLEARN / ACK handling
+            if (unlearn_req) begin
+                learn_pending   <= 1'b0;
+                learn_settling  <= 1'b0;
+                learn_active    <= 1'b0;
+                learn_idx       <= 7'd0;
+                learn_frame_cnt <= 7'd0;
+                baseline_valid  <= 1'b0;
+                fault_latched   <= 1'b0;
+                fault_type      <= 3'd0;
+                persist_cnt     <= 4'd0;
+                l1_score        <= 24'd0;
+            end else if (learn_req && !learn_active && !learn_settling) begin
+                learn_pending  <= 1'b1;
+                learn_restarts <= 2'd0;
+                fault_latched  <= 1'b0;
+                fault_type     <= 3'd0;
+                persist_cnt    <= 4'd0;
             end
             if (ack_clear) begin
                 fault_latched <= 1'b0;
@@ -344,9 +359,11 @@ module baseline_scorer #(
                         learn_idx       <= 7'd1;
                         learn_frame_cnt <= 7'd1;
                     end else if (!learn_skip_frame &&
+                                 learn_restarts < 2'd2 &&
                                  learn_ref_sum > 24'd2000 &&
                                  learn_cur_sum > ((learn_ref_sum << 1) + learn_ref_sum)) begin
-                        // Clap outlier (> 3x healthy energy) -> restart clean 64-frame capture!
+                        // Clap outlier (> 3x healthy energy) -> restart clean capture (max 2 retries!)
+                        learn_restarts  <= learn_restarts + 2'd1;
                         learn_idx       <= 7'd0;
                         learn_frame_cnt <= 7'd0;
                         base_energy_acc <= 24'd0;

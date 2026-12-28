@@ -25,7 +25,7 @@ module dc_blocker_4ch (
     output logic               out_valid
 );
     logic signed [15:0] x_prev  [0:3];
-    logic signed [24:0] y_state [0:3]; // 17 integer + 8 fractional bits
+    logic signed [26:0] y_state [0:3]; // 19 integer + 8 fractional bits (overflow-proof!)
 
     wire signed [15:0] x_in [0:3];
     assign x_in[0] = in_ch0;
@@ -33,22 +33,22 @@ module dc_blocker_4ch (
     assign x_in[2] = in_ch2;
     assign x_in[3] = in_ch3;
 
-    logic signed [24:0] y_next [0:3];
+    logic signed [26:0] y_next [0:3];
     logic signed [15:0] y_sat  [0:3];
 
     always_comb begin
         for (int c = 0; c < 4; c++) begin
             logic signed [16:0] dx;
-            logic signed [24:0] dx_sh8;
-            logic signed [24:0] decay;
-            logic signed [16:0] y_int;
+            logic signed [26:0] dx_sh8;
+            logic signed [26:0] decay;
+            logic signed [18:0] y_int;
             dx        = $signed({x_in[c][15], x_in[c]}) - $signed({x_prev[c][15], x_prev[c]});
-            dx_sh8    = {dx, 8'd0};
+            dx_sh8    = {{2{dx[16]}}, dx, 8'd0};
             decay     = y_state[c] - (y_state[c] >>> 8);
             y_next[c] = decay + dx_sh8;
-            y_int     = y_next[c][24:8];
-            if (y_int > 17'sd32767)       y_sat[c] = 16'sh7FFF;
-            else if (y_int < -17'sd32768) y_sat[c] = 16'sh8000;
+            y_int     = y_next[c][26:8];
+            if (y_int > 19'sd32767)       y_sat[c] = 16'sh7FFF;
+            else if (y_int < -19'sd32768) y_sat[c] = 16'sh8000;
             else                          y_sat[c] = y_int[15:0];
         end
     end
@@ -57,7 +57,7 @@ module dc_blocker_4ch (
         if (!rst_sys_n) begin
             for (int c = 0; c < 4; c++) begin
                 x_prev[c]  <= 16'sd0;
-                y_state[c] <= 25'sd0;
+                y_state[c] <= 27'sd0;
             end
             out_ch0   <= 16'sd0;
             out_ch1   <= 16'sd0;

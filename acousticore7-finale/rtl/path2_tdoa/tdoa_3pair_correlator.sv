@@ -117,12 +117,21 @@ module tdoa_3pair_correlator #(
                                        ? ($signed(5'd14) - $signed({1'b0, peak_idx[3:0]}) - (peak_idx[4] ? 5'sd16 : 5'sd0))
                                        : ($signed({1'b0, peak_idx[3:0]}) + (peak_idx[4] ? 5'sd16 : 5'sd0) - 5'sd14);
 
+    // 1st-order pre-emphasis (x[n] - x[n-1]) whitens low-frequency omnidirectional
+    // room hum/reverb (hardware GCC-PHAT lite, 0 DSPs!) so LEDs swing full Left..Right!
+    logic signed [15:0] prev_ch0, prev_ch1, prev_ch2, prev_ch3;
+    wire  signed [16:0] diff_ch0 = $signed({ch0[15], ch0}) - $signed({prev_ch0[15], prev_ch0});
+    wire  signed [16:0] diff_ch1 = $signed({ch1[15], ch1}) - $signed({prev_ch1[15], prev_ch1});
+    wire  signed [16:0] diff_ch2 = $signed({ch2[15], ch2}) - $signed({prev_ch2[15], prev_ch2});
+    wire  signed [16:0] diff_ch3 = $signed({ch3[15], ch3}) - $signed({prev_ch3[15], prev_ch3});
+
     // Simpler exact signed conversion for peak_idx (0..28) -> (-14..+14)
+    // Faster 4-frame IIR (3/4 old + 1/4 new in Q5.3) so LEDs track Left..Right briskly!
     wire signed [5:0] lag_unflipped = $signed({1'b0, peak_idx}) - 6'sd14;
     wire signed [5:0] lag_cand      = FLIP_LR ? (-lag_unflipped) : lag_unflipped;
     wire signed [8:0] iir_next_w    = $signed({lag_iir_q3[7], lag_iir_q3})
-                                    - ($signed({lag_iir_q3[7], lag_iir_q3}) >>> 3)
-                                    + lag_cand; // 7/8 old + 1/8 new (since old is Q5.3 = 8*lag!)
+                                    - ($signed({lag_iir_q3[7], lag_iir_q3}) >>> 2)
+                                    + ($signed({{3{lag_cand[5]}}, lag_cand}) <<< 1);
 
     always_ff @(posedge clk_sys or negedge rst_sys_n) begin
         if (!rst_sys_n) begin
@@ -130,6 +139,8 @@ module tdoa_3pair_correlator #(
                 dl0[i] <= 16'sd0; dl1[i] <= 16'sd0;
                 dl2[i] <= 16'sd0; dl3[i] <= 16'sd0;
             end
+            prev_ch0 <= 16'sd0; prev_ch1 <= 16'sd0;
+            prev_ch2 <= 16'sd0; prev_ch3 <= 16'sd0;
             for (int i = 0; i < 29; i++) corr_acc[i] <= 36'sd0;
             st         <= ST_IDLE;
             lag_idx    <= 5'd0;
@@ -151,9 +162,11 @@ module tdoa_3pair_correlator #(
             tdoa_valid <= 1'b0;
             mac_v_s1   <= 1'b0;
 
-            // Shift 4-channel delay lines on every 48 kHz sample_en
+            // Shift pre-emphasized 4-channel delay lines on every 48 kHz sample_en
             if (sample_en) begin
-                dl0[0] <= ch0; dl1[0] <= ch1; dl2[0] <= ch2; dl3[0] <= ch3;
+                prev_ch0 <= ch0; prev_ch1 <= ch1; prev_ch2 <= ch2; prev_ch3 <= ch3;
+                dl0[0] <= diff_ch0[16:1]; dl1[0] <= diff_ch1[16:1];
+                dl2[0] <= diff_ch2[16:1]; dl3[0] <= diff_ch3[16:1];
                 for (int i = 1; i < 32; i++) begin
                     dl0[i] <= dl0[i-1]; dl1[i] <= dl1[i-1];
                     dl2[i] <= dl2[i-1]; dl3[i] <= dl3[i-1];

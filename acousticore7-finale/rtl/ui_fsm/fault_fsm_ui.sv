@@ -36,6 +36,7 @@ module fault_fsm_ui #(
 
     // Control pulses / selects out to Path 1, Sec 8.3 DDS, & Path 3 SRAM/SD
     output logic        learn_req,
+    output logic        unlearn_req,
     output logic        ack_clear,
     output logic        mask_reset,
     output logic        manual_dump_req,
@@ -132,6 +133,7 @@ module fault_fsm_ui #(
     end
 
     assign learn_req       = key_pulse[10]; // [A] LEARN HEALTHY (0.5 s settle + 64 frames)
+    assign unlearn_req     = key_pulse[3];  // [3] UNLEARN / clear saved baseline waveform
     assign mask_reset      = key_pulse[11]; // [B] Reset User Mask
     assign manual_dump_req = key_pulse[12]; // [C] Manual SRAM freeze + microSD dump
     assign ack_clear       = key_pulse[13]; // [D] ACK / Clear Fault + resume SRAM
