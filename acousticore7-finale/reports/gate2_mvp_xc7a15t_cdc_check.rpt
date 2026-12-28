@@ -1,0 +1,19 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+----------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2026.2 (win64) Build 6713330 Sat Nov 07 01:26:36 MST 2026
+| Date         : Mon Dec 28 21:11:36 2026
+| Host         : DELL-INSPIRON running 64-bit major release  (build 9200)
+| Command      : report_cdc -file c:/Users/lapto/Desktop/demo/synthesize-fpga-hackathon/acousticore7-finale/reports/gate2_mvp_xc7a15t_cdc_check.rpt
+| Design       : acousticore7_top
+| Device       : 7a15t-ftg256
+| Speed File   : -1  PRODUCTION 1.23 2018-06-13
+| Design State : Routed
+----------------------------------------------------------------------------------------------------------------------------------------------------
+
+CDC Report
+
+Severity  Source Clock  Destination Clock  CDC Type          Exceptions               Endpoints  Safe  Unsafe  Unknown  No ASYNC_REG  
+--------  ------------  -----------------  ----------------  -----------------------  ---------  ----  ------  -------  ------------  
+Warning   clk_sys_raw   clk_aud_raw        No Common Period  Max Delay Datapath Only         10    10       0        0             0  
+Warning   clk_aud_raw   clk_sys_raw        No Common Period  Max Delay Datapath Only         15    15       0        0             0  
+

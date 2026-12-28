@@ -1,17 +1,28 @@
 `timescale 1ns / 1ps
 // =============================================================================
-// AcoustiCore-7 (PSI_03) | Top-Level Module (Stage 1.5.1: Gate 1 Bring-Up Complete)
-// Hardware Proof on Anmaya Compact Board (XC7A15T-FTG256-1, pin-compatible w/ 35T):
-//   * Slide switches S1..S8 are inverted internally (sw = ~slide_sw) so UP = ON (1)!
-//   - S1 (sw[0]) = UP (1)              : Direct switch passthrough (L1..L8 = S1..S8)
-//   - S1=DOWN, S2=DOWN                 : Live 8-LED Peak VU Meter of 4x INMP441 mics
-//   - S1=DOWN, S2=UP, S3=DOWN          : Per-mic 2-LED indicator (L1-2=M0 .. L7-8=M3)
-//   - S1=DOWN, S2=UP, S3=UP            : Clock/status debug (L1=locked, L2=1Hz sys,
-//                                        L3=1Hz aud, L4=ovf, L5..8=mic_fault[3:0])
-//   - S4 (sw[3]) = UP (1)              : Bench Mute (silences buzzer & relay)
-//   - 16x2 LCD                         : "ACOUSTICORE-7   " / "G1.5 K:X  SW:XX "
-//   - MAX7219 4-Digit 7-Seg            : "15.--" -> updates to "15.00".."15.15" on key!
-//   - Keypad [F] / [E]                 : Hold [F]=2048 Hz buzzer test, [E]=Relay K1 test
+// AcoustiCore-7 (PSI_03) | Top-Level Module (Phase 2 / Gate 2 Standalone MVP!)
+// Target: Anmaya Compact Board (XC7A15T-FTG256-1, pin-compatible w/ XC7A35T)
+//
+// Complete Standalone Path 1 Pipeline (Zero PC, Zero Wi-Fi, 100% Real-Time FPGA):
+//   Dual-MMCM (100 MHz + 12.288 MHz) -> 4-Ch Lockstep I2S RX -> RAMB36E1 CDC FIFO
+//   -> 4-Ch DAS Beamformer -> 2x Decim FIR + 1024-pt Hann -> PG109 1024-pt FFT
+//   -> Alpha-Max Mag -> RPM Order Tracker -> LEARN/Mask BRAM + L1 + Layer 3 F8
+//   -> 16x2 LCD + MAX7219 7-Seg + 8 LEDs + 2048 Hz Buzzer + Form-C Relay K1!
+//
+// Physical Slide Switches (Normalized: UP = ON = 1, DOWN = OFF = 0):
+//   - S1 (sw[0]): 1-Mic Bypass (DOWN = 4-Mic Beamformed, UP = 1-Mic A/B proof!)
+//   - S2 (sw[1]): LED View (DOWN = Live 8-LED VU bar, UP = Per-mic / Debug view)
+//   - S3 (sw[2]): 7-Seg Mode (DOWN = Dominant Hz, UP = Motor RPM)
+//   - S4 (sw[3]): Bench Mute (UP = silences 2048 Hz buzzer & Relay K1)
+//   - S5 (sw[4]): When S2=UP: DOWN = Per-mic 2-LED check, UP = MMCM/CDC/Fault debug
+//   - S7 (sw[6]): Force Default Mask (UP = bypass custom frequency mask)
+//
+// Keypad Buttons (Active-High):
+//   - [A]: One-Button LEARN HEALTHY (16 clean frames -> BRAM)
+//   - [B]: Reset Frequency Mask to Factory Default
+//   - [D]: ACK / Clear Latched Fault
+//   - [1]/[2]: Live Bench Threshold -12.5% (more sensitive) / +12.5% (less sensitive)
+//   - [0]/[E]/[F]: Beam Steer 0 deg / -40 deg Left / +40 deg Right
 // =============================================================================
 module acousticore7_top #(
     parameter int unsigned SYS_HALF_SEC_TICKS  = 50_000_000, // 0.5 s @ 100.000 MHz
@@ -22,7 +33,8 @@ module acousticore7_top #(
     parameter int unsigned LCD_STEP_TICKS      =    250_000, // 2.5 ms @ 100 MHz
     parameter int unsigned SEG_SPI_HALF_TICKS  =         50, // 1.000 MHz MAX7219 SPI
     parameter int unsigned BZR_HALF_TICKS      =     24_414, // 2048.0 Hz square wave
-    parameter int unsigned KEY_DEBOUNCE_TICKS  =  1_000_000  // 10 ms @ 100 MHz
+    parameter int unsigned KEY_DEBOUNCE_TICKS  =  1_000_000, // 10 ms @ 100 MHz
+    parameter string       HANN_MEM_FILE       = "hann_1024_q15.mem"
 )(
     input  logic        clk_24mhz,
     input  logic [7:0]  slide_sw,
@@ -57,14 +69,10 @@ module acousticore7_top #(
     output logic        buzzer,
     output logic        relay_out
 );
-    // -------------------------------------------------------------------------
     // Normalize Anmaya Slide Switches: UP (toward LEDs) = 1 (ON), DOWN = 0 (OFF)
-    // -------------------------------------------------------------------------
     wire [7:0] sw = ~slide_sw;
 
-    // -------------------------------------------------------------------------
     // Mandatory Day-1 Safety Ties (Inactive peripherals parked safely)
-    // -------------------------------------------------------------------------
     assign sram_ce_n = 1'b1;
     assign sram_oe_n = 1'b1;
     assign sram_we_n = 1'b1;
@@ -114,7 +122,6 @@ module acousticore7_top #(
         .mic_fault   (mic_fault_aud)
     );
 
-    // Sync slow status flags (mic_fault, overflow) into clk_sys for LED debug
     logic fifo_full, fifo_ovf_aud;
     (* ASYNC_REG = "TRUE" *) logic [4:0] stat_sync0, stat_sync1;
     always_ff @(posedge clk_sys or negedge rst_sys_n) begin
@@ -162,7 +169,103 @@ module acousticore7_top #(
     wire signed [15:0] sys_ch3 = cdc_dout[63:48];
 
     // -------------------------------------------------------------------------
-    // 4. Live 4-Channel Peak-Hold VU Meter (3-stage pipelined @ 100 MHz)
+    // 4. Path 1 Full Spectral & Fault Detection Pipeline (100.000 MHz)
+    // -------------------------------------------------------------------------
+    logic signed [15:0] decim_out;
+    logic               decim_valid;
+    logic        [15:0] fft_mag;
+    logic        [8:0]  fft_bin;
+    logic               fft_mag_valid, fft_frame_done;
+
+    logic        [8:0]  k1_bin;
+    logic               k1_locked;
+    logic        [13:0] rpm_est, dom_freq_hz;
+    logic        [23:0] band_1x, band_2x, band_3x, band_bearing, total_energy;
+    logic               band_energy_ok;
+
+    logic               learn_req, ack_clear, mask_reset, thresh_dec, thresh_inc;
+    logic        [1:0]  steer_sel;
+    logic               learn_active, baseline_valid, fault_latched, custom_mask_active;
+    logic        [4:0]  learn_frame_cnt;
+    logic        [23:0] l1_score, l1_thresh;
+    logic        [3:0]  persist_cnt;
+    logic        [2:0]  fault_type;
+    logic        [7:0]  mask_crc8;
+
+    path1_fft_frontend #(
+        .HANN_MEM_FILE (HANN_MEM_FILE)
+    ) u_path1_fe (
+        .clk_sys        (clk_sys),
+        .rst_sys_n      (rst_sys_n),
+        .ch0            (sys_ch0),
+        .ch1            (sys_ch1),
+        .ch2            (sys_ch2),
+        .ch3            (sys_ch3),
+        .sample_en      (cdc_valid),
+        .sw_1mic_bypass (sw[0]),
+        .steer_sel      (steer_sel),
+        .decim_out      (decim_out),
+        .decim_valid    (decim_valid),
+        .mag_out        (fft_mag),
+        .bin_idx        (fft_bin),
+        .mag_valid      (fft_mag_valid),
+        .frame_done     (fft_frame_done)
+    );
+
+    rpm_order_tracker u_rpm_tracker (
+        .clk_sys        (clk_sys),
+        .rst_sys_n      (rst_sys_n),
+        .mag_in         (fft_mag),
+        .bin_idx        (fft_bin),
+        .mag_valid      (fft_mag_valid),
+        .frame_done     (fft_frame_done),
+        .k1_bin         (k1_bin),
+        .k1_locked      (k1_locked),
+        .rpm_est        (rpm_est),
+        .dom_freq_hz    (dom_freq_hz),
+        .band_1x        (band_1x),
+        .band_2x        (band_2x),
+        .band_3x        (band_3x),
+        .band_bearing   (band_bearing),
+        .total_energy   (total_energy),
+        .band_energy_ok (band_energy_ok)
+    );
+
+    baseline_scorer #(
+        .LEARN_FRAMES   (16),
+        .PERSIST_TARGET (8),
+        .MIN_L1_THRESH  (24'd4000)
+    ) u_baseline_scorer (
+        .clk_sys            (clk_sys),
+        .rst_sys_n          (rst_sys_n),
+        .mag_in             (fft_mag),
+        .bin_idx            (fft_bin),
+        .mag_valid          (fft_mag_valid),
+        .frame_done         (fft_frame_done),
+        .k1_bin             (k1_bin),
+        .learn_req          (learn_req),
+        .ack_clear          (ack_clear),
+        .mask_reset         (mask_reset),
+        .force_default_mask (sw[6]),
+        .thresh_dec         (thresh_dec),
+        .thresh_inc         (thresh_inc),
+        .mask_wr_en         (1'b0),   // Connected to SPIm ESP32 parser in Phase 4
+        .mask_wr_addr       (9'd0),
+        .mask_wr_w          (2'b01),
+        .learn_active       (learn_active),
+        .learn_frame_cnt    (learn_frame_cnt),
+        .baseline_valid     (baseline_valid),
+        .l1_score           (l1_score),
+        .l1_thresh          (l1_thresh),
+        .persist_cnt        (persist_cnt),
+        .fault_latched      (fault_latched),
+        .fault_type         (fault_type),
+        .custom_mask_active (custom_mask_active),
+        .mask_crc8          (mask_crc8)
+    );
+
+    // -------------------------------------------------------------------------
+    // 5. Live 4-Channel Peak-Hold VU Meter (3-stage pipelined @ 100 MHz)
     // -------------------------------------------------------------------------
     function automatic logic [15:0] abs16(input logic signed [15:0] x);
         if (x == 16'sh8000) return 16'h7FFF;
@@ -246,7 +349,7 @@ module acousticore7_top #(
     end
 
     // -------------------------------------------------------------------------
-    // 5. Dual-Domain 1 Hz Heartbeats
+    // 6. Dual-Domain 1 Hz Heartbeats
     // -------------------------------------------------------------------------
     logic [25:0] cnt_sys;
     logic        hb_sys;
@@ -273,10 +376,8 @@ module acousticore7_top #(
     end
 
     // -------------------------------------------------------------------------
-    // 6. Task 1.5.1 Onboard Peripherals: 16-Key UI + 16x2 LCD + MAX7219 + Buzzer/Relay
+    // 7. Standalone UI, 16x2 LCD, MAX7219 7-Seg, 2048 Hz Buzzer & Relay K1
     // -------------------------------------------------------------------------
-    logic [15:0]  key_stable, key_pulse;
-    logic [3:0]   last_key_hex;
     logic [127:0] lcd_line0, lcd_line1;
     logic [3:0]   seg_d3, seg_d2, seg_d1, seg_d0, seg_dp;
     logic         buzzer_en, relay_en;
@@ -284,25 +385,34 @@ module acousticore7_top #(
     fault_fsm_ui #(
         .DEBOUNCE_TICKS (KEY_DEBOUNCE_TICKS)
     ) u_ui_fsm (
-        .clk_sys       (clk_sys),
-        .rst_sys_n     (rst_sys_n),
-        .sw            (sw),
-        .keypad_sw     (keypad_sw),
-        .vu_peak_max   (peak_max),
-        .mic_fault_sys (mic_fault_sys),
-        .fifo_ovf_sys  (fifo_ovf_sys),
-        .key_stable    (key_stable),
-        .key_pulse     (key_pulse),
-        .last_key_hex  (last_key_hex),
-        .lcd_line0     (lcd_line0),
-        .lcd_line1     (lcd_line1),
-        .seg_d3        (seg_d3),
-        .seg_d2        (seg_d2),
-        .seg_d1        (seg_d1),
-        .seg_d0        (seg_d0),
-        .seg_dp        (seg_dp),
-        .buzzer_en     (buzzer_en),
-        .relay_en      (relay_en)
+        .clk_sys         (clk_sys),
+        .rst_sys_n       (rst_sys_n),
+        .sw              (sw),
+        .keypad_sw       (keypad_sw),
+        .learn_active    (learn_active),
+        .learn_frame_cnt (learn_frame_cnt),
+        .baseline_valid  (baseline_valid),
+        .rpm_est         (rpm_est),
+        .dom_freq_hz     (dom_freq_hz),
+        .l1_score        (l1_score),
+        .persist_cnt     (persist_cnt),
+        .fault_latched   (fault_latched),
+        .fault_type      (fault_type),
+        .learn_req       (learn_req),
+        .ack_clear       (ack_clear),
+        .mask_reset      (mask_reset),
+        .thresh_dec      (thresh_dec),
+        .thresh_inc      (thresh_inc),
+        .steer_sel       (steer_sel),
+        .lcd_line0       (lcd_line0),
+        .lcd_line1       (lcd_line1),
+        .seg_d3          (seg_d3),
+        .seg_d2          (seg_d2),
+        .seg_d1          (seg_d1),
+        .seg_d0          (seg_d0),
+        .seg_dp          (seg_dp),
+        .buzzer_en       (buzzer_en),
+        .relay_en        (relay_en)
     );
 
     lcd16x2_driver #(
@@ -341,14 +451,15 @@ module acousticore7_top #(
     );
 
     // -------------------------------------------------------------------------
-    // 7. Onboard LED Mode Mux (using normalized UP=1 switches!)
+    // 8. Onboard 8-LED Mode Mux (UP = ON!)
+    //    - S2=DOWN             : Live 8-LED VU bar (flashes all 8 @ 2 Hz on fault!)
+    //    - S2=UP, S5=DOWN      : Per-mic 2-LED check (L1-2=M0 .. L7-8=M3)
+    //    - S2=UP, S5=UP        : Clock/CDC/Mic-Fault hardware debug
     // -------------------------------------------------------------------------
     always_comb begin
-        if (sw[0]) begin
-            led = sw;
-        end else if (!sw[1]) begin
-            led = vu_bar;
-        end else if (!sw[2]) begin
+        if (!sw[1]) begin
+            led = fault_latched ? (cnt_sys[24] ? 8'hFF : vu_bar) : vu_bar;
+        end else if (!sw[4]) begin
             led = per_mic_leds;
         end else begin
             led = {mic_fault_sys, fifo_ovf_sys, hb_aud, hb_sys, mmcm_locked};

@@ -33,11 +33,15 @@ module decim2x_hann_window #(
     // -------------------------------------------------------------------------
     // 1. 15-Tap Symmetric Low-Pass Anti-Aliasing FIR (48 kHz -> 24 kHz, 1 DSP)
     //    h[0..7] = {31, 218, 136, -986, -1576, 2152, 9597, 13624}, exact DC sum = 32768
+    //    2-stage pipelined MAC (mux+pre-add -> registered multiply+acc) for WNS > +2 ns!
     // -------------------------------------------------------------------------
     logic signed [15:0] fir_x [0:14];
     logic               decim_phase;
     logic               fir_active;
     logic [2:0]         fir_tap;
+    logic signed [16:0] fir_pair_r;
+    logic signed [15:0] fir_coef_r;
+    logic               fir_mac_en, fir_mac_clr, fir_mac_last;
     logic signed [35:0] fir_acc;
     logic               fir_done_d1;
 
@@ -69,17 +73,26 @@ module decim2x_hann_window #(
     always_ff @(posedge clk_sys or negedge rst_sys_n) begin
         if (!rst_sys_n) begin
             for (int i = 0; i < 15; i++) fir_x[i] <= 16'sd0;
-            decim_phase <= 1'b0;
-            fir_active  <= 1'b0;
-            fir_tap     <= 3'd0;
-            fir_acc     <= 36'sd0;
-            fir_done_d1 <= 1'b0;
-            decim_out   <= 16'sd0;
-            decim_valid <= 1'b0;
+            decim_phase  <= 1'b0;
+            fir_active   <= 1'b0;
+            fir_tap      <= 3'd0;
+            fir_pair_r   <= 17'sd0;
+            fir_coef_r   <= 16'sd0;
+            fir_mac_en   <= 1'b0;
+            fir_mac_clr  <= 1'b0;
+            fir_mac_last <= 1'b0;
+            fir_acc      <= 36'sd0;
+            fir_done_d1  <= 1'b0;
+            decim_out    <= 16'sd0;
+            decim_valid  <= 1'b0;
         end else begin
-            fir_done_d1 <= 1'b0;
-            decim_valid <= 1'b0;
+            fir_mac_en   <= 1'b0;
+            fir_mac_clr  <= 1'b0;
+            fir_mac_last <= 1'b0;
+            fir_done_d1  <= fir_mac_last;
+            decim_valid  <= 1'b0;
 
+            // Stage A: shift delay line & register folded pair + coeff
             if (bf_valid) begin
                 fir_x[0] <= bf_in;
                 for (int i = 1; i < 15; i++) fir_x[i] <= fir_x[i-1];
@@ -87,18 +100,28 @@ module decim2x_hann_window #(
                 if (decim_phase) begin
                     fir_active <= 1'b1;
                     fir_tap    <= 3'd0;
-                    fir_acc    <= 36'sd0;
                 end
             end else if (fir_active) begin
-                fir_acc <= fir_acc + (fir_pair_sum * fir_coeff(fir_tap));
-                if (fir_tap == 3'd7) begin
-                    fir_active  <= 1'b0;
-                    fir_done_d1 <= 1'b1;
-                end else begin
+                fir_pair_r   <= fir_pair_sum;
+                fir_coef_r   <= fir_coeff(fir_tap);
+                fir_mac_en   <= 1'b1;
+                fir_mac_clr  <= (fir_tap == 3'd0);
+                fir_mac_last <= (fir_tap == 3'd7);
+                if (fir_tap == 3'd7)
+                    fir_active <= 1'b0;
+                else
                     fir_tap <= fir_tap + 3'd1;
-                end
             end
 
+            // Stage B: isolated multiply-accumulate (clean DSP48E1 PREG!)
+            if (fir_mac_en) begin
+                if (fir_mac_clr)
+                    fir_acc <= fir_pair_r * fir_coef_r;
+                else
+                    fir_acc <= fir_acc + (fir_pair_r * fir_coef_r);
+            end
+
+            // Stage C: round & saturate Q1.15 decimated sample
             if (fir_done_d1) begin
                 if (fir_scaled > 21'sd32767)       decim_out <= 16'sh7FFF;
                 else if (fir_scaled < -21'sd32768) decim_out <= 16'sh8000;
