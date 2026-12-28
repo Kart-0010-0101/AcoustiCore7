@@ -80,40 +80,40 @@ set_max_delay -datapath_only -from [get_clocks -of_objects [get_pins u_clkgen/u_
 ## Optional 1-bit Sigma-Delta RC DAC (1 kOhm + 10 nF -> J8.3):
 # set_property -dict {PACKAGE_PIN N3 IOSTANDARD LVCMOS33} [get_ports rc_dac_out] ; # J16 IO_11 (Col 5 Top)
 
-## 6. 16 Direct Keypad Buttons (SW0-SW9, SWA-SWF, Active-High, No Matrix Scan) (Task 1.5)
-# set_property -dict {PACKAGE_PIN A13 IOSTANDARD LVCMOS33} [get_ports {keypad_sw[0]}]  ; # SW0 (0 deg steer)
-# set_property -dict {PACKAGE_PIN F5  IOSTANDARD LVCMOS33} [get_ports {keypad_sw[1]}]  ; # SW1
-# set_property -dict {PACKAGE_PIN E3  IOSTANDARD LVCMOS33} [get_ports {keypad_sw[2]}]  ; # SW2
-# set_property -dict {PACKAGE_PIN F2  IOSTANDARD LVCMOS33} [get_ports {keypad_sw[3]}]  ; # SW3
-# set_property -dict {PACKAGE_PIN A12 IOSTANDARD LVCMOS33} [get_ports {keypad_sw[4]}]  ; # SW4
-# set_property -dict {PACKAGE_PIN D6  IOSTANDARD LVCMOS33} [get_ports {keypad_sw[5]}]  ; # SW5
-# set_property -dict {PACKAGE_PIN D3  IOSTANDARD LVCMOS33} [get_ports {keypad_sw[6]}]  ; # SW6
-# set_property -dict {PACKAGE_PIN F3  IOSTANDARD LVCMOS33} [get_ports {keypad_sw[7]}]  ; # SW7
-# set_property -dict {PACKAGE_PIN A5  IOSTANDARD LVCMOS33} [get_ports {keypad_sw[8]}]  ; # SW8
-# set_property -dict {PACKAGE_PIN C6  IOSTANDARD LVCMOS33} [get_ports {keypad_sw[9]}]  ; # SW9
-# set_property -dict {PACKAGE_PIN D4  IOSTANDARD LVCMOS33} [get_ports {keypad_sw[10]}] ; # SWA (LEARN!)
-# set_property -dict {PACKAGE_PIN F4  IOSTANDARD LVCMOS33} [get_ports {keypad_sw[11]}] ; # SWB (Reset Mask)
-# set_property -dict {PACKAGE_PIN B6  IOSTANDARD LVCMOS33} [get_ports {keypad_sw[12]}] ; # SWC (Manual SD Dump)
-# set_property -dict {PACKAGE_PIN B5  IOSTANDARD LVCMOS33} [get_ports {keypad_sw[13]}] ; # SWD (ACK/Clear Fault)
-# set_property -dict {PACKAGE_PIN C4  IOSTANDARD LVCMOS33} [get_ports {keypad_sw[14]}] ; # SWE (-40 deg steer)
-# set_property -dict {PACKAGE_PIN E5  IOSTANDARD LVCMOS33} [get_ports {keypad_sw[15]}] ; # SWF (+40 deg steer)
+## 6. 16 Direct Keypad Buttons (SW0-SW9, SWA-SWF, Active-High, No Matrix Scan) (Task 1.5 - ACTIVE!)
+set_property -dict {PACKAGE_PIN A13 IOSTANDARD LVCMOS33} [get_ports {keypad_sw[0]}]  ; # SW0 (0 deg steer)
+set_property -dict {PACKAGE_PIN F5  IOSTANDARD LVCMOS33} [get_ports {keypad_sw[1]}]  ; # SW1
+set_property -dict {PACKAGE_PIN E3  IOSTANDARD LVCMOS33} [get_ports {keypad_sw[2]}]  ; # SW2
+set_property -dict {PACKAGE_PIN F2  IOSTANDARD LVCMOS33} [get_ports {keypad_sw[3]}]  ; # SW3
+set_property -dict {PACKAGE_PIN A12 IOSTANDARD LVCMOS33} [get_ports {keypad_sw[4]}]  ; # SW4
+set_property -dict {PACKAGE_PIN D6  IOSTANDARD LVCMOS33} [get_ports {keypad_sw[5]}]  ; # SW5
+set_property -dict {PACKAGE_PIN D3  IOSTANDARD LVCMOS33} [get_ports {keypad_sw[6]}]  ; # SW6
+set_property -dict {PACKAGE_PIN F3  IOSTANDARD LVCMOS33} [get_ports {keypad_sw[7]}]  ; # SW7
+set_property -dict {PACKAGE_PIN A5  IOSTANDARD LVCMOS33} [get_ports {keypad_sw[8]}]  ; # SW8
+set_property -dict {PACKAGE_PIN C6  IOSTANDARD LVCMOS33} [get_ports {keypad_sw[9]}]  ; # SW9
+set_property -dict {PACKAGE_PIN D4  IOSTANDARD LVCMOS33} [get_ports {keypad_sw[10]}] ; # SWA (LEARN!)
+set_property -dict {PACKAGE_PIN F4  IOSTANDARD LVCMOS33} [get_ports {keypad_sw[11]}] ; # SWB (Reset Mask)
+set_property -dict {PACKAGE_PIN B6  IOSTANDARD LVCMOS33} [get_ports {keypad_sw[12]}] ; # SWC (Manual SD Dump)
+set_property -dict {PACKAGE_PIN B5  IOSTANDARD LVCMOS33} [get_ports {keypad_sw[13]}] ; # SWD (ACK/Clear Fault)
+set_property -dict {PACKAGE_PIN C4  IOSTANDARD LVCMOS33} [get_ports {keypad_sw[14]}] ; # SWE (-40 deg / Relay test)
+set_property -dict {PACKAGE_PIN E5  IOSTANDARD LVCMOS33} [get_ports {keypad_sw[15]}] ; # SWF (+40 deg / Buzzer test)
 
-## 7. 7-Segment Display (U14 MAX7219 3-Pin SPI via U17-U19 Level Shifters) (Task 1.5)
-# set_property -dict {PACKAGE_PIN J15 IOSTANDARD LVCMOS33} [get_ports seg_din]
-# set_property -dict {PACKAGE_PIN J16 IOSTANDARD LVCMOS33} [get_ports seg_load]
-# set_property -dict {PACKAGE_PIN H12 IOSTANDARD LVCMOS33} [get_ports seg_clk]
+## 7. 7-Segment Display (U14 MAX7219 3-Pin SPI via U17-U19 Level Shifters) (Task 1.5 - ACTIVE!)
+set_property -dict {PACKAGE_PIN J15 IOSTANDARD LVCMOS33} [get_ports seg_din]
+set_property -dict {PACKAGE_PIN J16 IOSTANDARD LVCMOS33} [get_ports seg_load]
+set_property -dict {PACKAGE_PIN H12 IOSTANDARD LVCMOS33} [get_ports seg_clk]
 
-## 8. 16x2 Character LCD (DS1WC1602A, 8-Bit Write-Only; lcd_rw=H3 active above!) (Task 1.5)
-# set_property -dict {PACKAGE_PIN G4 IOSTANDARD LVCMOS33} [get_ports lcd_rs]
-# set_property -dict {PACKAGE_PIN E1 IOSTANDARD LVCMOS33} [get_ports lcd_en]
-# set_property -dict {PACKAGE_PIN G2 IOSTANDARD LVCMOS33} [get_ports {lcd_d[0]}]
-# set_property -dict {PACKAGE_PIN G1 IOSTANDARD LVCMOS33} [get_ports {lcd_d[1]}]
-# set_property -dict {PACKAGE_PIN H5 IOSTANDARD LVCMOS33} [get_ports {lcd_d[2]}]
-# set_property -dict {PACKAGE_PIN H4 IOSTANDARD LVCMOS33} [get_ports {lcd_d[3]}]
-# set_property -dict {PACKAGE_PIN J5 IOSTANDARD LVCMOS33} [get_ports {lcd_d[4]}]
-# set_property -dict {PACKAGE_PIN J4 IOSTANDARD LVCMOS33} [get_ports {lcd_d[5]}]
-# set_property -dict {PACKAGE_PIN H2 IOSTANDARD LVCMOS33} [get_ports {lcd_d[6]}]
-# set_property -dict {PACKAGE_PIN H1 IOSTANDARD LVCMOS33} [get_ports {lcd_d[7]}]
+## 8. 16x2 Character LCD (DS1WC1602A, 8-Bit Write-Only; lcd_rw=H3 active above!) (Task 1.5 - ACTIVE!)
+set_property -dict {PACKAGE_PIN G4 IOSTANDARD LVCMOS33} [get_ports lcd_rs]
+set_property -dict {PACKAGE_PIN E1 IOSTANDARD LVCMOS33} [get_ports lcd_en]
+set_property -dict {PACKAGE_PIN G2 IOSTANDARD LVCMOS33} [get_ports {lcd_d[0]}]
+set_property -dict {PACKAGE_PIN G1 IOSTANDARD LVCMOS33} [get_ports {lcd_d[1]}]
+set_property -dict {PACKAGE_PIN H5 IOSTANDARD LVCMOS33} [get_ports {lcd_d[2]}]
+set_property -dict {PACKAGE_PIN H4 IOSTANDARD LVCMOS33} [get_ports {lcd_d[3]}]
+set_property -dict {PACKAGE_PIN J5 IOSTANDARD LVCMOS33} [get_ports {lcd_d[4]}]
+set_property -dict {PACKAGE_PIN J4 IOSTANDARD LVCMOS33} [get_ports {lcd_d[5]}]
+set_property -dict {PACKAGE_PIN H2 IOSTANDARD LVCMOS33} [get_ports {lcd_d[6]}]
+set_property -dict {PACKAGE_PIN H1 IOSTANDARD LVCMOS33} [get_ports {lcd_d[7]}]
 
 ## 9. Shared SPIm Bus (ESP32-C3 + MCP3202 ADC; CS pins H14/F14 active above!) (Task 4.1)
 # set_property -dict {PACKAGE_PIN G11 IOSTANDARD LVCMOS33} [get_ports spi_sck]

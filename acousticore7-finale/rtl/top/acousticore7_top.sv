@@ -1,45 +1,70 @@
 `timescale 1ns / 1ps
 // =============================================================================
-// AcoustiCore-7 (PSI_03) | Top-Level Module (Stage 1.2.3: Dual-MMCM + 4-Ch I2S + CDC + Live VU)
+// AcoustiCore-7 (PSI_03) | Top-Level Module (Stage 1.5.1: Gate 1 Bring-Up Complete)
 // Hardware Proof on Anmaya Compact Board (XC7A15T-FTG256-1, pin-compatible w/ 35T):
-//   - SS0 = 1         : Direct switch passthrough (LED1..8 = SS0..7)
-//   - SS0 = 0, SS1 = 0: Live 8-LED Peak VU Meter of all 4 INMP441 mics (clap -> LEDs jump!)
-//   - SS0 = 0, SS1 = 1, SS2 = 0: Per-mic 2-LED indicator (LED1-2=M0, 3-4=M1, 5-6=M2, 7-8=M3)
-//   - SS0 = 0, SS1 = 1, SS2 = 1: Status debug (LED1=locked, LED2=1Hz sys, LED3=1Hz aud,
-//                                LED4=fifo_ovf, LED5..8 = mic_fault[3:0]!)
+//   * Slide switches S1..S8 are inverted internally (sw = ~slide_sw) so UP = ON (1)!
+//   - S1 (sw[0]) = UP (1)              : Direct switch passthrough (L1..L8 = S1..S8)
+//   - S1=DOWN, S2=DOWN                 : Live 8-LED Peak VU Meter of 4x INMP441 mics
+//   - S1=DOWN, S2=UP, S3=DOWN          : Per-mic 2-LED indicator (L1-2=M0 .. L7-8=M3)
+//   - S1=DOWN, S2=UP, S3=UP            : Clock/status debug (L1=locked, L2=1Hz sys,
+//                                        L3=1Hz aud, L4=ovf, L5..8=mic_fault[3:0])
+//   - S4 (sw[3]) = UP (1)              : Bench Mute (silences buzzer & relay)
+//   - 16x2 LCD                         : "ACOUSTICORE-7   " / "G1.5 K:X  SW:XX "
+//   - MAX7219 4-Digit 7-Seg            : "15.--" -> updates to "15.00".."15.15" on key!
+//   - Keypad [F] / [E]                 : Hold [F]=2048 Hz buzzer test, [E]=Relay K1 test
 // =============================================================================
 module acousticore7_top #(
     parameter int unsigned SYS_HALF_SEC_TICKS  = 50_000_000, // 0.5 s @ 100.000 MHz
     parameter int unsigned AUD_HALF_SEC_TICKS  =  6_144_000, // 0.5 s @  12.288 MHz
     parameter int unsigned STUCK_THRESH_FRAMES =       4096, // ~85 ms @ 48 kHz
-    parameter int unsigned VU_DECAY_SHIFT      =         12  // Peak hold decay (~40 ms)
+    parameter int unsigned VU_DECAY_SHIFT      =         12, // Peak hold decay (~40 ms)
+    parameter int unsigned LCD_POWERON_TICKS   =  5_000_000, // 50 ms @ 100 MHz
+    parameter int unsigned LCD_STEP_TICKS      =    250_000, // 2.5 ms @ 100 MHz
+    parameter int unsigned SEG_SPI_HALF_TICKS  =         50, // 1.000 MHz MAX7219 SPI
+    parameter int unsigned BZR_HALF_TICKS      =     24_414, // 2048.0 Hz square wave
+    parameter int unsigned KEY_DEBOUNCE_TICKS  =  1_000_000  // 10 ms @ 100 MHz
 )(
-    input  logic       clk_24mhz,
-    input  logic [7:0] slide_sw,
-    output logic [7:0] led,
+    input  logic        clk_24mhz,
+    input  logic [7:0]  slide_sw,
+    input  logic [15:0] keypad_sw,
+    output logic [7:0]  led,
 
     // J16 PMOD 4x INMP441 I2S Array (4 FPGA GPIOs: P3, N4, P4, P5)
-    output logic       i2s_sck,
-    output logic       i2s_ws,
-    input  logic       i2s_sd0,
-    input  logic       i2s_sd1,
+    output logic        i2s_sck,
+    output logic        i2s_ws,
+    input  logic        i2s_sd0,
+    input  logic        i2s_sd1,
 
-    // Mandatory Day-1 hardware safety pins
-    output logic       lcd_rw,
-    output logic       sram_ce_n,
-    output logic       sram_oe_n,
-    output logic       sram_we_n,
-    output logic       sram_ub_n,
-    output logic       sram_lb_n,
-    output logic       adc_cs,
-    output logic       esp_cs,
-    output logic       buzzer,
-    output logic       relay_out
+    // 16x2 Character LCD (8-Bit Write-Only; lcd_rw=H3 tied 0 ALWAYS!)
+    output logic        lcd_rs,
+    output logic        lcd_rw,
+    output logic        lcd_en,
+    output logic [7:0]  lcd_d,
+
+    // MAX7219 4-Digit 7-Segment Display (3-Pin SPI)
+    output logic        seg_din,
+    output logic        seg_load,
+    output logic        seg_clk,
+
+    // Mandatory Day-1 hardware safety pins + Buzzer & Relay
+    output logic        sram_ce_n,
+    output logic        sram_oe_n,
+    output logic        sram_we_n,
+    output logic        sram_ub_n,
+    output logic        sram_lb_n,
+    output logic        adc_cs,
+    output logic        esp_cs,
+    output logic        buzzer,
+    output logic        relay_out
 );
     // -------------------------------------------------------------------------
-    // Mandatory Day-1 Safety Ties
+    // Normalize Anmaya Slide Switches: UP (toward LEDs) = 1 (ON), DOWN = 0 (OFF)
     // -------------------------------------------------------------------------
-    assign lcd_rw    = 1'b0;
+    wire [7:0] sw = ~slide_sw;
+
+    // -------------------------------------------------------------------------
+    // Mandatory Day-1 Safety Ties (Inactive peripherals parked safely)
+    // -------------------------------------------------------------------------
     assign sram_ce_n = 1'b1;
     assign sram_oe_n = 1'b1;
     assign sram_we_n = 1'b1;
@@ -47,8 +72,6 @@ module acousticore7_top #(
     assign sram_lb_n = 1'b0;
     assign adc_cs    = 1'b1;
     assign esp_cs    = 1'b1;
-    assign buzzer    = 1'b0;
-    assign relay_out = 1'b0;
 
     // -------------------------------------------------------------------------
     // 1. Dual-MMCM Clock Generation (100.000 MHz + 12.288000 MHz)
@@ -126,7 +149,7 @@ module acousticore7_top #(
         .overflow_flag (fifo_ovf_aud),
         .rd_clk        (clk_sys),
         .rd_rst_n      (rst_sys_n),
-        .rd_en         (~cdc_empty), // Pull immediately @ 100 MHz (2083 clks/sample)
+        .rd_en         (~cdc_empty),
         .dout          (cdc_dout),
         .dout_valid    (cdc_valid),
         .empty         (cdc_empty),
@@ -139,7 +162,7 @@ module acousticore7_top #(
     wire signed [15:0] sys_ch3 = cdc_dout[63:48];
 
     // -------------------------------------------------------------------------
-    // 4. Live 4-Channel Peak-Hold VU Meter (clk_sys = 100 MHz)
+    // 4. Live 4-Channel Peak-Hold VU Meter (3-stage pipelined @ 100 MHz)
     // -------------------------------------------------------------------------
     function automatic logic [15:0] abs16(input logic signed [15:0] x);
         if (x == 16'sh8000) return 16'h7FFF;
@@ -153,7 +176,8 @@ module acousticore7_top #(
     logic [15:0] peak_max;
     logic [VU_DECAY_SHIFT-1:0] vu_decay_cnt;
 
-    // 3-stage pipelined peak-hold (keeps 100 MHz timing > +5 ns WNS)
+    wire [15:0] amax_s3 = (max_01 > max_23) ? max_01 : max_23;
+
     always_ff @(posedge clk_sys or negedge rst_sys_n) begin
         if (!rst_sys_n) begin
             for (int i = 0; i < 4; i++) begin
@@ -171,7 +195,6 @@ module acousticore7_top #(
             abs_valid    <= cdc_valid;
             max_valid    <= abs_valid;
 
-            // Stage 1: absolute values
             if (cdc_valid) begin
                 abs_ch[0] <= abs16(sys_ch0);
                 abs_ch[1] <= abs16(sys_ch1);
@@ -179,7 +202,6 @@ module acousticore7_top #(
                 abs_ch[3] <= abs16(sys_ch3);
             end
 
-            // Stage 2: per-channel peaks + pairwise max
             if (abs_valid) begin
                 for (int i = 0; i < 4; i++) begin
                     if (abs_ch[i] > peak_ch[i]) peak_ch[i] <= abs_ch[i];
@@ -191,18 +213,14 @@ module acousticore7_top #(
                     peak_ch[i] <= peak_ch[i] - (peak_ch[i] >> 4) - (|peak_ch[i] ? 16'd1 : 16'd0);
             end
 
-            // Stage 3: overall 4-channel max peak
             if (max_valid) begin
-                logic [15:0] amax;
-                amax = (max_01 > max_23) ? max_01 : max_23;
-                if (amax > peak_max) peak_max <= amax;
+                if (amax_s3 > peak_max) peak_max <= amax_s3;
             end else if (&vu_decay_cnt) begin
                 peak_max <= peak_max - (peak_max >> 4) - (|peak_max ? 16'd1 : 16'd0);
             end
         end
     end
 
-    // Log-spaced 8-LED VU bar (sensitive down to quiet speech/motor hum!)
     logic [7:0] vu_bar;
     always_comb begin
         vu_bar[0] = (peak_max >= 16'd64);
@@ -215,7 +233,6 @@ module acousticore7_top #(
         vu_bar[7] = (peak_max >= 16'd20480);
     end
 
-    // Per-channel 2-LED live activity check (proves ALL 4 mics hear a clap!)
     logic [7:0] per_mic_leds;
     always_comb begin
         per_mic_leds[0] = (peak_ch[0] >= 16'd128);
@@ -229,7 +246,7 @@ module acousticore7_top #(
     end
 
     // -------------------------------------------------------------------------
-    // 5. Dual-Domain 1 Hz Heartbeats (proves both MMCMs live)
+    // 5. Dual-Domain 1 Hz Heartbeats
     // -------------------------------------------------------------------------
     logic [25:0] cnt_sys;
     logic        hb_sys;
@@ -256,14 +273,82 @@ module acousticore7_top #(
     end
 
     // -------------------------------------------------------------------------
-    // 6. Onboard LED Mode Mux
+    // 6. Task 1.5.1 Onboard Peripherals: 16-Key UI + 16x2 LCD + MAX7219 + Buzzer/Relay
+    // -------------------------------------------------------------------------
+    logic [15:0]  key_stable, key_pulse;
+    logic [3:0]   last_key_hex;
+    logic [127:0] lcd_line0, lcd_line1;
+    logic [3:0]   seg_d3, seg_d2, seg_d1, seg_d0, seg_dp;
+    logic         buzzer_en, relay_en;
+
+    fault_fsm_ui #(
+        .DEBOUNCE_TICKS (KEY_DEBOUNCE_TICKS)
+    ) u_ui_fsm (
+        .clk_sys       (clk_sys),
+        .rst_sys_n     (rst_sys_n),
+        .sw            (sw),
+        .keypad_sw     (keypad_sw),
+        .vu_peak_max   (peak_max),
+        .mic_fault_sys (mic_fault_sys),
+        .fifo_ovf_sys  (fifo_ovf_sys),
+        .key_stable    (key_stable),
+        .key_pulse     (key_pulse),
+        .last_key_hex  (last_key_hex),
+        .lcd_line0     (lcd_line0),
+        .lcd_line1     (lcd_line1),
+        .seg_d3        (seg_d3),
+        .seg_d2        (seg_d2),
+        .seg_d1        (seg_d1),
+        .seg_d0        (seg_d0),
+        .seg_dp        (seg_dp),
+        .buzzer_en     (buzzer_en),
+        .relay_en      (relay_en)
+    );
+
+    lcd16x2_driver #(
+        .POWERON_TICKS (LCD_POWERON_TICKS),
+        .STEP_TICKS    (LCD_STEP_TICKS)
+    ) u_lcd (
+        .clk_sys   (clk_sys),
+        .rst_sys_n (rst_sys_n),
+        .line0     (lcd_line0),
+        .line1     (lcd_line1),
+        .lcd_rs    (lcd_rs),
+        .lcd_rw    (lcd_rw),
+        .lcd_en    (lcd_en),
+        .lcd_d     (lcd_d)
+    );
+
+    max7219_seg7_led_driver #(
+        .SPI_HALF_TICKS (SEG_SPI_HALF_TICKS),
+        .BZR_HALF_TICKS (BZR_HALF_TICKS)
+    ) u_seg7_bzr (
+        .clk_sys    (clk_sys),
+        .rst_sys_n  (rst_sys_n),
+        .d3         (seg_d3),
+        .d2         (seg_d2),
+        .d1         (seg_d1),
+        .d0         (seg_d0),
+        .dp         (seg_dp),
+        .buzzer_en  (buzzer_en),
+        .relay_en   (relay_en),
+        .bench_mute (sw[3]),
+        .seg_din    (seg_din),
+        .seg_load   (seg_load),
+        .seg_clk    (seg_clk),
+        .buzzer     (buzzer),
+        .relay_out  (relay_out)
+    );
+
+    // -------------------------------------------------------------------------
+    // 7. Onboard LED Mode Mux (using normalized UP=1 switches!)
     // -------------------------------------------------------------------------
     always_comb begin
-        if (slide_sw[0]) begin
-            led = slide_sw;
-        end else if (!slide_sw[1]) begin
+        if (sw[0]) begin
+            led = sw;
+        end else if (!sw[1]) begin
             led = vu_bar;
-        end else if (!slide_sw[2]) begin
+        end else if (!sw[2]) begin
             led = per_mic_leds;
         end else begin
             led = {mic_fault_sys, fifo_ovf_sys, hb_aud, hb_sys, mmcm_locked};
