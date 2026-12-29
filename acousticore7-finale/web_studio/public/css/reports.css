@@ -391,8 +391,9 @@ kbd {
   border: 2px solid var(--hud-well-border);
   box-shadow: inset 0 2px 0 #04060a;
   overflow: hidden;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: zoom-in;
 }
 
@@ -437,8 +438,10 @@ kbd {
 
 .media-well img,
 .media-well video {
-  width: 100%;
-  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
   object-fit: contain;
   display: block;
 }
@@ -448,16 +451,19 @@ kbd {
   width: 100%;
   height: 100%;
   padding: 4px;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: #f8fafc;
 }
 
 .schematic-frame[hidden] { display: none; }
 
 .schematic-frame img {
-  width: 100%;
-  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
   object-fit: contain;
   display: block;
 }

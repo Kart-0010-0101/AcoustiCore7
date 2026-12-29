@@ -32,14 +32,24 @@ async function run() {
     await page.goto(`${BASE_URL}/reports`, { waitUntil: 'domcontentloaded', timeout: 30000 });
     await new Promise((r) => setTimeout(r, 900));
     results[`${vp.w}x${vp.h}`] = await page.evaluate(() => {
-      const imgs = [...document.querySelectorAll('.media-well img')].map((img) => ({
-        src: img.getAttribute('src'),
-        objectFit: getComputedStyle(img).objectFit,
-        ok: img.complete && img.naturalWidth > 0,
-      }));
+      const imgs = [...document.querySelectorAll('.media-well img')].map((img) => {
+        const ir = img.getBoundingClientRect();
+        const wr = img.closest('.media-well').getBoundingClientRect();
+        return {
+          src: img.getAttribute('src'),
+          objectFit: getComputedStyle(img).objectFit,
+          ok: img.complete && img.naturalWidth > 0,
+          imgH: Math.round(ir.height),
+          wellH: Math.round(wr.height),
+          imgW: Math.round(ir.width),
+          wellW: Math.round(wr.width),
+          fitsInside: ir.height <= wr.height + 0.5 && ir.width <= wr.width + 0.5,
+        };
+      });
       const ev = document.querySelector('.evidence-panel').getBoundingClientRect();
       return {
         allContain: imgs.every((i) => i.objectFit === 'contain'),
+        allFitInside: imgs.every((i) => i.fitsInside),
         allOk: imgs.length === 4 && imgs.every((i) => i.ok),
         docHeight: document.documentElement.scrollHeight,
         evBottom: Math.round(ev.bottom),
