@@ -111,6 +111,7 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform vec3 uBgColor;
   uniform float uScrollFrac;
   uniform float uInvSlices;
+  uniform float uCommitFlash;
 
   varying vec2 vUv;
   varying float vFreqUv;
@@ -161,9 +162,17 @@ const FRAGMENT_SHADER = /* glsl */ `
     vec3 critHot = mix(vec3(0.937, 0.267, 0.267), vec3(0.961, 0.620, 0.043), smoothstep(0.45, 0.92, vAmp));
     col = mix(col, critHot, crit * smoothstep(0.28, 0.82, vAmp) * 0.42);
 
-    // Dim & desaturate 0x masked valleys so notches carve visibly out of the mountain
-    vec3 mutedValley = vec3(0.055, 0.067, 0.095) + vec3(0.06, 0.08, 0.11) * vAmp;
-    col = mix(mutedValley, col, activeMask);
+    // Dim & mark 0x masked valleys with unmistakable crimson hazard stripes
+    float nonDc = smoothstep(0.008, 0.014, vFreqUv);
+    float ignored = (1.0 - activeMask) * nonDc;
+    float stripe = smoothstep(0.42, 0.58, sin((vUv.x * 78.0 + vUv.y * 42.0) * 6.2831853));
+    vec3 redMask = mix(vec3(0.24, 0.04, 0.06), vec3(0.58, 0.09, 0.12), stripe);
+    vec3 mutedDc = vec3(0.045, 0.055, 0.075);
+    col = mix(col, mix(mutedDc, redMask, nonDc), 1.0 - activeMask);
+
+    // Subtle warm Signal Amber floor tint on 2x boost & vivid rose tint on 4x critical lanes
+    col = mix(col, vec3(0.45, 0.25, 0.04), watch * 0.36);
+    col = mix(col, vec3(0.52, 0.14, 0.22), crit * 0.36);
 
     // Velvet directional shading & subtle crest specular glint
     vec3 N = normalize(vNormalW);
@@ -186,9 +195,18 @@ const FRAGMENT_SHADER = /* glsl */ `
     col += mix(col, vec3(0.95, 0.98, 1.0), 0.45) * ribbonStrength;
 
     // Live incoming front-edge wave crest glow (makes the 0 s Music Lab silhouette pop)
+    float frontBand = 1.0 - smoothstep(0.0, 0.045, vUv.y);
     float frontGlow = (1.0 - smoothstep(0.0, 0.032, vUv.y)) * smoothstep(0.03, 0.36, vAmp);
     col += mix(vec3(0.024, 0.714, 0.831), vec3(0.98, 0.82, 0.18), clamp(vAmp * 1.18, 0.0, 1.0)) * frontGlow * 0.68 * activeMask;
     col += critHot * frontGlow * crit * 0.38;
+
+    // Unmistakable front-edge colored strips on active mask lanes (0x red, 2x amber, 4x rose)
+    col += frontBand * ignored * vec3(0.94, 0.27, 0.27) * 0.95;
+    col += frontBand * watch * vec3(1.0, 0.62, 0.11) * 0.62;
+    col += frontBand * crit * vec3(0.98, 0.44, 0.52) * 0.78;
+
+    // Commit flash pulse across masked lanes when Apply Mask fires
+    col += (ignored * vec3(0.94, 0.27, 0.27) + watch * vec3(1.0, 0.62, 0.11) + crit * vec3(0.98, 0.44, 0.52)) * uCommitFlash * 0.45;
 
     // Subtle deep plum/indigo horizon mist before melting into #07090d
     float mistZone = smoothstep(0.38, 0.78, vUv.y) * (1.0 - smoothstep(0.78, 0.99, vUv.y));
@@ -371,6 +389,7 @@ export function createSpectrogram3D(container) {
     uPlaneW: { value: PLANE_W },
     uPlaneD: { value: PLANE_D },
     uBgColor: { value: new THREE.Vector3(7 / 255, 9 / 255, 13 / 255) },
+    uCommitFlash: { value: 0 },
   };
 
   const surfaceMat = new THREE.ShaderMaterial({
@@ -457,6 +476,30 @@ export function createSpectrogram3D(container) {
   });
   axisGroup.add(new THREE.LineSegments(axisGeo, axisMat));
   scene.add(axisGroup);
+
+  // Top-left dark game-HUD active mask layer pill (hidden when all bins 1..127 are 1x)
+  const maskBadge = document.createElement('div');
+  maskBadge.className = 'spec3d-mask-badge';
+  maskBadge.style.cssText = [
+    'position:absolute',
+    'top:10px',
+    'left:10px',
+    'z-index:10',
+    'display:none',
+    'align-items:center',
+    'gap:6px',
+    'padding:4px 8px',
+    'background:rgba(7,9,13,0.9)',
+    'border:2px solid #263142',
+    'border-top:2px solid #ef4444',
+    'box-shadow:0 3px 0 #04060a',
+    "font-family:'Silkscreen','Space Grotesk',monospace",
+    'font-size:8px',
+    'letter-spacing:0.03em',
+    'color:#fecaca',
+    'pointer-events:none',
+  ].join(';');
+  container.appendChild(maskBadge);
 
   // Subtle top-right dark monochrome pixel-bevel HUD buttons (Music Lab / Right high / Top / Axis)
   const hud = document.createElement('div');
@@ -624,6 +667,10 @@ export function createSpectrogram3D(container) {
     const dt = lastFrameMs > 0 ? Math.min(0.06, Math.max(0.001, (now - lastFrameMs) / 1000)) : 1 / 60;
     lastFrameMs = now;
 
+    if (uniforms.uCommitFlash.value > 0) {
+      uniforms.uCommitFlash.value = Math.max(0, uniforms.uCommitFlash.value - dt * 2.4);
+    }
+
     // Smooth camera orbit easing
     const camLerp = 1 - Math.exp(-dt * 9.0);
     orbit.theta += (goalOrbit.theta - orbit.theta) * camLerp;
@@ -730,9 +777,32 @@ export function createSpectrogram3D(container) {
   function setMask(uint8Array128) {
     if (disposed || !uint8Array128 || uint8Array128.length === 0) return;
     const len = Math.min(FREQ_BINS, uint8Array128.length);
+    let nZero = 0;
+    let nBoost = 0;
+    let nCrit = 0;
     for (let i = 0; i < FREQ_BINS; i++) {
       const w = i < len ? (uint8Array128[i] & 3) : 1;
       maskData[i] = WEIGHT_ENCODE[w];
+      if (i >= 1) {
+        if (w === 0) nZero++;
+        else if (w === 2) nBoost++;
+        else if (w === 3) nCrit++;
+      }
+    }
+    const parts = [];
+    if (nZero > 0) parts.push(`${nZero}B 0X NOTCH`);
+    if (nBoost > 0) parts.push(`${nBoost}B 2X BOOST`);
+    if (nCrit > 0) parts.push(`${nCrit}B 4X CRIT`);
+    if (parts.length > 0) {
+      const topCol = nZero > 0 ? '#ef4444' : (nCrit > 0 ? '#fb7185' : '#ff9f1c');
+      maskBadge.style.borderTopColor = topCol;
+      maskBadge.style.color = nZero > 0 ? '#fecaca' : (nCrit > 0 ? '#ffe4e6' : '#fff4df');
+      maskBadge.textContent = `MASK LAYER: ${parts.join(' · ')}`;
+      maskBadge.style.display = visible ? 'inline-flex' : 'none';
+      if (hasLivePush) uniforms.uCommitFlash.value = 1.0;
+    } else {
+      maskBadge.textContent = '';
+      maskBadge.style.display = 'none';
     }
     maskTexDirty = true;
     maskTex.needsUpdate = true;
@@ -743,6 +813,7 @@ export function createSpectrogram3D(container) {
     if (next === visible) return;
     visible = next;
     hud.style.display = visible ? 'flex' : 'none';
+    maskBadge.style.display = visible && maskBadge.textContent ? 'inline-flex' : 'none';
     if (!visible) {
       if (rafId) {
         cancelAnimationFrame(rafId);
@@ -785,6 +856,7 @@ export function createSpectrogram3D(container) {
     });
     renderer.dispose();
     hud.remove();
+    maskBadge.remove();
     renderer.domElement.remove();
   }
 

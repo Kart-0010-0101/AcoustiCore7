@@ -9,6 +9,7 @@
   appliedMaskW[0] = 0;
   let activePreset = 'default';
   let applyFlashTimer = null;
+  let maskCommitFlashUntil = 0;
   const spec = new Uint8Array(BARS);
   const peak = new Float32Array(BARS);
   const simHistory = [];
@@ -159,6 +160,23 @@
     if (w === 2) return 1.15;
     if (w === 3) return 1.3;
     return 1.0;
+  }
+
+  function getContiguousBands(arr) {
+    const bands = [];
+    let i = 1; // skip DC bin 0 so left edge stays uncluttered
+    while (i < BARS) {
+      const w = arr[i];
+      if (w === 1) {
+        i++;
+        continue;
+      }
+      const start = i;
+      while (i + 1 < BARS && arr[i + 1] === w) i++;
+      bands.push({ start, end: i, w });
+      i++;
+    }
+    return bands;
   }
 
   function sayMascot(text, tone = 'cyan') {
@@ -832,6 +850,7 @@
     expectedCrc = crc;
     st.customMask = true;
     maskDirty = false;
+    maskCommitFlashUntil = performance.now() + 420;
     syncMaskTo3D();
 
     if (sourceMode !== 'fpga') {
@@ -1022,20 +1041,112 @@
 
     const bw = pw / BARS;
 
-    // 1. Mask band tints behind bars (live draftMaskW preview while painting)
-    for (let i = 0; i < BARS; i++) {
-      const x = padL + i * bw;
-      const w = draftMaskW[i];
-      if (w === 0) {
-        sCtx.fillStyle = 'rgba(239,68,68,0.12)';
-        sCtx.fillRect(x, padT, bw + 0.5, ph);
-      } else if (w === 2) {
-        sCtx.fillStyle = 'rgba(245,158,11,0.10)';
-        sCtx.fillRect(x, padT, bw + 0.5, ph);
-      } else if (w === 3) {
-        sCtx.fillStyle = 'rgba(251,113,133,0.16)';
-        sCtx.fillRect(x, padT, bw + 0.5, ph);
+    // 1. Committed visual mask layers (hatched 0X red notch, 2X amber boost, 4X rose crit)
+    const committedBands = getContiguousBands(appliedMaskW);
+    committedBands.forEach((b) => {
+      const x = padL + b.start * bw;
+      const wPx = Math.max(bw, (b.end - b.start + 1) * bw);
+      const isZero = b.w === 0;
+      const isBoost = b.w === 2;
+      const fillCol = isZero ? 'rgba(239,68,68,0.24)' : (isBoost ? 'rgba(255,159,28,0.18)' : 'rgba(251,113,133,0.22)');
+      const edgeCol = isZero ? 'rgba(239,68,68,0.82)' : (isBoost ? 'rgba(255,159,28,0.78)' : 'rgba(251,113,133,0.84)');
+      const capCol = isZero ? '#ef4444' : (isBoost ? '#ff9f1c' : '#fb7185');
+      const shortLbl = isZero ? '0X' : (isBoost ? '2X' : '4X');
+      const fullLbl = isZero ? '0X MASK' : (isBoost ? '2X BOOST' : '4X CRIT');
+
+      sCtx.fillStyle = fillCol;
+      sCtx.fillRect(x, padT, wPx, ph);
+
+      // Diagonal 45-degree hazard hatch inside 0X ignored mask zone
+      if (isZero) {
+        sCtx.save();
+        sCtx.beginPath();
+        sCtx.rect(x, padT, wPx, ph);
+        sCtx.clip();
+        sCtx.strokeStyle = 'rgba(239,68,68,0.34)';
+        sCtx.lineWidth = Math.max(1, 1.4 * dpr);
+        const step = 10 * dpr;
+        sCtx.beginPath();
+        for (let hx = x - ph; hx < x + wPx + ph; hx += step) {
+          sCtx.moveTo(hx, padT + ph);
+          sCtx.lineTo(hx + ph, padT);
+        }
+        sCtx.stroke();
+        sCtx.restore();
       }
+
+      // Solid top cap bar & vertical side borders
+      sCtx.fillStyle = capCol;
+      sCtx.fillRect(x, padT, wPx, 3 * dpr);
+      sCtx.strokeStyle = edgeCol;
+      sCtx.lineWidth = Math.max(1, 1.5 * dpr);
+      sCtx.beginPath();
+      sCtx.moveTo(x + 0.5, padT);
+      sCtx.lineTo(x + 0.5, padT + ph);
+      sCtx.moveTo(x + wPx - 0.5, padT);
+      sCtx.lineTo(x + wPx - 0.5, padT + ph);
+      sCtx.stroke();
+
+      // Compact pixel pill label at top of mask band
+      const label = wPx >= 52 * dpr ? fullLbl : (wPx >= 18 * dpr ? shortLbl : '');
+      if (label) {
+        sCtx.font = `700 ${9 * dpr}px 'Silkscreen', 'Space Grotesk', monospace`;
+        const tw = sCtx.measureText(label).width;
+        const pwTag = tw + 10 * dpr;
+        const phTag = 16 * dpr;
+        const pxTag = Math.min(Math.max(padL + 2 * dpr, x + (wPx - pwTag) / 2), padL + pw - pwTag - 2 * dpr);
+        const pyTag = padT + 7 * dpr;
+        sCtx.fillStyle = '#07090d';
+        sCtx.fillRect(pxTag, pyTag, pwTag, phTag);
+        sCtx.strokeStyle = capCol;
+        sCtx.lineWidth = Math.max(1, dpr);
+        sCtx.strokeRect(pxTag + 0.5, pyTag + 0.5, pwTag - 1, phTag - 1);
+        sCtx.fillStyle = capCol;
+        sCtx.textAlign = 'center';
+        sCtx.fillText(label, pxTag + pwTag / 2, pyTag + 11.5 * dpr);
+      }
+    });
+
+    // 1b. Staged draft preview bands (dashed amber outline when maskDirty)
+    if (maskDirty) {
+      getContiguousBands(draftMaskW).forEach((b) => {
+        let differs = false;
+        for (let k = b.start; k <= b.end; k++) {
+          if (draftMaskW[k] !== appliedMaskW[k]) {
+            differs = true;
+            break;
+          }
+        }
+        if (!differs) return;
+        const x = padL + b.start * bw;
+        const wPx = Math.max(bw, (b.end - b.start + 1) * bw);
+        sCtx.fillStyle = 'rgba(255,159,28,0.12)';
+        sCtx.fillRect(x, padT, wPx, ph);
+        sCtx.save();
+        sCtx.setLineDash([4 * dpr, 4 * dpr]);
+        sCtx.strokeStyle = '#ff9f1c';
+        sCtx.lineWidth = Math.max(1.2, 1.8 * dpr);
+        sCtx.strokeRect(x + 1, padT + 1, Math.max(1, wPx - 2), ph - 2);
+        sCtx.restore();
+
+        const pLabel = wPx >= 94 * dpr ? 'PENDING · APPLY' : (wPx >= 46 * dpr ? 'PENDING' : '');
+        if (pLabel) {
+          sCtx.font = `700 ${8.5 * dpr}px 'Silkscreen', 'Space Grotesk', monospace`;
+          const tw = sCtx.measureText(pLabel).width;
+          const pwTag = tw + 10 * dpr;
+          const phTag = 15 * dpr;
+          const pxTag = Math.min(Math.max(padL + 2 * dpr, x + (wPx - pwTag) / 2), padL + pw - pwTag - 2 * dpr);
+          const pyTag = padT + 27 * dpr;
+          sCtx.fillStyle = '#1b1408';
+          sCtx.fillRect(pxTag, pyTag, pwTag, phTag);
+          sCtx.strokeStyle = '#ff9f1c';
+          sCtx.lineWidth = Math.max(1, dpr);
+          sCtx.strokeRect(pxTag + 0.5, pyTag + 0.5, pwTag - 1, phTag - 1);
+          sCtx.fillStyle = '#ffb74d';
+          sCtx.textAlign = 'center';
+          sCtx.fillText(pLabel, pxTag + pwTag / 2, pyTag + 10.5 * dpr);
+        }
+      });
     }
 
     // 2. Live spectrum bars scaled by committed appliedMaskW
@@ -1074,6 +1185,26 @@
       sCtx.moveTo(hx, padT);
       sCtx.lineTo(hx, padT + ph);
       sCtx.stroke();
+    }
+
+    // 5. Commit confirmation scan sweep on Apply Mask
+    const nowSweep = performance.now();
+    if (nowSweep < maskCommitFlashUntil) {
+      const prog = 1 - (maskCommitFlashUntil - nowSweep) / 420;
+      const sx = padL + prog * pw;
+      const sw = 48 * dpr;
+      const grad = sCtx.createLinearGradient(sx - sw, 0, sx + sw * 0.4, 0);
+      grad.addColorStop(0, 'rgba(34,197,94,0)');
+      grad.addColorStop(0.6, 'rgba(34,197,94,0.22)');
+      grad.addColorStop(0.88, 'rgba(255,159,28,0.38)');
+      grad.addColorStop(1, 'rgba(255,159,28,0)');
+      sCtx.save();
+      sCtx.beginPath();
+      sCtx.rect(padL, padT, pw, ph);
+      sCtx.clip();
+      sCtx.fillStyle = grad;
+      sCtx.fillRect(sx - sw, padT, sw * 1.4, ph);
+      sCtx.restore();
     }
   }
 
