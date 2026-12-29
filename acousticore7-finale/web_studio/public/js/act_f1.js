@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { Reflector } from 'three/addons/objects/Reflector.js';
 
 // ponytail: lightweight deterministic PRNG so circuit scenery & crowd stay reproducible across runs
 function mulberry32(seed) {
@@ -1325,37 +1324,29 @@ export function createActF1(ctx) {
     group.add(lineMesh);
   }
 
-  // Planar Reflection wet-sheen strip along main straight & pit lane
-  const wetReflectorGeo = new THREE.PlaneGeometry(132, 16.0);
-  const wetReflector = new Reflector(wetReflectorGeo, {
-    clipBias: 0.004,
-    textureWidth: 512,
-    textureHeight: 512,
-    color: 0x3b414c,
-  });
-  wetReflector.rotation.x = -Math.PI / 2;
-  wetReflector.position.set(2, 0.135, 52);
-  wetReflector.frustumCulled = true;
-  group.add(wetReflector);
-
+  // Single-pass wet-sheen animated-normal PBR tarmac overlay (ponytail: replaces Reflector double-render stall/flicker)
   const waterNormal = ctx.pbr.createAnimatedWaterNormal();
+  waterNormal.wrapS = waterNormal.wrapT = THREE.RepeatWrapping;
   waterNormal.repeat.set(14, 3);
   const wetOverlay = new THREE.Mesh(
     new THREE.PlaneGeometry(132, 16.0),
-    new THREE.MeshStandardMaterial({
-      color: 0x0b0e13,
+    new THREE.MeshPhysicalMaterial({
+      color: 0x161d28,
       normalMap: waterNormal,
-      normalScale: new THREE.Vector2(0.18, 0.18),
-      roughness: 0.16,
-      metalness: 0.52,
+      normalScale: new THREE.Vector2(0.16, 0.16),
+      roughness: 0.14,
+      metalness: 0.82,
+      clearcoat: 0.9,
+      clearcoatRoughness: 0.12,
       transparent: true,
-      opacity: 0.36,
+      opacity: 0.34,
       depthWrite: false,
     })
   );
   wetOverlay.rotation.x = -Math.PI / 2;
   wetOverlay.position.set(2, 0.165, 52);
   wetOverlay.receiveShadow = true;
+  wetOverlay.frustumCulled = true;
   group.add(wetOverlay);
 
   // Checkered Finish Line strip at x = 0, z = 52
@@ -1768,15 +1759,15 @@ export function createActF1(ctx) {
   let wheelAngle = 0;
 
   // -------------------------------------------------------------------------
-  // update(p, dt, time) — 16-Beat Timeline: Beats 1..8 (p in [0.00, 0.515])
+  // update(p, dt, time) — 18-Beat Timeline: Beats 1..8 (p in [0.00, 0.485])
   //   Beat 1 (0.02): Golden-Hour Volumetric Cloud Sea
-  //   Beat 2 (0.09): Dive Through Clouds -> Sepang Reveal
-  //   Beat 3 (0.15): F1 Logo Pause (HUD overlay only)
-  //   Beat 4 (0.22): Race 3A — Straight Chase behind both cars
-  //   Beat 5 (0.28): Race 3B — Dramatic Turn 15 Apex Drift
-  //   Beat 6 (0.34): Race 3C — #44 Blowout, Hot Brakes, Gravel Retirement
-  //   Beat 7 (0.40): SEPARATE Car Blueprint Tap (full car silhouette)
-  //   Beat 8 (0.47): SEPARATE Bearing Zoom Tap (V6 + 18 rollers + shockwaves)
+  //   Beat 2 (0.08): Dive Through Clouds -> Sepang Reveal
+  //   Beat 3 (0.14): F1 Logo Pause (HUD overlay only)
+  //   Beat 4 (0.20): Race 3A — Straight Chase behind both cars
+  //   Beat 5 (0.26): Race 3B — Dramatic Turn 15 Apex Drift
+  //   Beat 6 (0.32): Race 3C — #44 Blowout, Hot Brakes, Gravel Retirement
+  //   Beat 7 (0.38): SEPARATE Car Blueprint Tap (full car silhouette)
+  //   Beat 8 (0.44): SEPARATE Bearing Zoom Tap (V6 + 18 rollers + shockwaves)
   // -------------------------------------------------------------------------
   function update(p, dt, time) {
     const safeDt = Math.min(Math.max(dt || 0.016, 0.001), 0.05);
@@ -1788,38 +1779,38 @@ export function createActF1(ctx) {
     // Cloud SSS & Volumetric Cloud Sea uniforms + dive parting
     if (sssMat?.uniforms?.uTime) sssMat.uniforms.uTime.value = time;
     if (sssMat?.uniforms?.uOpacity) {
-      // Keep Beat 1 (p<=0.055) pure uninterrupted volumetric cloud sea; softly fade in wisps mid-dive
-      sssMat.uniforms.uOpacity.value = smoothstep(0.055, 0.088, p) * 0.34;
+      // Keep Beat 1 (p<=0.052) pure uninterrupted volumetric cloud sea; softly fade in wisps mid-dive
+      sssMat.uniforms.uOpacity.value = smoothstep(0.052, 0.082, p) * 0.34;
     }
     if (cloudSeaMat?.uniforms) {
       if (cloudSeaMat.uniforms.uTime) cloudSeaMat.uniforms.uTime.value = time;
       if (cloudSeaMat.uniforms.uSunDir) cloudSeaMat.uniforms.uSunDir.value.copy(sunDir);
-      // Dominant full-frame cloud sea in Beat 1, softening gracefully during Beat 2 dive
+      // Dominant full-frame cloud sea in Beat 1, fading smoothly before Beat 3 (hidden for p > 0.14)
       if (cloudSeaMat.uniforms.uOpacity) {
-        cloudSeaMat.uniforms.uOpacity.value = 1.0 - smoothstep(0.055, 0.145, p) * 0.72;
+        cloudSeaMat.uniforms.uOpacity.value = 1.0 - smoothstep(0.052, 0.138, p);
       }
     }
     for (let i = 0; i < cloudPuffs.length; i++) {
       const cp = cloudPuffs[i];
       cp.mesh.position.y = cp.baseY + Math.sin(time * 0.25 + cp.driftPhase) * 0.9;
       if (cp.isCore) {
-        const lift = smoothstep(0.065, 0.125, p);
+        const lift = smoothstep(0.058, 0.118, p);
         cp.mesh.position.y += lift * 32.0;
-        cp.mesh.visible = p > 0.06 && p < 0.135;
+        cp.mesh.visible = p > 0.055 && p < 0.125;
       }
     }
 
     // Separate Blueprint dissolves:
-    //   bp: dissolves exterior cleanly at Beat 7 (p = 0.372..0.40)
-    //   cutawayClear: opens rear exhaust/rain-light/diffuser strictly at Beat 8 (p = 0.435..0.455)
-    const bp = smoothstep(0.370, 0.398, p);
-    const cutawayClear = smoothstep(0.432, 0.452, p);
+    //   bp: dissolves exterior cleanly at Beat 7 (p = 0.352..0.376)
+    //   cutawayClear: opens rear exhaust/rain-light/diffuser strictly at Beat 8 (p = 0.412..0.432)
+    const bp = smoothstep(0.352, 0.376, p);
+    const cutawayClear = smoothstep(0.412, 0.432, p);
     sky.mat.uniforms.uBlueprint.value = bp;
     sky.mat.uniforms.uTime.value = time;
-    if (cloudSeaMesh) cloudSeaMesh.visible = p < 0.385 && bp < 0.25;
-    cloudGroup.visible = p > 0.055 && p < 0.385;
-    wetReflector.visible = p < 0.385;
-    wetOverlay.visible = p < 0.385;
+    // Hide volumetric cloudSeaDome strictly for p > 0.14 (2x faster race & blueprint beats!)
+    if (cloudSeaMesh) cloudSeaMesh.visible = p <= 0.14 && bp < 0.25;
+    cloudGroup.visible = p > 0.052 && p < 0.355;
+    wetOverlay.visible = p < 0.355;
 
     // Lighting & Post-Processing grade morph (Warm Golden Hour -> Crisp Cold CAD Cyan)
     ctx.sunLight.color.copy(warmSunCol).lerp(cadSunCol, bp);
@@ -1830,8 +1821,8 @@ export function createActF1(ctx) {
 
     ctx.setGrade({
       warmth: lerp(0.75, -0.68, bp),
-      bloom: p < 0.18 ? 0.36 : p >= 0.44 ? 0.72 : lerp(0.38, 0.58, bp),
-      dofBlur: p >= 0.44 ? 0.22 : p < 0.06 ? 0.06 : 0.03,
+      bloom: p < 0.175 ? 0.36 : p >= 0.415 ? 0.72 : lerp(0.38, 0.58, bp),
+      dofBlur: p >= 0.415 ? 0.22 : p < 0.055 ? 0.06 : 0.03,
       exposure: lerp(1.04, 1.12, bp),
     });
 
@@ -1863,16 +1854,16 @@ export function createActF1(ctx) {
     let engineFail = 0.0;
     let carSpeed44 = 18.0;
 
-    if (p < 0.185) {
+    if (p < 0.175) {
       // Rolling demo laps visible far below during Beats 1–3
       const safeTime = Number.isFinite(time) ? time : 0;
       u44 = (((0.01 + safeTime * 0.025) % 1) + 1) % 1;
       uRiv = ((u44 + 0.014) % 1 + 1) % 1;
       lat44 = -1.6;
       latRiv = 1.8;
-    } else if (p < 0.252) {
-      // Beat 4 (p=0.22): Straight Chase on wide dead-straight inner back straight (u = 0.78..0.84)
-      const t = clamp01((p - 0.185) / (0.252 - 0.185));
+    } else if (p < 0.235) {
+      // Beat 4 (p=0.20): Straight Chase on wide dead-straight inner back straight (u = 0.78..0.84)
+      const t = clamp01((p - 0.175) / (0.235 - 0.175));
       u44 = lerp(0.775, 0.845, t);
       uRiv = lerp(0.784, 0.858, t);
       lat44 = -1.8;
@@ -1882,9 +1873,9 @@ export function createActF1(ctx) {
       brake44 = 0.22 + smoothstep(0.72, 1.0, t) * 0.45;
       brakeRiv = 0.20 + smoothstep(0.72, 1.0, t) * 0.42;
       carSpeed44 = 28.0;
-    } else if (p < 0.312) {
-      // Beat 5 (p=0.28): Dramatic Turn 15 Counter-Steer Apex Drift (u = 0.895..0.948)
-      const t = clamp01((p - 0.252) / (0.312 - 0.252));
+    } else if (p < 0.295) {
+      // Beat 5 (p=0.26): Dramatic Turn 15 Counter-Steer Apex Drift (u = 0.895..0.948)
+      const t = clamp01((p - 0.235) / (0.295 - 0.235));
       u44 = lerp(0.892, 0.948, t);
       uRiv = lerp(0.901, 0.958, t);
       const driftBell = Math.sin(clamp01((t - 0.04) / 0.92) * Math.PI);
@@ -1898,19 +1889,19 @@ export function createActF1(ctx) {
       brakeRiv = 0.52 + driftBell * 0.22;
       carSpeed44 = 22.0;
     } else {
-      // Beat 6 (p=0.34) & Beats 7–8 (p>=0.372): #44 Blowout -> Hot Brakes -> Gravel Runoff!
-      const t = clamp01((p - 0.312) / (0.372 - 0.312));
+      // Beat 6 (p=0.32) & Beats 7–8 (p>=0.355): #44 Blowout -> Hot Brakes -> Gravel Runoff!
+      const t = clamp01((p - 0.295) / (0.355 - 0.295));
       const decel = 1.0 - Math.pow(1.0 - t, 2.2);
       u44 = (0.985 + decel * 0.045) % 1; // wraps smoothly from x=-65 into x=-38 on main straight!
       lat44 = lerp(-1.2, -11.6, smoothstep(0.06, 0.88, t)); // +Z outer gravel runoff (side = -Z!)
       slip44 = Math.sin(t * Math.PI) * 0.14;
       steer44 = (1.0 - t) * 0.22;
-      engineFail = smoothstep(0.312, 0.324, p);
-      brake44 = p < 0.375 ? 0.96 : 0.35; // flaring hot orange brakes during blowout retirement!
+      engineFail = smoothstep(0.295, 0.308, p);
+      brake44 = p < 0.358 ? 0.96 : 0.35; // flaring hot orange brakes during blowout retirement!
       carSpeed44 = lerp(20.0, 0.0, t);
 
       // Rival rockets cleanly across checkered finish line (x = 0 -> u ~ 0.090)
-      const tr = clamp01((p - 0.312) / (0.38 - 0.312));
+      const tr = clamp01((p - 0.295) / (0.365 - 0.295));
       uRiv = (0.015 + tr * 0.155) % 1;
       latRiv = lerp(1.9, 1.7, tr);
       brakeRiv = 0.18;
@@ -1952,8 +1943,8 @@ export function createActF1(ctx) {
 
     // Tire smoke + Engine failure smoke plume via ctx.particles.spawn
     smokeCooldown -= safeDt;
-    if (smokeCooldown <= 0 && p >= 0.252 && p < 0.388) {
-      if (p < 0.312) {
+    if (smokeCooldown <= 0 && p >= 0.235 && p < 0.368) {
+      if (p < 0.295) {
         smokeCooldown = 0.022;
         for (const car of [car44, carRival]) {
           wheelWorldL.set(-0.92, 0.22, -1.65);
@@ -1975,8 +1966,8 @@ export function createActF1(ctx) {
     }
 
     // Beat 3 HUD F1 Light-Sweep (NO duplicate 3D emblem!)
-    if (p >= 0.125 && p <= 0.185) {
-      const lp = clamp01((p - 0.125) / (0.185 - 0.125));
+    if (p >= 0.115 && p <= 0.175) {
+      const lp = clamp01((p - 0.115) / (0.175 - 0.115));
       ctx.setHudOverlay?.('f1-logo', lp);
     }
 
@@ -1985,29 +1976,29 @@ export function createActF1(ctx) {
     // -----------------------------------------------------------------------
     let fov = 50;
 
-    if (p < 0.06) {
+    if (p < 0.055) {
       // BEAT 1 (p=0.02): Golden-Hour Volumetric Cloud Sea Hero Shot
-      const t = clamp01(p / 0.06);
+      const t = clamp01(p / 0.055);
       camPos.set(lerp(-38, -42, t), lerp(112, 96, t), lerp(155, 138, t));
       camTgt.set(lerp(24, 18, t), lerp(112, 84, t), lerp(-45, -20, t));
       fov = 56;
-    } else if (p < 0.125) {
-      // BEAT 2 (p=0.09): Dive Through Clouds -> Reveal Illuminated Sepang Circuit
-      const t = clamp01((p - 0.06) / 0.065);
+    } else if (p < 0.115) {
+      // BEAT 2 (p=0.08): Dive Through Clouds -> Reveal Illuminated Sepang Circuit
+      const t = clamp01((p - 0.055) / 0.06);
       const dive = smoothstep(0.0, 0.92, t);
       camPos.set(lerp(-42, -52, dive), lerp(92, 34, dive), lerp(138, 108, dive));
       camTgt.set(lerp(18, 4, dive), lerp(72, 2, dive), lerp(-20, 24, dive));
       fov = lerp(56, 48, dive);
-    } else if (p < 0.185) {
-      // BEAT 3 (p=0.15): Sweeping Aerial Hero Angle + F1 Logo Pause
-      const t = clamp01((p - 0.125) / 0.06);
+    } else if (p < 0.175) {
+      // BEAT 3 (p=0.14): Sweeping Aerial Hero Angle + F1 Logo Pause
+      const t = clamp01((p - 0.115) / 0.06);
       const ease = t * (2 - t);
       camPos.set(lerp(-52, -26, ease), lerp(34, 28, ease), lerp(108, 92, ease));
       camTgt.set(0, lerp(8, 10, ease), 38);
       fov = 46;
-    } else if (p < 0.252) {
-      // BEAT 4 (p=0.22): Race 3A — Low Dynamic 3rd-Person Straight Chase behind BOTH Cars
-      const t = clamp01((p - 0.185) / (0.252 - 0.185));
+    } else if (p < 0.235) {
+      // BEAT 4 (p=0.20): Race 3A — Low Dynamic 3rd-Person Straight Chase behind BOTH Cars
+      const t = clamp01((p - 0.175) / (0.235 - 0.175));
       const blend = smoothstep(0.0, 0.25, t);
       const midX = (car44.root.position.x + carRival.root.position.x) * 0.5;
       const midZ = (car44.root.position.z + carRival.root.position.z) * 0.5;
@@ -2021,9 +2012,9 @@ export function createActF1(ctx) {
       ctx.accentLight.position.set(camPos.x + side44.x * 3, camPos.y + 3.2, camPos.z + side44.z * 3);
       ctx.accentLight.intensity = 2.6;
       fov = lerp(46, 54, blend);
-    } else if (p < 0.312) {
-      // BEAT 5 (p=0.28): Race 3B — Dramatic Side-Rear Apex Drift around Turn 15
-      const t = clamp01((p - 0.252) / (0.312 - 0.252));
+    } else if (p < 0.295) {
+      // BEAT 5 (p=0.26): Race 3B — Dramatic Side-Rear Apex Drift around Turn 15
+      const t = clamp01((p - 0.235) / (0.295 - 0.235));
       const midX = (car44.root.position.x + carRival.root.position.x) * 0.5;
       const midZ = (car44.root.position.z + carRival.root.position.z) * 0.5;
       camPos.set(
@@ -2035,9 +2026,9 @@ export function createActF1(ctx) {
       ctx.accentLight.position.set(camPos.x + side44.x * 4, camPos.y + 3.5, camPos.z + side44.z * 4);
       ctx.accentLight.intensity = 3.0;
       fov = 54;
-    } else if (p < 0.372) {
-      // BEAT 6 (p=0.34): #44 Blowout & Gravel Retirement + Rival Rockets Across Finish!
-      const t = clamp01((p - 0.312) / (0.372 - 0.312));
+    } else if (p < 0.355) {
+      // BEAT 6 (p=0.32): #44 Blowout & Gravel Retirement + Rival Rockets Across Finish!
+      const t = clamp01((p - 0.295) / (0.355 - 0.295));
       const shakeEnv = Math.exp(-t * 8.5) * Math.sin(t * 72.0) * 0.38;
       camPos.set(
         car44.root.position.x - tan44.x * lerp(8.8, 7.6, t) + side44.x * lerp(-2.4, -3.2, t) + shakeEnv,
@@ -2052,9 +2043,9 @@ export function createActF1(ctx) {
       ctx.accentLight.position.set(camPos.x, camPos.y + 2.5, camPos.z + 2.0);
       ctx.accentLight.intensity = 2.8;
       fov = lerp(52, 48, t);
-    } else if (p < 0.435) {
-      // BEAT 7 (p=0.40): SEPARATE Car Blueprint Tap — Full Sculpted W07 Silhouette!
-      const t = clamp01((p - 0.372) / (0.435 - 0.372));
+    } else if (p < 0.415) {
+      // BEAT 7 (p=0.38): SEPARATE Car Blueprint Tap — Full Sculpted W07 Silhouette!
+      const t = clamp01((p - 0.355) / (0.415 - 0.355));
       const orbitYaw = lerp(-0.85, -0.35, t);
       const dist = lerp(7.0, 5.9, smoothstep(0.0, 0.85, t));
       const elev = lerp(2.3, 1.85, t);
@@ -2074,12 +2065,12 @@ export function createActF1(ctx) {
       if (car44.crankGroup) car44.crankGroup.rotation.z = crankAngle;
       car44.updateRollers(crankAngle * 0.48, 0.2);
 
-      if (p >= 0.382) {
-        ctx.setHudOverlay?.('car-blueprint', clamp01((p - 0.382) / 0.05));
+      if (p >= 0.365) {
+        ctx.setHudOverlay?.('car-blueprint', clamp01((p - 0.365) / 0.05));
       }
     } else {
-      // BEAT 8 (p=0.47): SEPARATE Bearing Zoom Tap — Macro V6 + 18 Rollers + Shockwaves!
-      const t = clamp01((p - 0.435) / (0.515 - 0.435));
+      // BEAT 8 (p=0.44): SEPARATE Bearing Zoom Tap — Macro V6 + 18 Rollers + Shockwaves!
+      const t = clamp01((p - 0.415) / (0.485 - 0.415));
       const zoom = smoothstep(0.0, 0.55, t);
 
       if (car44.bearingAnchor) {
@@ -2103,7 +2094,7 @@ export function createActF1(ctx) {
 
       // Fire crisp expanding acoustic fault shockwave rings from the scored wear patch!
       shockCooldown -= safeDt;
-      if (p >= 0.445 && shockCooldown <= 0) {
+      if (p >= 0.422 && shockCooldown <= 0) {
         shockCooldown = 0.48;
         shockQuat.copy(car44.root.quaternion);
         ctx.shockwaves.trigger(bearingWorldPos, shockQuat, 0xff5a1f, 1.45, 0.95);
@@ -2130,8 +2121,8 @@ export function createActF1(ctx) {
       ctx.accentLight.intensity = lerp(2.4, 4.4, zoom);
       fov = lerp(42, 36, zoom);
 
-      if (p >= 0.44) {
-        ctx.setHudOverlay?.('bearing-callout', clamp01((p - 0.44) / 0.075));
+      if (p >= 0.42) {
+        ctx.setHudOverlay?.('bearing-callout', clamp01((p - 0.42) / 0.065));
       }
     }
 

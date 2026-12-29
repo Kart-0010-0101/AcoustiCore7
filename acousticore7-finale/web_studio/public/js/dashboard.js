@@ -361,15 +361,17 @@
   }
 
   function updateHeader() {
-    el('srcFpga').classList.toggle('active', sourceMode === 'fpga');
-    el('srcMic').classList.toggle('active', sourceMode === 'mic');
-    el('srcSim').classList.toggle('active', sourceMode === 'sim');
+    document.querySelectorAll('[data-src]').forEach((b) => {
+      const isActive = b.dataset.src === sourceMode;
+      b.classList.toggle('active', isActive);
+      b.setAttribute('aria-pressed', String(isActive));
+    });
 
     const dot = el('linkDot');
     const txt = el('linkText');
     if (sourceMode === 'sim') {
       dot.className = 'px-dot warn';
-      txt.textContent = 'SIM.DEMO';
+      txt.textContent = 'DEMO.SIM';
     } else if (sourceMode === 'mic') {
       if (micError) {
         dot.className = 'px-dot err';
@@ -383,7 +385,7 @@
       }
     } else if (st.connected) {
       dot.className = 'px-dot ok';
-      txt.textContent = 'LNK.LIVE';
+      txt.textContent = 'FPGA.LIVE';
     } else {
       dot.className = 'px-dot err';
       txt.textContent = 'LNK.SYNC';
@@ -503,27 +505,10 @@
       el(`b${i}Fill`).style.width = v + '%';
     });
 
-    // Mascot badge mood + live dwarf-engineer sprite mode
-    const mb = el('mascotBadge');
-    const ms = el('mascotState');
+    // Frameless waving dwarf-engineer sprite mode (no box/label)
     let mascotMode = 'healthy';
-    if (st.fault) {
-      mb.className = 'mascot-badge alm';
-      ms.textContent = 'ALM';
-      mascotMode = 'fault';
-    } else if (st.learn) {
-      mb.className = 'mascot-badge lrn';
-      ms.textContent = 'LRN';
-      mascotMode = 'learning';
-    } else if (st.baseValid) {
-      mb.className = 'mascot-badge ok';
-      ms.textContent = 'OK';
-      mascotMode = 'healthy';
-    } else {
-      mb.className = 'mascot-badge';
-      ms.textContent = 'IDL';
-      mascotMode = 'healthy';
-    }
+    if (st.fault) mascotMode = 'fault';
+    else if (st.learn) mascotMode = 'learning';
     if (pixelMascot && typeof pixelMascot.setMode === 'function') {
       pixelMascot.setMode(mascotMode);
     }
@@ -537,7 +522,7 @@
   const radarCanvas = el('radarCanvas');
   const rCtx = radarCanvas.getContext('2d');
 
-  // Shared 24x24 dwarf-engineer pixel mascot (fallback if standalone ESP32 omits module)
+  // Shared 32x32 frameless transparent dwarf-engineer pixel mascot (fallback for standalone ESP32)
   const mascotCanvas = el('mascotCanvas');
   const mCtx = mascotCanvas.getContext('2d');
   mCtx.imageSmoothingEnabled = false;
@@ -553,8 +538,8 @@
       mascotFallbackActive = false;
     } catch (_) {
       mascotFallbackActive = true;
-      mascotCanvas.width = 24;
-      mascotCanvas.height = 24;
+      mascotCanvas.width = 32;
+      mascotCanvas.height = 32;
     }
   })();
 
@@ -564,17 +549,19 @@
     const rim = st.fault ? '#ef4444' : (st.learn ? '#f59e0b' : '#38bdf8');
     const dy = f === 1 || f === 2 ? -1 : 0;
     const px = (x, y, w, h, c) => { mCtx.fillStyle = c; mCtx.fillRect(x, y + dy, w, h); };
-    mCtx.clearRect(0, 0, 24, 24);
-    px(7, 3, 10, 4, '#374151'); // hard hat
-    px(11, 4, 2, 2, '#f59e0b'); // lamp
-    px(7, 7, 10, 4, '#e8b48e'); // face
-    px(8, 8, 3, 2, rim); px(13, 8, 3, 2, rim); // goggles
-    px(7, 11, 10, 4, '#6e3315'); // beard
-    px(6, 15, 12, 5, '#334155'); // tunic
-    px(18, f % 2 === 0 ? 11 : 12, 3, 3, '#e8b48e'); // wave hand
+    mCtx.clearRect(0, 0, 32, 32);
+    px(9, 4, 14, 5, '#374151'); // hard hat
+    px(8, 8, 16, 2, '#1f2937'); // brim
+    px(14, 5, 4, 3, '#f59e0b'); // lamp
+    px(9, 10, 14, 5, '#e8b48e'); // face
+    px(10, 11, 5, 3, rim); px(17, 11, 5, 3, rim); // goggles
+    px(9, 15, 14, 6, '#6e3315'); // beard
+    px(8, 21, 16, 6, '#334155'); // tunic
+    px(14, 24, 4, 2, '#f59e0b'); // belt buckle
+    px(25, f % 2 === 0 ? 15 : 17, 4, 4, '#e8b48e'); // wave hand
     mCtx.fillStyle = '#111827';
-    mCtx.fillRect(7, 20, 4, 3);
-    mCtx.fillRect(13, 20, 4, 3);
+    mCtx.fillRect(10, 27, 5, 4);
+    mCtx.fillRect(17, 27, 5, 4);
   }
 
   function resizeCanvases() {

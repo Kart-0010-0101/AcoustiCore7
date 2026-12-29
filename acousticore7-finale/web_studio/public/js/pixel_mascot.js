@@ -1,88 +1,122 @@
-// AcoustiCore-7 — 24×24 pixel-art dwarf acoustic engineer mascot (6-frame sprite sheet)
+// AcoustiCore-7 — High-detail 32×32 pixel-art dwarf acoustic engineer mascot
+// 6-frame × 3-mode offscreen sprite sheet (192×96), 100% transparent background.
 // Modes: 'wave' | 'healthy' | 'learning' | 'fault'
 
-const SIZE = 24;
+const SIZE = 32;
 const FRAMES = 6;
 const MODES = ['healthy', 'learning', 'fault'];
 
 const PALETTE = {
-  K: '#090c12', // crisp pixel outline
-  H: '#1f2937', // hard-hat dark slate
-  h: '#374151', // hard-hat mid slate
-  s: '#64748b', // hard-hat highlight
-  A: '#b45309', // amber lamp bezel
-  L: '#f59e0b', // amber lamp glow
-  Y: '#fef08a', // amber lamp bright core
-  F: '#e8b48e', // warm skin base
-  f: '#f7d2b4', // skin highlight / nose
-  e: '#c98f68', // cheek shade
-  G: '#0f172a', // goggle frame
-  C: '#38bdf8', // cyan goggle lens
-  c: '#bae6fd', // cyan specular
-  O: '#f59e0b', // amber scan lens
-  o: '#fef08a', // amber scan core
-  B: '#431f0e', // dwarf beard dark
-  b: '#6e3315', // dwarf beard auburn
-  r: '#9a4a1e', // dwarf beard highlight
-  T: '#1e293b', // steel-slate tunic dark
-  t: '#334155', // steel-slate tunic mid
-  D: '#26201b', // belt leather
-  M: '#f59e0b', // belt brass buckle
-  P: '#111827', // boots dark
-  p: '#334155', // boot cuff highlight
+  K: '#070a10', // crisp dark pixel outline
+  H: '#182230', // hard-hat shadow slate
+  h: '#2d3c52', // hard-hat mid slate
+  s: '#5c728f', // hard-hat specular rim
+  w: '#94a3b8', // hard-hat bright rim edge
+  A: '#92400e', // lamp bezel bronze
+  a: '#d97706', // lamp bezel highlight
+  L: '#f59e0b', // headlamp amber glow
+  Y: '#fde047', // headlamp bright core
+  W: '#ffffff', // pure white lens glint
+  d: '#a66d48', // skin deep shade
+  e: '#c98e64', // skin cheek shade
+  F: '#eab58d', // warm peach skin base
+  f: '#fae0c8', // skin / nose highlight
+  G: '#0b1220', // goggle frame dark
+  g: '#334155', // goggle metal rivet
+  C: '#0ea5e9', // cyan visor mid
+  c: '#38bdf8', // cyan visor bright
+  x: '#bae6fd', // cyan visor highlight
+  O: '#d97706', // amber scan mid
+  o: '#fbbf24', // amber scan bright
+  U: '#2d1308', // beard deepest chestnut
+  B: '#4c210e', // beard dark brown
+  b: '#7a3717', // beard rich auburn
+  n: '#a85124', // beard warm copper highlight
+  T: '#131d2d', // jacket dark shadow
+  t: '#243449', // jacket steel slate
+  l: '#475a75', // jacket collar / pocket highlight
+  D: '#241b16', // leather belt
+  M: '#d97706', // brass buckle / stud
+  Q: '#171f2e', // work trousers
+  q: '#263247', // trouser knee highlight
+  P: '#0f141e', // sturdy boot dark
+  p: '#2b3648', // boot leather highlight
   R: '#ef4444', // alert crimson
+  r: '#b91c1c', // alert deep crimson
   X: '#fecaca', // alert highlight
 };
 
-// Base 24×24 friendly dwarf acoustic engineer (centered x=11.5, rows 3..23)
+// Base 32×32 friendly dwarf acoustic engineer (centered, feet grounded on row 31)
+// Note: cols 24..31 are clear on resting pose except right sleeve edge so waving arm blends seamlessly.
 const BASE_SPRITE = [
-  '........................', // 0
-  '........................', // 1
-  '........................', // 2
-  '........KKKKKKKK........', // 3
-  '......KKHhsAAsHHKK......', // 4
-  '.....KHhssLYYLsshhK.....', // 5
-  '....KHHHhhAAAAhhHHHK....', // 6
-  '....KhhhhhhhhhhhhhhK....', // 7
-  '....KKHGGGGGGGGGGHKK....', // 8
-  '.....KFGCCcGGCCcGFK.....', // 9
-  '.....KFGGGGffGGGGFK.....', // 10
-  '.....KBFeFFFFFFeFBK.....', // 11
-  '.....KBBbrbFFbrbBBK.....', // 12
-  '......KBbbrrrrbbBK......', // 13
-  '......KBBbbrrbbBBK......', // 14
-  '.....KTKBBbbbbBBKTK.....', // 15
-  '....KttKTTKBBKTTKttK....', // 16
-  '....KttKttTTTTttKttK....', // 17
-  '....KFFKDDDDMMDDKFFK....', // 18
-  '....KK.KttttttttK.KK....', // 19
-  '.......KPPK..KPPK.......', // 20
-  '.......KPpK..KPpK.......', // 21
-  '......KPPpK..KpPPK......', // 22
-  '......KKKKK..KKKKK......', // 23
+  '................................', // 0
+  '................................', // 1
+  '................................', // 2
+  '............KKKKKKKK............', // 3
+  '..........KKHhswwshHKK..........', // 4
+  '........KKHhsHHaaHHshHKK........', // 5
+  '.......KHhhHsAALLAsHhhhHK.......', // 6
+  '......KHHHhhAsLYYLAsHhHHHK......', // 7
+  '......KhhhhhhAaYYaAhhhhhhK......', // 8
+  '.....KKHhhsssAAAAAAssshhHKK.....', // 9
+  '.....KHHhhhhhhhhhhhhhhhhHHK.....', // 10
+  '.....KKKsshhhhhhhhhhhhssKKK.....', // 11
+  '......KGGGGGGGGGGGGGGGGGGK......', // 12
+  '......KGFGccxWGGGGccxWGFGK......', // 13
+  '......KGeGCcccgGGgCcccGeGK......', // 14
+  '......KFeGGGGGFffFGGGGGeFK......', // 15
+  '......KBBFdeeFFFFFFeedFBBK......', // 16
+  '......KUBBbnnbFffFbnnbBBUK......', // 17
+  '......KUBbnnbbBFFBbbnnbBUK......', // 18
+  '.......KUBbbnnbbbbnnbbBUK.......', // 19
+  '.......KUTBBbnnbbnnbBBTUK.......', // 20
+  '........KUKUBBbbbbBBUKUK........', // 21
+  '.......KtlTKUBBbbBBUKTltK.......', // 22
+  '......KttTtlKUBbbBUKltTttK......', // 23
+  '......KttTtltKTTTTKtlttTtK......', // 24
+  '......KFFKtMltTTTTtlMtKFFK......', // 25
+  '......KK.KDDDDMYMDDDDDK.KK......', // 26
+  '.........KttttDDDDttttK.........', // 27
+  '.........KQQQQK..KQQQQK.........', // 28
+  '.........KQqqQK..KQqqQK.........', // 29
+  '........KPPppPK..KPppPPK........', // 30
+  '........KKKKKKK..KKKKKKK........', // 31
 ];
 
-// Compact 19-row body for 'fault' mode so crimson '!' sits clearly above the hard-hat
+// Slightly tighter 25-row body for 'fault' mode so pulsing crimson '!' clears the hard-hat
 const FAULT_BODY = [
-  '........KKKKKKKK........', // 5
-  '......KKHhsAAsHHKK......', // 6
-  '.....KHhssLYYLsshhK.....', // 7
-  '....KHHHhhAAAAhhHHHK....', // 8
-  '....KhhhhhhhhhhhhhhK....', // 9
-  '....KKHGGGGGGGGGGHKK....', // 10
-  '.....KFGCCcGGCCcGFK.....', // 11
-  '.....KFGGGGffGGGGFK.....', // 12
-  '.....KBFeFFFFFFeFBK.....', // 13
-  '.....KBBbrbFFbrbBBK.....', // 14
-  '......KBbbrrrrbbBK......', // 15
-  '.....KTKBBbbbbBBKTK.....', // 16
-  '....KttKTTKBBKTTKttK....', // 17
-  '....KFFKDDDDMMDDKFFK....', // 18
-  '....KK.KttttttttK.KK....', // 19
-  '.......KPPK..KPPK.......', // 20
-  '......KPPpK..KpPPK......', // 21
-  '......KKKKK..KKKKK......', // 22
+  '............KKKKKKKK............', // 0
+  '..........KKHhswwshHKK..........', // 1
+  '........KKHhsAALLAAshHKK........', // 2
+  '.......KHhhHAsLYYLAsHhhhHK......', // 3
+  '......KHHHhhhAAAAAAhhhHHHK......', // 4
+  '.....KKHhhssshhhhhhssshhHKK.....', // 5
+  '.....KKKhhhhhhhhhhhhhhhhKKK.....', // 6
+  '......KGGGGGGGGGGGGGGGGGGK......', // 7
+  '......KGFGccxWGGGGccxWGFGK......', // 8
+  '......KGeGCcccgGGgCcccGeGK......', // 9
+  '......KFeGGGGGFffFGGGGGeFK......', // 10
+  '......KBBFdeeFFFFFFeedFBBK......', // 11
+  '......KUBBbnnbFffFbnnbBBUK......', // 12
+  '.......KUBbnnbbbbnnbbBUK........', // 13
+  '.......KUTBBbnnbbnnbBBTUK.......', // 14
+  '........KUKUBBbbbbBBUKUK........', // 15
+  '.......KtlTKUBBbbBBUKTltK.......', // 16
+  '......KttTtlKUBbbBUKltTttK......', // 17
+  '......KFFKtMltTTTTtlMtKFFK......', // 18
+  '......KK.KDDDDMYMDDDDDK.KK......', // 19
+  '.........KttttDDDDttttK.........', // 20
+  '.........KQQQQK..KQQQQK.........', // 21
+  '.........KQqqQK..KQqqQK.........', // 22
+  '........KPPppPK..KPppPPK........', // 23
+  '........KKKKKKK..KKKKKKK........', // 24
 ];
+
+function px(ctx, ox, oy, x, y, color) {
+  if (x < 0 || x >= SIZE || y < 0 || y >= SIZE) return;
+  ctx.fillStyle = color;
+  ctx.fillRect(ox + x, oy + y, 1, 1);
+}
 
 function drawGrid(ctx, ox, oy, rows, dy = 0, overrides = null) {
   for (let y = 0; y < rows.length; y++) {
@@ -103,92 +137,112 @@ function drawGrid(ctx, ox, oy, rows, dy = 0, overrides = null) {
   }
 }
 
-function px(ctx, ox, oy, x, y, color) {
-  if (x < 0 || x >= SIZE || y < 0 || y >= SIZE) return;
-  ctx.fillStyle = color;
-  ctx.fillRect(ox + x, oy + y, 1, 1);
-}
-
 // Crisp floating pixel sound-wave arcs on the left side of the engineer
 function drawSoundWaves(ctx, ox, oy, frame, mode, dy) {
-  const colors = mode === 'learning'
-    ? ['#f59e0b', '#fef08a', '#b45309']
+  const palette = mode === 'learning'
+    ? ['#fbbf24', '#fef08a', '#92400e']
     : mode === 'fault'
-      ? ['#ef4444', '#fca5a5', '#991b1b']
-      : ['#38bdf8', '#bae6fd', '#0369a1'];
+      ? ['#ef4444', '#fecaca', '#7f1d1d']
+      : ['#38bdf8', '#e0f2fe', '#0369a1'];
 
   const phase = frame % 3;
-  // Inner arc (x=2..3)
-  const innerCol = phase === 0 ? colors[1] : phase === 1 ? colors[0] : colors[2];
-  const outerCol = phase === 1 ? colors[1] : phase === 2 ? colors[0] : null;
-  const baseY = 10 + Math.min(0, dy);
+  const innerCol = phase === 0 ? palette[1] : phase === 1 ? palette[0] : palette[2];
+  const outerCol = phase === 1 ? palette[1] : phase === 2 ? palette[0] : null;
+  const baseY = 13 + Math.min(0, dy);
 
+  // Inner acoustic arc (x=3..4)
+  px(ctx, ox, oy, 4, baseY - 2, innerCol);
   px(ctx, ox, oy, 3, baseY - 1, innerCol);
-  px(ctx, ox, oy, 2, baseY, innerCol);
-  px(ctx, ox, oy, 2, baseY + 1, innerCol);
-  px(ctx, ox, oy, 2, baseY + 2, innerCol);
-  px(ctx, ox, oy, 3, baseY + 3, innerCol);
+  px(ctx, ox, oy, 3, baseY, innerCol);
+  px(ctx, ox, oy, 3, baseY + 1, innerCol);
+  px(ctx, ox, oy, 3, baseY + 2, innerCol);
+  px(ctx, ox, oy, 4, baseY + 3, innerCol);
 
+  // Outer acoustic arc (x=0..2)
   if (outerCol) {
+    px(ctx, ox, oy, 2, baseY - 4, outerCol);
+    px(ctx, ox, oy, 1, baseY - 3, outerCol);
     px(ctx, ox, oy, 1, baseY - 2, outerCol);
     px(ctx, ox, oy, 0, baseY - 1, outerCol);
     px(ctx, ox, oy, 0, baseY, outerCol);
     px(ctx, ox, oy, 0, baseY + 1, outerCol);
     px(ctx, ox, oy, 0, baseY + 2, outerCol);
-    px(ctx, ox, oy, 0, baseY + 3, outerCol);
+    px(ctx, ox, oy, 1, baseY + 3, outerCol);
     px(ctx, ox, oy, 1, baseY + 4, outerCol);
+    px(ctx, ox, oy, 2, baseY + 5, outerCol);
   }
 }
 
-// Raised right-side waving arm across 3 angles (viewer's right, cols 17..23)
+// Smooth articulated waving arm & open hand across all 6 frames (viewer's right, cols 23..31)
 function drawWaveArm(ctx, ox, oy, frame, dy) {
+  // 4 distinct hand tilt poses mapped cleanly into a fluid 6-frame pendulum wave
   const poses = [
-    // 0: up-inward
+    // 0: tucked inward
     [
-      [17, 15, 'K'], [18, 15, 't'], [19, 15, 'K'],
-      [18, 14, 'K'], [19, 14, 't'], [20, 14, 'K'],
-      [18, 13, 'K'], [19, 13, 't'], [20, 13, 'K'],
-      [18, 12, 'K'], [19, 12, 'F'], [20, 12, 'K'],
-      [17, 11, 'K'], [18, 11, 'f'], [19, 11, 'F'], [20, 11, 'K'],
-      [18, 10, 'K'], [19, 10, 'F'], [20, 10, 'K'],
-      [18, 9, 'K'], [19, 9, 'K'],
+      [23, 22, 'K'], [24, 22, 't'], [25, 22, 'K'],
+      [24, 21, 'K'], [25, 21, 't'], [26, 21, 'K'],
+      [24, 20, 'K'], [25, 20, 'l'], [26, 20, 'K'],
+      [24, 19, 'K'], [25, 19, 't'], [26, 19, 'K'],
+      [24, 18, 'K'], [25, 18, 'D'], [26, 18, 'K'], // cuff
+      [23, 17, 'K'], [24, 17, 'F'], [25, 17, 'F'], [26, 17, 'K'], // palm + thumb
+      [23, 16, 'K'], [24, 16, 'f'], [25, 16, 'F'], [26, 16, 'K'],
+      [23, 15, 'K'], [24, 15, 'f'], [25, 15, 'F'], [26, 15, 'K'],
+      [24, 14, 'K'], [25, 14, 'K'],
     ],
-    // 1: upright-neutral
+    // 1: upright-left
     [
-      [17, 15, 'K'], [18, 15, 't'], [19, 15, 'K'],
-      [18, 14, 'K'], [19, 14, 't'], [20, 14, 'K'],
-      [19, 13, 'K'], [20, 13, 't'], [21, 13, 'K'],
-      [19, 12, 'K'], [20, 12, 'F'], [21, 12, 'K'],
-      [18, 11, 'K'], [19, 11, 'f'], [20, 11, 'F'], [21, 11, 'K'],
-      [19, 10, 'K'], [20, 10, 'F'], [21, 10, 'K'],
-      [19, 9, 'K'], [20, 9, 'K'],
+      [23, 22, 'K'], [24, 22, 't'], [25, 22, 'K'],
+      [24, 21, 'K'], [25, 21, 't'], [26, 21, 'K'],
+      [25, 20, 'K'], [26, 20, 'l'], [27, 20, 'K'],
+      [25, 19, 'K'], [26, 19, 't'], [27, 19, 'K'],
+      [25, 18, 'K'], [26, 18, 'D'], [27, 18, 'K'],
+      [24, 17, 'K'], [25, 17, 'F'], [26, 17, 'F'], [27, 17, 'K'],
+      [24, 16, 'K'], [25, 16, 'f'], [26, 16, 'F'], [27, 16, 'K'],
+      [25, 15, 'K'], [26, 15, 'f'], [27, 15, 'F'], [28, 15, 'K'],
+      [25, 14, 'K'], [26, 14, 'K'], [27, 14, 'K'],
     ],
-    // 2: tilted-outward
+    // 2: upright-right
     [
-      [17, 15, 'K'], [18, 15, 't'], [19, 15, 'K'],
-      [18, 14, 'K'], [19, 14, 't'], [20, 14, 'K'],
-      [20, 13, 'K'], [21, 13, 't'], [22, 13, 'K'],
-      [20, 12, 'K'], [21, 12, 'F'], [22, 12, 'K'],
-      [19, 11, 'K'], [20, 11, 'f'], [21, 11, 'F'], [22, 11, 'F'], [23, 11, 'K'],
-      [20, 10, 'K'], [21, 10, 'F'], [22, 10, 'K'],
-      [21, 9, 'K'],
+      [23, 22, 'K'], [24, 22, 't'], [25, 22, 'K'],
+      [24, 21, 'K'], [25, 21, 't'], [26, 21, 'K'],
+      [25, 20, 'K'], [26, 20, 'l'], [27, 20, 'K'],
+      [26, 19, 'K'], [27, 19, 't'], [28, 19, 'K'],
+      [26, 18, 'K'], [27, 18, 'D'], [28, 18, 'K'],
+      [25, 17, 'K'], [26, 17, 'F'], [27, 17, 'F'], [28, 17, 'K'],
+      [25, 16, 'K'], [26, 16, 'f'], [27, 16, 'F'], [28, 16, 'F'], [29, 16, 'K'],
+      [26, 15, 'K'], [27, 15, 'f'], [28, 15, 'F'], [29, 15, 'K'],
+      [26, 14, 'K'], [27, 14, 'K'], [28, 14, 'K'],
+    ],
+    // 3: tilted wide outward
+    [
+      [23, 22, 'K'], [24, 22, 't'], [25, 22, 'K'],
+      [24, 21, 'K'], [25, 21, 't'], [26, 21, 'K'],
+      [26, 20, 'K'], [27, 20, 'l'], [28, 20, 'K'],
+      [26, 19, 'K'], [27, 19, 't'], [28, 19, 'K'],
+      [27, 18, 'K'], [28, 18, 'D'], [29, 18, 'K'],
+      [26, 17, 'K'], [27, 17, 'F'], [28, 17, 'F'], [29, 17, 'K'],
+      [26, 16, 'K'], [27, 16, 'f'], [28, 16, 'F'], [29, 16, 'F'], [30, 16, 'K'],
+      [27, 15, 'K'], [28, 15, 'f'], [29, 15, 'F'], [30, 15, 'K'],
+      [28, 14, 'K'], [29, 14, 'K'],
     ],
   ];
-  const pose = poses[[0, 1, 2, 1, 0, 1][frame]];
+  const poseIdx = [0, 1, 2, 3, 2, 1][frame];
+  const pose = poses[poseIdx];
   for (const [x, y, ch] of pose) {
     px(ctx, ox, oy, x, y + dy, PALETTE[ch]);
   }
 }
 
-// Raised alert arms for 'fault' mode
-function drawFaultArms(ctx, ox, oy, frame, dy) {
+// Raised alert hand for 'fault' mode
+function drawFaultArm(ctx, ox, oy, frame, dy) {
   const lift = frame % 2 === 0 ? 0 : -1;
   const pixels = [
-    // Right raised alert hand
-    [18, 15, 'K'], [19, 15, 't'], [20, 15, 'K'],
-    [19, 14, 'K'], [20, 14, 'F'], [21, 14, 'K'],
-    [19, 13, 'K'], [20, 13, 'f'], [21, 13, 'K'],
-    [20, 12, 'K'],
+    [23, 18, 'K'], [24, 18, 't'], [25, 18, 'K'],
+    [24, 17, 'K'], [25, 17, 't'], [26, 17, 'K'],
+    [25, 16, 'K'], [26, 16, 'D'], [27, 16, 'K'],
+    [24, 15, 'K'], [25, 15, 'F'], [26, 15, 'F'], [27, 15, 'K'],
+    [25, 14, 'K'], [26, 14, 'f'], [27, 14, 'F'], [28, 14, 'K'],
+    [25, 13, 'K'], [26, 13, 'K'], [27, 13, 'K'],
   ];
   for (const [x, y, ch] of pixels) {
     px(ctx, ox, oy, x, y + dy + lift, PALETTE[ch]);
@@ -196,29 +250,37 @@ function drawFaultArms(ctx, ox, oy, frame, dy) {
 }
 
 // Pulsing crimson '!' indicator directly above hard-hat in 'fault' mode
-function drawAlertBang(ctx, ox, oy, frame, dy) {
+function drawAlertBang(ctx, ox, oy, frame) {
   const bright = frame % 2 === 0;
-  const c = bright ? PALETTE.R : '#b91c1c';
+  const c = bright ? PALETTE.R : PALETTE.r;
   const hi = bright ? PALETTE.X : PALETTE.R;
-  const y0 = Math.max(0, 0 + (dy < 0 ? 0 : 0));
-  // Dark outline halo
-  for (let y = y0; y <= y0 + 4; y++) {
-    px(ctx, ox, oy, 10, y, PALETTE.K);
-    px(ctx, ox, oy, 13, y, PALETTE.K);
+  const y0 = 0;
+  // Crisp dark border around exclamation mark
+  for (let y = y0; y <= y0 + 5; y++) {
+    px(ctx, ox, oy, 14, y, PALETTE.K);
+    px(ctx, ox, oy, 17, y, PALETTE.K);
   }
-  px(ctx, ox, oy, 11, y0, hi);
-  px(ctx, ox, oy, 12, y0, c);
-  px(ctx, ox, oy, 11, y0 + 1, c);
-  px(ctx, ox, oy, 12, y0 + 1, c);
-  px(ctx, ox, oy, 11, y0 + 2, PALETTE.K);
-  px(ctx, ox, oy, 12, y0 + 2, PALETTE.K);
-  px(ctx, ox, oy, 11, y0 + 3, hi);
-  px(ctx, ox, oy, 12, y0 + 3, c);
-  px(ctx, ox, oy, 11, y0 + 4, PALETTE.K);
-  px(ctx, ox, oy, 12, y0 + 4, PALETTE.K);
+  px(ctx, ox, oy, 15, y0, hi);
+  px(ctx, ox, oy, 16, y0, c);
+  px(ctx, ox, oy, 15, y0 + 1, c);
+  px(ctx, ox, oy, 16, y0 + 1, c);
+  px(ctx, ox, oy, 15, y0 + 2, c);
+  px(ctx, ox, oy, 16, y0 + 2, c);
+  px(ctx, ox, oy, 15, y0 + 3, PALETTE.K);
+  px(ctx, ox, oy, 16, y0 + 3, PALETTE.K);
+  px(ctx, ox, oy, 15, y0 + 4, hi);
+  px(ctx, ox, oy, 16, y0 + 4, c);
+  px(ctx, ox, oy, 15, y0 + 5, PALETTE.K);
+  px(ctx, ox, oy, 16, y0 + 5, PALETTE.K);
 }
 
-// Build single offscreen 144×72 sprite sheet (6 frames × 3 mode rows)
+// Anchor bottom boot sole row so bob never makes character float
+function anchorBoots(ctx, ox, oy) {
+  for (let bx = 8; bx <= 14; bx++) px(ctx, ox, oy, bx, 31, PALETTE.K);
+  for (let bx = 17; bx <= 23; bx++) px(ctx, ox, oy, bx, 31, PALETTE.K);
+}
+
+// Build single offscreen 192×96 sprite sheet (6 frames × 3 modes)
 let cachedSheet = null;
 function getSpriteSheet() {
   if (cachedSheet) return cachedSheet;
@@ -236,32 +298,25 @@ function getSpriteSheet() {
     const blink = f === 4;
 
     drawGrid(sctx, ox, oy, BASE_SPRITE, dy, (x, y, ch) => {
-      // Remove resting right arm so raised waving arm replaces it cleanly
-      if (x >= 17 && y >= 15 && y <= 19) return '.';
-      if (x === 16 && y === 15) return 'K';
-      if (x === 16 && y === 16) return 'K';
-      // Keep boots grounded on last row during gentle bob
-      if (dy < 0 && y === 23) return null;
+      // Clear resting right arm so raised articulated waving arm blends cleanly
+      if (x >= 23 && y >= 22 && y <= 26) return '.';
+      if (x === 22 && (y === 22 || y === 23)) return 'K';
+      if (dy < 0 && y === 31) return null;
       // Periodic eye blink
-      if (blink && y === 9 && x >= 8 && x <= 15 && (ch === 'C' || ch === 'c')) {
-        return ch === 'c' ? 'F' : 'e';
+      if (blink && (y === 13 || y === 14) && (ch === 'C' || ch === 'c' || ch === 'x' || ch === 'W')) {
+        return y === 13 ? 'G' : 'F';
       }
-      // Subtle headlamp pulse
+      // Subtle headlamp heartbeat pulse
       if ((f === 2 || f === 5) && ch === 'Y') return 'L';
       return null;
     });
-    // Anchor bottom sole line so character never appears to float during breathing bob
-    if (dy < 0) {
-      for (const bx of [6, 7, 8, 9, 10, 13, 14, 15, 16, 17]) {
-        px(sctx, ox, oy, bx, 23, PALETTE.K);
-      }
-    }
+    if (dy < 0) anchorBoots(sctx, ox, oy);
     drawWaveArm(sctx, ox, oy, f, dy);
     drawSoundWaves(sctx, ox, oy, f, 'healthy', dy);
   }
 
-  // Row 1: learning (amber scanning goggles + subtle nod)
-  const scanCols = [8, 9, 10, 13, 14, 15];
+  // Row 1: learning (amber scanning visor goggles + tuning glow + subtle nod)
+  const scanCols = [10, 11, 12, 18, 19, 20];
   for (let f = 0; f < FRAMES; f++) {
     const ox = f * SIZE;
     const oy = SIZE;
@@ -269,43 +324,38 @@ function getSpriteSheet() {
     const scanX = scanCols[f];
 
     drawGrid(sctx, ox, oy, BASE_SPRITE, dy, (x, y, ch) => {
-      if (y === 9 && (ch === 'C' || ch === 'c')) {
-        if (x === scanX) return 'o';
-        if (Math.abs(x - scanX) === 1) return 'O';
-        return 'A';
+      if ((y === 13 || y === 14) && (ch === 'C' || ch === 'c' || ch === 'x' || ch === 'W')) {
+        if (x === scanX && y === 13) return 'W';
+        if (Math.abs(x - scanX) <= 1) return 'o';
+        return 'O';
       }
       if (ch === 'L' || ch === 'Y') return f % 2 === 0 ? 'Y' : 'L';
       return null;
     });
-    if (dy < 0) {
-      for (const bx of [6, 7, 8, 9, 10, 13, 14, 15, 16, 17]) {
-        px(sctx, ox, oy, bx, 23, PALETTE.K);
-      }
-    }
-    // Small glowing amber tuning dot above left hand
-    px(sctx, ox, oy, 20, 16 + dy, f % 2 === 0 ? PALETTE.Y : PALETTE.L);
-    px(sctx, ox, oy, 20, 17 + dy, PALETTE.A);
+    if (dy < 0) anchorBoots(sctx, ox, oy);
+    // Tiny glowing amber tuning indicator above left hand
+    px(sctx, ox, oy, 26, 22 + dy, f % 2 === 0 ? PALETTE.Y : PALETTE.L);
+    px(sctx, ox, oy, 26, 23 + dy, PALETTE.A);
     drawSoundWaves(sctx, ox, oy, f, 'learning', dy);
   }
 
-  // Row 2: fault (energetic alert hop + pulsing crimson '!')
+  // Row 2: fault (energetic alert hop + pulsing crimson '!' above hard-hat)
   for (let f = 0; f < FRAMES; f++) {
     const ox = f * SIZE;
     const oy = SIZE * 2;
-    const dy = [6, 5, 6, 5, 6, 5][f]; // 18-row body sits grounded on row 23, hops to 22
+    const dy = [7, 6, 7, 6, 7, 6][f]; // 25-row body sits grounded on row 31, hops to 30
 
     drawGrid(sctx, ox, oy, FAULT_BODY, dy, (x, y, ch) => {
-      // Remove resting right arm so raised alert arm replaces it
-      if (x >= 17 && y >= 11 && y <= 14) return '.';
-      if (x === 16 && (y === 11 || y === 12)) return 'K';
-      if (y === 6 && (ch === 'C' || ch === 'c')) {
-        return f % 2 === 0 ? 'R' : 'O';
+      if (x >= 23 && y >= 16 && y <= 19) return '.';
+      if (x === 22 && (y === 16 || y === 17)) return 'K';
+      if ((y === 8 || y === 9) && (ch === 'C' || ch === 'c' || ch === 'x' || ch === 'W')) {
+        return f % 2 === 0 ? (ch === 'W' ? 'X' : 'R') : 'O';
       }
       if (ch === 'L' || ch === 'Y') return f % 2 === 0 ? 'R' : 'L';
       return null;
     });
-    drawFaultArms(sctx, ox, oy, f, dy - 4);
-    drawAlertBang(sctx, ox, oy, f, dy - 6);
+    drawFaultArm(sctx, ox, oy, f, dy - 6);
+    drawAlertBang(sctx, ox, oy, f);
     drawSoundWaves(sctx, ox, oy, f, 'fault', dy - 6);
   }
 
@@ -355,7 +405,7 @@ export function createPixelMascot(canvas, { scale = 3, mode = 'wave' } = {}) {
 
   const loop = (ts) => {
     if (destroyed) return;
-    const interval = curMode === 'fault' ? 115 : curMode === 'learning' ? 175 : 195;
+    const interval = curMode === 'fault' ? 115 : curMode === 'learning' ? 165 : 185;
     if (!lastTick || ts - lastTick >= interval) {
       lastTick = ts;
       frame = (frame + 1) % FRAMES;

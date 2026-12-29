@@ -14,25 +14,26 @@ import { createActSolution } from './act_solution.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
-// 17 exact Spacebar-only cinematic beats (0.3x slow pacing, 2 taps for Image 3)
+// 18 exact Spacebar-only cinematic beats (adds Beat 10 = Boeing Logo Reveal!)
 export const ACT_BEATS = [
   0.02, // 1: clouds
   0.08, // 2: dive
   0.14, // 3: F1 logo
-  0.21, // 4: race straight chase
-  0.27, // 5: twin apex drift
-  0.33, // 6: blowout / retire
-  0.39, // 7: car blueprint
-  0.46, // 8: bearing zoom
-  0.53, // 9: jet top->front pan
-  0.60, // 10: slow landing
-  0.66, // 11: plane blueprint
-  0.72, // 12: blade crack zoom
-  0.78, // 13: "What is the solution?"
-  0.83, // 14: Tap 1 — "We cannot prevent every failure."
-  0.88, // 15: Tap 2 — "We help identify it before it breaks."
-  0.93, // 16: detailed Master FSM
-  0.98, // 17: Live Signal Preview + top-center dwarf mascot + dark pixel-bevel buttons
+  0.20, // 4: race straight chase
+  0.26, // 5: twin apex drift
+  0.32, // 6: blowout / retire
+  0.38, // 7: car blueprint
+  0.44, // 8: bearing zoom
+  0.50, // 9: jet top->front airborne hero pan
+  0.56, // 10: Boeing logo reveal
+  0.62, // 11: gear extend, flare & slow landing
+  0.68, // 12: left turbofan CAD wireframe blueprint
+  0.74, // 13: blade root micro-fatigue crack zoom
+  0.79, // 14: "What is the solution?"
+  0.84, // 15: Tap 1 — "We cannot prevent every failure."
+  0.89, // 16: Tap 2 — "We help identify it before it breaks."
+  0.94, // 17: detailed Master FSM
+  0.985, // 18: Live Signal Preview + frameless dwarf mascot + game-HUD buttons
 ];
 
 function clamp(v, lo, hi) {
@@ -157,7 +158,7 @@ function createParticlePool(scene, smokeTexture, maxCount = 260) {
   const mat = new THREE.ShaderMaterial({
     uniforms: {
       uMap: { value: smokeTexture },
-      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 1.25) },
     },
     vertexShader: /* glsl */ `
       attribute float aSize;
@@ -577,8 +578,9 @@ function createVolumetricCloudSeaMaterialFactory(sunDirRef, trackedMaterials) {
 
             vec2 sunStep = normalize(sunDir.xz + vec2(0.0001)) * 0.22;
 
-            for (int i = 0; i < 16; i++) {
-              float fi = float(i) / 15.0;
+            // ponytail: 8 smooth FBM steps keep lush violet-plum + silver-gold clouds at 2x speed
+            for (int i = 0; i < 8; i++) {
+              float fi = float(i) / 7.0;
               // Gently curved perspective projection across rolling cumulus deck
               float planeY = max(-elev + 0.065 + fi * 0.28, 0.055);
               float dist = clamp(1.12 / planeY, 1.2, 16.0);
@@ -587,8 +589,8 @@ function createVolumetricCloudSeaMaterialFactory(sunDirRef, trackedMaterials) {
               float dens = cloudField(sampleUv, drift * (0.88 + fi * 0.18));
               // Sculpt dramatic pillowy cloud tops against deep dark violet valleys
               float heightCut = fi * 0.62 + 0.12;
-              float sliceMask = smoothstep(heightCut - 0.16, heightCut + 0.22, dens);
-              float stepAlpha = sliceMask * (0.38 + 0.30 * (1.0 - fi));
+              float sliceMask = smoothstep(heightCut - 0.20, heightCut + 0.25, dens);
+              float stepAlpha = sliceMask * (0.48 + 0.30 * (1.0 - fi));
 
               if (stepAlpha > 0.01) {
                 float densSun = cloudField(sampleUv + sunStep, drift * (0.88 + fi * 0.18));
@@ -660,7 +662,7 @@ export function createIntroEngine(canvas, options = {}) {
   renderer.toneMappingExposure = 1.08;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap; // crisp hard/defined directional shadows near hero craft
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
   renderer.setPixelRatio(dpr);
   renderer.setSize(width, height, false);
 
@@ -676,7 +678,7 @@ export function createIntroEngine(canvas, options = {}) {
   const sunLight = new THREE.DirectionalLight(0xffcb8c, 3.0);
   sunLight.position.set(-48, 22, -62);
   sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(2048, 2048);
+  sunLight.shadow.mapSize.set(1024, 1024);
   sunLight.shadow.camera.near = 2;
   sunLight.shadow.camera.far = 160;
   const sBounds = 34;
@@ -781,11 +783,13 @@ export function createIntroEngine(canvas, options = {}) {
   actSolutionRef = actSolution;
   if (actSolution?.group) scene.add(actSolution.group);
 
-  // Scroll & Animation State
+  // Scroll & Animation State (direct animState.p tween eliminates ScrollTrigger/pan flicker)
+  const animState = { p: 0 };
   let scrollProgress = 0;
   let targetProgress = 0;
   let currentBeat = 0;
   let manualOverride = false;
+  let isSpaceTweening = false;
   let inProgrammaticScroll = false;
   let destroyed = false;
   let rafId = 0;
@@ -793,13 +797,13 @@ export function createIntroEngine(canvas, options = {}) {
   let elapsedTime = 0;
 
   function applyVisibilityCulling(p) {
-    if (actF1?.group) actF1.group.visible = p <= 0.515;
-    if (actJet?.group) actJet.group.visible = p >= 0.495 && p < 0.760;
+    if (actF1?.group) actF1.group.visible = p <= 0.485;
+    if (actJet?.group) actJet.group.visible = p >= 0.465 && p < 0.765;
   }
 
   function stepScene(p, dt, time) {
     applyVisibilityCulling(p);
-    if (p >= 0.760) {
+    if (p >= 0.765) {
       shockwaves.clear();
       particles.clear();
     }
@@ -825,13 +829,15 @@ export function createIntroEngine(canvas, options = {}) {
     composer.render();
   }
 
-  // Smooth 0.3x slow cinematic scroll-to-beat navigation via GSAP (no ScrollToPlugin needed)
-  let scrollTween = null;
-  function scrollToProgress(p, duration = 2.8) {
+  // Zero-flicker Spacebar/Arrow glide: tween animState.p directly, sync window.scrollTo ONCE onComplete
+  let spaceTween = null;
+  function scrollToProgress(p, duration = 2.6) {
     const clamped = clamp(p, 0, 1);
     const maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 0);
     if (maxScroll <= 0) {
       manualOverride = true;
+      isSpaceTweening = false;
+      animState.p = clamped;
       scrollProgress = clamped;
       targetProgress = clamped;
       stepScene(clamped, 1 / 60, elapsedTime);
@@ -839,19 +845,27 @@ export function createIntroEngine(canvas, options = {}) {
       return;
     }
     manualOverride = false;
-    if (scrollTween) scrollTween.kill();
-    const proxy = { y: window.scrollY };
-    scrollTween = gsap.to(proxy, {
-      y: clamped * maxScroll,
+    isSpaceTweening = true;
+    animState.p = scrollProgress;
+    if (spaceTween) spaceTween.kill();
+    spaceTween = gsap.to(animState, {
+      p: clamped,
       duration,
       ease: 'power2.inOut',
+      overwrite: 'auto',
       onUpdate: () => {
-        inProgrammaticScroll = true;
-        window.scrollTo(0, proxy.y);
-        inProgrammaticScroll = false;
+        scrollProgress = animState.p;
+        targetProgress = animState.p;
       },
       onComplete: () => {
-        scrollTween = null;
+        animState.p = clamped;
+        scrollProgress = clamped;
+        targetProgress = clamped;
+        inProgrammaticScroll = true;
+        window.scrollTo(0, clamped * maxScroll);
+        inProgrammaticScroll = false;
+        isSpaceTweening = false;
+        spaceTween = null;
       },
     });
   }
@@ -869,7 +883,7 @@ export function createIntroEngine(canvas, options = {}) {
     return best;
   }
 
-  function goToBeat(index, duration = 2.8) {
+  function goToBeat(index, duration = 2.6) {
     const clampedIdx = clamp(index, 0, ACT_BEATS.length - 1);
     currentBeat = clampedIdx;
     sfx.unlock();
@@ -887,13 +901,9 @@ export function createIntroEngine(canvas, options = {}) {
       end: 'bottom bottom',
       scrub: 0.85,
       onUpdate: (self) => {
-        if (!manualOverride) {
-          targetProgress = self.progress;
-          // Keep currentBeat synced when user scrolls manually (never mid-tween so Spacebar never skips)
-          if (!scrollTween) {
-            currentBeat = findNearestBeatIndex(self.progress);
-          }
-        }
+        if (manualOverride || isSpaceTweening) return;
+        targetProgress = self.progress;
+        currentBeat = findNearestBeatIndex(self.progress);
       },
     });
   }
@@ -901,6 +911,19 @@ export function createIntroEngine(canvas, options = {}) {
   const onUserScroll = () => {
     if (inProgrammaticScroll) return;
     if (manualOverride) manualOverride = false;
+    if (isSpaceTweening) {
+      if (spaceTween) {
+        spaceTween.kill();
+        spaceTween = null;
+      }
+      isSpaceTweening = false;
+      const maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 0);
+      if (maxScroll > 0) {
+        targetProgress = clamp(window.scrollY / maxScroll, 0, 1);
+        animState.p = scrollProgress;
+        currentBeat = findNearestBeatIndex(targetProgress);
+      }
+    }
   };
   window.addEventListener('scroll', onUserScroll, { passive: true });
 
@@ -940,11 +963,12 @@ export function createIntroEngine(canvas, options = {}) {
   const onResize = () => {
     const w = canvas.clientWidth || window.innerWidth || 1440;
     const h = canvas.clientHeight || window.innerHeight || 900;
-    const pr = Math.min(window.devicePixelRatio || 1, 2);
+    const pr = Math.min(window.devicePixelRatio || 1, 1.25);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(pr);
     renderer.setSize(w, h, false);
+    composer.setPixelRatio(pr);
     composer.setSize(w, h);
     bloomPass.resolution.set(w, h);
     gradePass.uniforms.uResolution.value.set(w * pr, h * pr);
@@ -962,11 +986,13 @@ export function createIntroEngine(canvas, options = {}) {
   // Deterministic QA / programmatic scrub hook (pauses rAF overrides while active)
   function setProgress(p, { syncScroll = false } = {}) {
     const clamped = clamp(Number(p) || 0, 0, 1);
-    if (scrollTween) {
-      scrollTween.kill();
-      scrollTween = null;
+    if (spaceTween) {
+      spaceTween.kill();
+      spaceTween = null;
     }
+    isSpaceTweening = false;
     manualOverride = true;
+    animState.p = clamped;
     scrollProgress = clamped;
     targetProgress = clamped;
     currentBeat = findNearestBeatIndex(clamped);
@@ -1001,7 +1027,12 @@ export function createIntroEngine(canvas, options = {}) {
     lastTs = ts;
     elapsedTime += dt;
 
-    scrollProgress += (targetProgress - scrollProgress) * Math.min(1, dt * 8.5);
+    if (isSpaceTweening) {
+      scrollProgress = animState.p;
+    } else {
+      scrollProgress += (targetProgress - scrollProgress) * Math.min(1, dt * 8.5);
+      animState.p = scrollProgress;
+    }
     stepScene(scrollProgress, dt, elapsedTime);
     renderOnce();
   }
@@ -1018,7 +1049,8 @@ export function createIntroEngine(canvas, options = {}) {
     destroy() {
       destroyed = true;
       cancelAnimationFrame(rafId);
-      if (scrollTween) scrollTween.kill();
+      if (spaceTween) spaceTween.kill();
+      isSpaceTweening = false;
       if (st) st.kill();
       window.removeEventListener('scroll', onUserScroll);
       window.removeEventListener('pointerdown', onFirstGesture);

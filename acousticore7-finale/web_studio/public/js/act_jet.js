@@ -841,24 +841,24 @@ export function createActJet(ctx = {}) {
   const tmpWorldPos = new THREE.Vector3();
 
   function update(p, dt = 0.016, time = 0) {
-    const active = p >= 0.495 && p <= 0.795;
+    const active = p >= 0.465 && p < 0.765;
     group.visible = active;
     if (!active) return;
 
     // Reset touchdown puff flag if user scrolls back before landing
-    if (p < 0.64) touchdownPuffed = false;
+    if (p < 0.628) touchdownPuffed = false;
 
-    // --- Runway / Clouds visibility ---
-    const tRunway = smoothstep(0.59, 0.64, p);
+    // --- Runway / Clouds visibility (hide cloud backdrop for p > 0.62!) ---
+    const tRunway = smoothstep(0.590, 0.638, p);
     runwayGroup.visible = tRunway > 0.01;
-    cloudGroup.visible = p < 0.66;
-    const skyFade = 1.0 - smoothstep(0.60, 0.68, p);
-    skyDome.visible = skyFade > 0.01;
+    cloudGroup.visible = p <= 0.62;
+    const skyFade = 1.0 - smoothstep(0.585, 0.62, p);
+    skyDome.visible = p <= 0.62 && skyFade > 0.01;
     skyDomeMat.uniforms.uOpacity.value = skyFade;
 
     // Scroll runway texture & animated wet-sheen normals
     if (runwayGroup.visible) {
-      const groundSpeed = lerp(1.0, 0.06, smoothstep(0.66, 0.72, p));
+      const groundSpeed = lerp(1.0, 0.06, smoothstep(0.652, 0.710, p));
       if (tarmacPBR && tarmacPBR.map) tarmacPBR.map.offset.y -= dt * 3.8 * groundSpeed;
       if (waterNormal) {
         waterNormal.offset.y -= dt * 4.6 * groundSpeed;
@@ -876,8 +876,8 @@ export function createActJet(ctx = {}) {
     }
 
     // --- Aircraft Motion, Gear & Pitch Choreography ---
-    const tLanding = smoothstep(0.59, 0.648, p);
-    const tGear = smoothstep(0.585, 0.615, p);
+    const tLanding = smoothstep(0.594, 0.646, p);
+    const tGear = smoothstep(0.590, 0.618, p);
     const gearScale = Math.max(0.001, tGear);
     gearGroup.visible = tGear > 0.01;
     gearGroup.scale.set(1, gearScale, 1);
@@ -890,7 +890,7 @@ export function createActJet(ctx = {}) {
     const cruiseY = 1.6 + Math.sin(time * 1.4) * 0.08;
     const altY = lerp(cruiseY, 0.0, tLanding);
     // Anticipation flare nose-up right before touchdown, then level on tarmac
-    const flare = Math.sin(clamp01((p - 0.605) / 0.04) * Math.PI) * -0.095;
+    const flare = Math.sin(clamp01((p - 0.606) / 0.038) * Math.PI) * -0.095;
     const roll = Math.sin(time * 0.9) * 0.025 * (1 - tLanding);
     aircraft.position.set(0, altY, 0);
     aircraft.rotation.set(flare, 0, roll);
@@ -911,11 +911,11 @@ export function createActJet(ctx = {}) {
       }
     }
 
-    // --- Rotor Spin & Separate Blueprint (Beat 11) vs Blade Crack (Beat 12) ---
-    const tBlueprint = smoothstep(0.652, 0.688, p);
-    const tInspect = smoothstep(0.70, 0.735, p);
+    // --- Rotor Spin & Separate Blueprint (Beat 12) vs Blade Crack (Beat 13) ---
+    const tBlueprint = smoothstep(0.652, 0.684, p);
+    const tInspect = smoothstep(0.708, 0.738, p);
 
-    // High RPM in flight, decelerates cleanly to slow-motion inspection in Beat 12
+    // High RPM in flight, decelerates cleanly to slow-motion inspection in Beat 13
     const rotorSpeed = lerp(18.0, 0.32, tBlueprint);
     rotorAngle += dt * rotorSpeed;
     // Gently lock hero blade near top (angle 0) during deep crack inspection
@@ -926,7 +926,7 @@ export function createActJet(ctx = {}) {
     leftEngine.rotor.rotation.z = rotorAngle;
     rightEngine.rotor.rotation.z = -rotorAngle * 0.96;
 
-    // Cross-fade left nacelle into cyan CAD wireframe blueprint (Beat 11)
+    // Cross-fade left nacelle into cyan CAD wireframe blueprint (Beat 12)
     hullMat.roughness = lerp(0.24, 0.58, tBlueprint);
     hullMat.clearcoat = lerp(0.85, 0.15, tBlueprint);
     leftEngine.cowlMat.opacity = lerp(1.0, 0.08, tBlueprint);
@@ -937,8 +937,8 @@ export function createActJet(ctx = {}) {
     if (leftEngine.bpEdgesMat) leftEngine.bpEdgesMat.opacity = tBlueprint * 0.98;
     if (leftEngine.intakeFillLight) leftEngine.intakeFillLight.intensity = lerp(0, 3.0, tInspect);
 
-    // Hero Blade Fatigue Crack Illumination & Acoustic Vibration (Beat 12)
-    const crackIntensity = smoothstep(0.705, 0.735, p);
+    // Hero Blade Fatigue Crack Illumination & Acoustic Vibration (Beat 13)
+    const crackIntensity = smoothstep(0.708, 0.735, p);
     const pulse = 0.7 + 0.3 * Math.sin(time * 8.5);
     if (leftEngine.crackMat) {
       leftEngine.crackMat.opacity = crackIntensity;
@@ -960,25 +960,36 @@ export function createActJet(ctx = {}) {
     const strobeOn = Math.sin(time * 9.0) > 0.7;
     tailBeaconMat.color.setHex(strobeOn ? 0xffffff : 0x334155);
 
-    // --- Camera Choreography (Beats 9, 10, 11, 12 at 0.54, 0.61, 0.67, 0.73) ---
-    if (p < 0.59) {
-      // Beat 9 (p = 0.54): Top-Down -> Front Airborne Pan over golden-hour volumetric cloud sea
-      const t = smoothstep(0.50, 0.585, p);
-      tmpCamPos.set(lerp(1.5, 9.5, t), lerp(34.0, 3.8, t), lerp(-4.0, 26.5, t));
+    // --- Camera Choreography (18-Beat Sync: Beats 9..13 at 0.50, 0.56, 0.62, 0.68, 0.74) ---
+    if (p < 0.535) {
+      // Beat 9 (p = 0.50): Top-Down -> Front Airborne Hero Pan over golden-hour clouds
+      const t = smoothstep(0.465, 0.535, p);
+      tmpCamPos.set(lerp(1.5, 9.2, t), lerp(34.0, 4.4, t), lerp(-4.0, 26.8, t));
       tmpCamTarget.set(0, altY, 0.4);
       ctx.setGrade?.({ warmth: 0.75, bloom: 0.35, dofBlur: 0.0, exposure: 1.08 });
       ctx.accentLight?.color?.setHex(0xffb454);
+      ctx.setHudOverlay?.('boeing-logo', 0);
       ctx.setHudOverlay?.('blade-callout', 0);
-    } else if (p < 0.655) {
-      // Beat 10 (p = 0.61): Gear Extend, Flare & Slow Runway Landing
-      const t = smoothstep(0.59, 0.655, p);
-      tmpCamPos.set(lerp(9.5, 11.2, t), lerp(3.8, 0.9, t), lerp(26.5, 14.5, t));
+    } else if (p < 0.592) {
+      // Beat 10 (p = 0.56): Boeing Logo Reveal! Hold smooth airborne hero pan & fire HUD logo
+      const t = smoothstep(0.535, 0.592, p);
+      tmpCamPos.set(lerp(9.2, 10.6, t), lerp(4.4, 3.6, t), lerp(26.8, 25.0, t));
+      tmpCamTarget.set(0, altY + 0.15, 0.4);
+      ctx.setGrade?.({ warmth: 0.72, bloom: 0.34, dofBlur: 0.0, exposure: 1.08 });
+      ctx.accentLight?.color?.setHex(0x60a5fa);
+      ctx.setHudOverlay?.('boeing-logo', t);
+      ctx.setHudOverlay?.('blade-callout', 0);
+    } else if (p < 0.652) {
+      // Beat 11 (p = 0.62): Gear Extend, Flare & Slow Runway Landing
+      const t = smoothstep(0.592, 0.652, p);
+      tmpCamPos.set(lerp(10.6, 11.2, t), lerp(3.6, 0.9, t), lerp(25.0, 14.5, t));
       tmpCamTarget.set(0, lerp(altY, -0.35, t), 0.2);
-      ctx.setGrade?.({ warmth: lerp(0.75, 0.35, t), bloom: 0.36, dofBlur: 0.02, exposure: 1.06 });
+      ctx.setGrade?.({ warmth: lerp(0.72, 0.35, t), bloom: 0.36, dofBlur: 0.02, exposure: 1.06 });
+      ctx.setHudOverlay?.('boeing-logo', 0);
       ctx.setHudOverlay?.('blade-callout', 0);
-    } else if (p < 0.705) {
-      // Beat 11 (p = 0.67): SEPARATE Plane Blueprint Tap (side profile of left turbofan + pylon)
-      const t = smoothstep(0.655, 0.695, p);
+    } else if (p < 0.710) {
+      // Beat 12 (p = 0.68): SEPARATE Left Turbofan CAD Wireframe Blueprint
+      const t = smoothstep(0.652, 0.695, p);
       tmpCamPos.set(lerp(11.2, 5.8, t), lerp(0.9, altY - 0.95, t), lerp(14.5, 4.4, t));
       tmpCamTarget.set(lerp(0.0, 2.55, t), lerp(-0.35, altY - 1.02, t), lerp(0.2, 0.65, t));
       ctx.setGrade?.({
@@ -991,10 +1002,11 @@ export function createActJet(ctx = {}) {
         ctx.accentLight.color.setHex(0x38bdf8);
         ctx.accentLight.position.set(5.2, altY - 1.6, 3.6);
       }
+      ctx.setHudOverlay?.('boeing-logo', 0);
       ctx.setHudOverlay?.('blade-callout', 0);
     } else {
-      // Beat 12 (p = 0.73): SEPARATE Blade Crack Zoom Tap (calm spinner bloom, crisp titanium blades)
-      const lp = smoothstep(0.705, 0.735, p);
+      // Beat 13 (p = 0.74): SEPARATE Blade Root Micro-Fatigue Crack Zoom
+      const lp = smoothstep(0.710, 0.742, p);
       tmpCamPos.set(
         lerp(5.8, 2.82, lp),
         lerp(altY - 0.95, altY - 1.12, lp),
@@ -1011,10 +1023,11 @@ export function createActJet(ctx = {}) {
         ctx.accentLight.color.setHex(0xffe0c2);
         ctx.accentLight.position.set(3.8, altY - 0.2, 4.0);
       }
+      ctx.setHudOverlay?.('boeing-logo', 0);
       ctx.setHudOverlay?.('blade-callout', lp);
     }
 
-    ctx.setCamera?.(tmpCamPos, tmpCamTarget, p > 0.705 ? 40 : p > 0.655 ? 42 : 46);
+    ctx.setCamera?.(tmpCamPos, tmpCamTarget, p > 0.710 ? 40 : p > 0.652 ? 42 : 46);
   }
 
   return { group, update };

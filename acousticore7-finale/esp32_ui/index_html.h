@@ -1,5 +1,5 @@
 // Auto-generated from web_studio/public/{index.html,css/workstation.css,js/dashboard.js}
-// Dark monochrome 3D pixel-bevel build for ESP32-C3 SoftAP
+// Game-HUD dark monochrome 3D pixel-bevel build (v4) for ESP32-C3 SoftAP
 #pragma once
 #include <pgmspace.h>
 static const char INDEX_HTML[] PROGMEM = R"AC7HTML(
@@ -12,14 +12,18 @@ static const char INDEX_HTML[] PROGMEM = R"AC7HTML(
 <style>
 :root {
   --bg: #07090d;
-  --surf: #11161f;
-  --surf2: #1a212e;
-  --surf3: #242c3b;
+  --well: #0a0e16;
+  --surf: #0f141e;
+  --surf2: #18202e;
+  --surf3: #222c3e;
+  --hud-border: #263142;
+  --hud-well-border: #1e2736;
+  --hud-drop: #04060a;
   --bevel-hi: #3b475d;
   --bevel-hi-soft: #2e384b;
   --bevel-lo: #0a0e15;
-  --outline: #030407;
-  --line: #242c3b;
+  --outline: #04060a;
+  --line: #263142;
   --line-hi: #344055;
   --t1: #f4f6f9;
   --t2: #94a3b8;
@@ -28,12 +32,13 @@ static const char INDEX_HTML[] PROGMEM = R"AC7HTML(
   --warn: #f59e0b;
   --err: #ef4444;
   --ok: #22c55e;
+  --cap-slate: #64748b;
   --font-ui: 'Space Grotesk', system-ui, sans-serif;
   --font-px: 'Silkscreen', 'Space Grotesk', monospace;
   --card-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.06),
-    inset 0 -3px 0 #090c12,
-    0 2px 0 #020305;
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    inset 0 -2px 0 #070a10,
+    0 4px 0 var(--hud-drop);
   --btn-shadow:
     0 -2px 0 0 #04060a,
     0 2px 0 0 #04060a,
@@ -116,24 +121,12 @@ kbd {
   width: 100%;
   height: 100vh;
   min-height: 760px;
-  padding: 10px;
+  padding: 10px 10px 12px;
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  grid-template-rows: 56px 88px minmax(0, 1fr);
+  grid-template-rows: 50px 86px minmax(0, 1fr);
   gap: 10px;
   overflow: hidden;
-}
-
-.idx {
-  color: var(--acc);
-  margin-right: 6px;
-  letter-spacing: 0.04em;
-}
-
-.idx-head {
-  color: var(--acc);
-  margin-right: 6px;
-  letter-spacing: 0.04em;
 }
 
 .hud-mini {
@@ -146,14 +139,15 @@ kbd {
 }
 
 /* =========================================================================
-   Row 1: Command Bar (56px, span 12)
+   Row 1: Ultra-Clean Compact Game-HUD Command Bar (50px, span 12)
    ========================================================================= */
 .topbar {
   grid-column: span 12;
-  height: 56px;
-  padding: 0 14px;
+  height: 50px;
+  padding: 0 12px;
   background: var(--surf);
-  border: 2px solid var(--outline);
+  border: 2px solid var(--hud-border);
+  border-top: 2px solid var(--cap-slate);
   border-radius: 0;
   box-shadow: var(--card-shadow);
   display: flex;
@@ -166,47 +160,34 @@ kbd {
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   min-width: 0;
   white-space: nowrap;
 }
 
-.brand-mark {
-  width: 26px;
-  height: 26px;
-  border-radius: 0;
-  background: var(--surf2);
-  border: 2px solid var(--outline);
-  box-shadow:
-    inset 0 2px 0 rgba(56, 189, 248, 0.35),
-    inset 0 -2px 0 #090c12,
-    0 2px 0 #020305;
-  color: var(--acc);
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-
-.brand-name {
-  font-family: var(--font-ui);
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  color: var(--t1);
-}
-
-.brand-divider {
-  width: 2px;
-  height: 14px;
-  background: var(--surf3);
-  flex: none;
+.top-chip-dot {
+  width: 8px;
+  height: 8px;
+  box-shadow: 0 0 0 1px #04060a, 0 0 6px rgba(56, 189, 248, 0.5);
 }
 
 .brand-meta {
   font-size: 9px;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   color: var(--t2);
+  white-space: nowrap;
+}
+
+.input-switch-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.input-lbl {
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  color: var(--acc);
   white-space: nowrap;
 }
 
@@ -214,9 +195,9 @@ kbd {
   height: 22px;
   padding: 0 7px;
   border-radius: 0;
-  border: 1px solid var(--line-hi);
-  background: var(--bg);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 1px 0 #020305;
+  border: 1px solid var(--hud-border);
+  background: var(--well);
+  box-shadow: inset 0 1px 0 #04060a;
   font-family: var(--font-px);
   font-size: 8.5px;
   letter-spacing: 0.04em;
@@ -243,21 +224,21 @@ kbd {
 .nav-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   flex: none;
   white-space: nowrap;
 }
 
 .nav-link {
-  height: 30px;
-  padding: 0 10px 3px;
+  height: 28px;
+  padding: 0 9px 2px;
   border-radius: 0;
   border: 0;
   background: var(--surf2);
   box-shadow: var(--btn-shadow-sm);
   color: var(--t1);
   font-family: var(--font-px);
-  font-size: 9px;
+  font-size: 8.5px;
   letter-spacing: 0.03em;
   text-decoration: none;
   display: inline-flex;
@@ -282,21 +263,19 @@ kbd {
 }
 
 .status-pill {
-  height: 30px;
-  padding: 0 10px;
+  height: 28px;
+  padding: 0 9px;
   border-radius: 0;
-  background: var(--bg);
-  border: 2px solid var(--outline);
-  box-shadow:
-    inset 0 2px 0 rgba(0, 0, 0, 0.55),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+  background: var(--well);
+  border: 2px solid var(--hud-well-border);
+  box-shadow: inset 0 2px 0 #04060a;
   font-family: var(--font-px);
-  font-size: 9px;
+  font-size: 8.5px;
   letter-spacing: 0.03em;
   color: var(--t2);
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   white-space: nowrap;
 }
 
@@ -315,31 +294,37 @@ kbd {
 .px-dot.err { background: var(--err); }
 
 /* =========================================================================
-   Row 2: Stat Cards (88px, 4 equal span-3 cards, locked 3-row baseline)
+   Row 2: Game-HUD Stat Cards (86px, 4 equal span-3 cards, crisp 2px cap strip)
    ========================================================================= */
 .stat-card {
   grid-column: span 3;
-  height: 88px;
-  padding: 10px 14px 11px;
+  height: 86px;
+  padding: 9px 13px 10px;
   background: var(--surf);
-  border: 2px solid var(--outline);
+  border: 2px solid var(--hud-border);
+  border-top: 2px solid var(--cap-slate);
   border-radius: 0;
   box-shadow: var(--card-shadow);
   display: grid;
-  grid-template-rows: 16px 30px 18px;
+  grid-template-rows: 15px 30px 18px;
   align-content: space-between;
   min-width: 0;
   overflow: hidden;
   transition: border-color 140ms var(--ease), background-color 140ms var(--ease), box-shadow 140ms var(--ease);
 }
 
+.stat-card.stat-amber {
+  border-top-color: var(--warn);
+}
+
 .stat-card.fault {
-  border-color: rgba(239, 68, 68, 0.65);
+  border-color: #4f2026;
+  border-top-color: var(--err);
   background: #160d11;
   box-shadow:
-    inset 0 2px 0 rgba(239, 68, 68, 0.22),
-    inset 0 -3px 0 #0a0508,
-    0 2px 0 #020305;
+    inset 0 1px 0 rgba(239, 68, 68, 0.22),
+    inset 0 -2px 0 #0a0508,
+    0 4px 0 var(--hud-drop);
 }
 
 .stat-card.fault .stat-value {
@@ -347,11 +332,11 @@ kbd {
 }
 
 .stat-card.healthy {
-  border-color: rgba(34, 197, 94, 0.42);
+  border-top-color: var(--ok);
   box-shadow:
-    inset 0 2px 0 rgba(34, 197, 94, 0.14),
-    inset 0 -3px 0 #080d0b,
-    0 2px 0 #020305;
+    inset 0 1px 0 rgba(34, 197, 94, 0.16),
+    inset 0 -2px 0 #070c0a,
+    0 4px 0 var(--hud-drop);
 }
 
 .stat-card.healthy .stat-value {
@@ -359,11 +344,11 @@ kbd {
 }
 
 .stat-card.learning {
-  border-color: rgba(245, 158, 11, 0.52);
+  border-top-color: var(--warn);
   box-shadow:
-    inset 0 2px 0 rgba(245, 158, 11, 0.16),
-    inset 0 -3px 0 #0e0a05,
-    0 2px 0 #020305;
+    inset 0 1px 0 rgba(245, 158, 11, 0.18),
+    inset 0 -2px 0 #0e0a05,
+    0 4px 0 var(--hud-drop);
 }
 
 .stat-card.learning .stat-value {
@@ -558,35 +543,33 @@ kbd {
 .seg {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
   padding: 2px;
-  height: 30px;
+  height: 28px;
   border-radius: 0;
-  background: var(--bg);
-  border: 2px solid var(--outline);
-  box-shadow:
-    inset 0 2px 0 rgba(0, 0, 0, 0.6),
-    0 1px 0 rgba(255, 255, 255, 0.04);
+  background: var(--well);
+  border: 2px solid var(--hud-well-border);
+  box-shadow: inset 0 2px 0 #04060a;
   flex: none;
 }
 
 .seg-btn {
   appearance: none;
-  height: 22px;
-  padding: 0 7px 2px;
+  height: 20px;
+  padding: 0 6px 1px;
   border-radius: 0;
   border: 1px solid transparent;
   background: transparent;
   color: var(--t2);
   font-family: var(--font-px);
-  font-size: 8.5px;
+  font-size: 8px;
   font-weight: 400;
   line-height: 1;
   letter-spacing: 0.02em;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   white-space: nowrap;
   transition: color 100ms var(--ease), background-color 100ms var(--ease), transform 50ms linear, box-shadow 50ms linear;
 }
@@ -614,10 +597,57 @@ kbd {
   outline-offset: 1px;
 }
 
-#sourceSwitch .seg-btn.active {
+.seg-src {
+  border-color: #2f435a;
+}
+
+.seg-src .seg-btn {
+  color: #b4c2d4;
+}
+
+.seg-src .src-dot {
+  width: 5px;
+  height: 5px;
+  background: #475569;
+  flex: none;
+}
+
+.seg-src .seg-btn.active {
+  background: #142232;
+  border-color: #06101a;
+  color: #f8fafc;
   box-shadow:
-    inset 0 2px 0 0 rgba(56, 189, 248, 0.65),
-    inset 0 -2px 0 0 #0c1018;
+    inset 0 2px 0 0 var(--acc),
+    inset 0 -2px 0 0 #07131e;
+}
+
+.seg-src .seg-btn.active .src-dot {
+  background: var(--acc);
+  box-shadow: 0 0 4px rgba(56, 189, 248, 0.8);
+}
+
+.seg-src .seg-btn[data-src="sim"].active {
+  box-shadow:
+    inset 0 2px 0 0 var(--warn),
+    inset 0 -2px 0 0 #161006;
+  background: #231c11;
+}
+
+.seg-src .seg-btn[data-src="sim"].active .src-dot {
+  background: var(--warn);
+  box-shadow: 0 0 4px rgba(245, 158, 11, 0.8);
+}
+
+.seg-src .seg-btn[data-src="fpga"].active {
+  box-shadow:
+    inset 0 2px 0 0 var(--ok),
+    inset 0 -2px 0 0 #07170e;
+  background: #102418;
+}
+
+.seg-src .seg-btn[data-src="fpga"].active .src-dot {
+  background: var(--ok);
+  box-shadow: 0 0 4px rgba(34, 197, 94, 0.8);
 }
 
 .swatch {
@@ -693,14 +723,15 @@ kbd {
 }
 
 /* =========================================================================
-   Row 3 Left (span 8): Primary Spectral Analyzer Card (01 / SPECTRUM)
+   Row 3 Left (span 8): Game-HUD Primary Spectral Analyzer Card (SPECTRUM)
    ========================================================================= */
 .analyzer-card {
   grid-column: span 8;
   min-height: 0;
   min-width: 0;
   background: var(--surf);
-  border: 2px solid var(--outline);
+  border: 2px solid var(--hud-border);
+  border-top: 2px solid var(--acc);
   border-radius: 0;
   box-shadow: var(--card-shadow);
   display: flex;
@@ -710,30 +741,41 @@ kbd {
 
 .analyzer-head {
   flex: none;
-  min-height: 48px;
-  padding: 8px 14px;
-  border-bottom: 2px solid var(--outline);
-  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+  min-height: 44px;
+  padding: 6px 12px;
+  border-bottom: 2px solid var(--hud-well-border);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.03);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 
 .head-left,
 .head-right {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 7px;
   min-width: 0;
   flex-wrap: nowrap;
+}
+
+.analyzer-head .btn {
+  height: 28px;
+  padding: 0 9px 2px;
+  font-size: 8px;
+}
+
+.analyzer-head .btn-primary {
+  height: 28px;
+  padding: 0 10px 2px;
 }
 
 .panel-title {
   font-family: var(--font-px);
   font-size: 10px;
   font-weight: 400;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   color: var(--t1);
   white-space: nowrap;
 }
@@ -749,11 +791,11 @@ kbd {
 .analyzer-stage {
   flex: 1 1 0%;
   min-height: 220px;
-  margin: 10px 14px;
+  margin: 8px 12px;
   border-radius: 0;
-  background: var(--bg);
-  border: 2px solid var(--outline);
-  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.7);
+  background: var(--well);
+  border: 2px solid var(--hud-well-border);
+  box-shadow: inset 0 2px 0 #04060a, inset 0 -1px 0 rgba(255, 255, 255, 0.03);
   overflow: hidden;
 }
 
@@ -813,15 +855,15 @@ kbd {
   display: none;
 }
 
-/* Analyzer Footer: Presets + Reset + Segmented Pixel Band Energy Meters */
+/* Analyzer Footer: Presets + Reset + Game-HUD Band Energy Cards */
 .analyzer-foot {
   flex: none;
-  padding: 10px 14px 11px;
-  border-top: 2px solid var(--outline);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  padding: 8px 12px 10px;
+  border-top: 2px solid var(--hud-well-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .preset-bar {
@@ -855,15 +897,24 @@ kbd {
 }
 
 .band-cell {
-  padding: 7px 10px;
+  padding: 6px 10px 7px;
   border-radius: 0;
-  background: var(--bg);
-  border: 2px solid var(--outline);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  background: var(--well);
+  border: 2px solid var(--hud-border);
+  border-top: 2px solid var(--cap-slate);
+  box-shadow: inset 0 2px 0 #04060a, 0 3px 0 var(--hud-drop);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
+}
+
+.band-cell.band-cyan {
+  border-top-color: var(--acc);
+}
+
+.band-cell.band-amber {
+  border-top-color: var(--warn);
 }
 
 .band-top {
@@ -918,7 +969,7 @@ kbd {
 }
 
 /* =========================================================================
-   Row 3 Right (span 4): Flush Stacked Radar (1.05) + Console (0.95)
+   Row 3 Right (span 4): Flush Stacked Game-HUD Radar (1.05) + Console (0.95)
    ========================================================================= */
 .side-stack {
   grid-column: span 4;
@@ -934,7 +985,8 @@ kbd {
   min-height: 0;
   min-width: 0;
   background: var(--surf);
-  border: 2px solid var(--outline);
+  border: 2px solid var(--hud-border);
+  border-top: 2px solid var(--cap-slate);
   border-radius: 0;
   box-shadow: var(--card-shadow);
   display: flex;
@@ -944,22 +996,29 @@ kbd {
 
 .radar-panel {
   flex: 1.05 1 0%;
+  border-top-color: var(--acc);
 }
 
 .console-panel {
   flex: 0.95 1 0%;
+  border-top-color: var(--warn);
 }
 
 .panel-head {
   flex: none;
-  height: 46px;
-  padding: 0 14px;
-  border-bottom: 2px solid var(--outline);
-  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+  height: 44px;
+  padding: 0 12px;
+  border-bottom: 2px solid var(--hud-well-border);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.03);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.console-head {
+  height: 58px;
+  padding: 0 12px;
 }
 
 .console-head-right {
@@ -968,54 +1027,24 @@ kbd {
   gap: 10px;
 }
 
-/* Animated Waving Dwarf-Engineer Pixel Mascot Badge */
-.mascot-badge {
-  height: 36px;
-  padding: 0 7px 0 3px;
-  border-radius: 0;
-  border: 2px solid var(--outline);
-  background: var(--bg);
-  box-shadow: inset 0 1px 0 var(--bevel-hi-soft), inset 0 -2px 0 #020305;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.mascot-badge.ok {
-  border-color: rgba(34, 197, 94, 0.55);
-}
-
-.mascot-badge.lrn {
-  border-color: rgba(245, 158, 11, 0.6);
-}
-
-.mascot-badge.alm {
-  border-color: rgba(239, 68, 68, 0.68);
-}
-
+/* Frameless Transparent Larger 56x56 Waving Dwarf-Engineer Pixel Mascot */
 #mascotCanvas {
-  width: 30px;
-  height: 30px;
+  width: 56px;
+  height: 56px;
   display: block;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
   image-rendering: -moz-crisp-edges;
   image-rendering: pixelated;
+  flex: none;
 }
-
-.mascot-state {
-  font-family: var(--font-px);
-  font-size: 8.5px;
-  letter-spacing: 0.04em;
-  color: var(--t2);
-}
-
-.mascot-badge.ok .mascot-state { color: var(--ok); }
-.mascot-badge.lrn .mascot-state { color: var(--warn); }
-.mascot-badge.alm .mascot-state { color: var(--err); }
 
 .radar-body {
   flex: 1 1 0%;
   min-height: 0;
-  padding: 10px 14px;
+  padding: 8px 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1025,9 +1054,9 @@ kbd {
   flex: 1 1 0%;
   min-height: 100px;
   border-radius: 0;
-  background: var(--bg);
-  border: 2px solid var(--outline);
-  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.7);
+  background: var(--well);
+  border: 2px solid var(--hud-well-border);
+  box-shadow: inset 0 2px 0 #04060a, inset 0 -1px 0 rgba(255, 255, 255, 0.03);
   overflow: hidden;
 }
 
@@ -1074,10 +1103,10 @@ kbd {
 
 .panel-foot {
   flex: none;
-  height: 44px;
-  padding: 0 14px;
-  border-top: 2px solid var(--outline);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  height: 42px;
+  padding: 0 12px;
+  border-top: 2px solid var(--hud-well-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1096,11 +1125,11 @@ kbd {
 .key-grid {
   flex: 1 1 0%;
   min-height: 0;
-  padding: 10px 14px 12px;
+  padding: 8px 12px 10px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: repeat(3, minmax(0, 1fr));
-  gap: 9px;
+  gap: 8px;
 }
 
 .key-btn {
@@ -1211,7 +1240,7 @@ kbd {
    ========================================================================= */
 @media (max-width: 1340px) {
   .brand-meta,
-  .brand-divider {
+  .input-lbl {
     display: none;
   }
   .analyzer-head {
@@ -1288,28 +1317,22 @@ kbd {
 </head>
 <body>
 <div class="shell">
-  <!-- Row 1: 56px Swiss Command Bar (12 cols) -->
+  <!-- Row 1: Ultra-Clean Compact Command Bar (12 cols) -->
   <header class="topbar">
     <div class="brand">
-      <div class="brand-mark" aria-hidden="true">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges">
-          <rect x="2" y="7" width="2" height="4"/>
-          <rect x="5" y="4" width="2" height="8"/>
-          <rect x="8" y="2" width="2" height="12"/>
-          <rect x="11" y="5" width="2" height="6"/>
-        </svg>
-      </div>
-      <span class="brand-name">AcoustiCore-7</span>
-      <span class="brand-divider" aria-hidden="true"></span>
+      <span class="px-dot acc top-chip-dot" aria-hidden="true"></span>
       <span class="brand-meta px-font">XC7A15T · 100M</span>
       <span class="hud-tag px-font" id="sysTag">SYS.IDLE</span>
     </div>
 
     <div class="nav-right">
-      <div class="seg" role="group" aria-label="Telemetry source" id="sourceSwitch">
-        <button class="seg-btn active" id="srcFpga" type="button" data-src="fpga">FPGA Live</button>
-        <button class="seg-btn" id="srcMic" type="button" data-src="mic">Mic</button>
-        <button class="seg-btn" id="srcSim" type="button" data-src="sim">Sim</button>
+      <div class="input-switch-wrap">
+        <span class="input-lbl px-font">INPUT</span>
+        <div class="seg seg-src" role="group" aria-label="Telemetry input source" id="sourceSwitchTop">
+          <button class="seg-btn" type="button" data-src="sim" title="Demo: stored simulated signal"><span class="src-dot"></span>Demo</button>
+          <button class="seg-btn" type="button" data-src="mic" title="Laptop Mic: Web Audio AnalyserNode live mic"><span class="src-dot"></span>Laptop Mic</button>
+          <button class="seg-btn active" type="button" data-src="fpga" title="FPGA Live: Artix-7 WebSocket stream"><span class="src-dot"></span>FPGA Live</button>
+        </div>
       </div>
       <a class="nav-link" href="/intro">
         <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true">
@@ -1329,19 +1352,19 @@ kbd {
     </div>
   </header>
 
-  <!-- Row 2: 88px Telemetry KPI Row (4 equal span-3 cards) -->
+  <!-- Row 2: 88px Telemetry KPI Row (4 equal span-3 game-HUD cards) -->
   <section class="stat-card" id="cardState">
     <div class="stat-top">
-      <span class="stat-label px-font"><span class="idx">01</span>STATE</span>
+      <span class="stat-label px-font">STATE</span>
       <span class="stat-right hud-mini px-font" id="modeTag">4M.DAS</span>
     </div>
     <div class="stat-value" id="valState">Unlearned</div>
     <div class="stat-sub" id="metaState">Press Learn [A] on healthy motor</div>
   </section>
 
-  <section class="stat-card">
+  <section class="stat-card" id="cardSpeed">
     <div class="stat-top">
-      <span class="stat-label px-font"><span class="idx">02</span>SHAFT SPEED</span>
+      <span class="stat-label px-font">SHAFT SPEED</span>
       <span class="stat-right hud-mini px-font" id="valHz">0 HZ</span>
     </div>
     <div class="stat-value" id="valRpm">0 RPM</div>
@@ -1350,7 +1373,7 @@ kbd {
 
   <section class="stat-card" id="cardDist">
     <div class="stat-top">
-      <span class="stat-label px-font"><span class="idx">03</span>DISTANCE</span>
+      <span class="stat-label px-font">DISTANCE</span>
       <span class="stat-right hud-mini px-font" id="valPersist">LOCK.F8 · 0/8</span>
     </div>
     <div class="stat-value" id="valL1">0</div>
@@ -1368,9 +1391,9 @@ kbd {
     </div>
   </section>
 
-  <section class="stat-card">
+  <section class="stat-card stat-amber" id="cardBearing">
     <div class="stat-top">
-      <span class="stat-label px-font"><span class="idx">04</span>BEARING</span>
+      <span class="stat-label px-font">BEARING</span>
       <span class="stat-right hud-mini px-font" id="valLag">LAG 0</span>
     </div>
     <div class="stat-value" id="valAngle">0 deg</div>
@@ -1381,10 +1404,15 @@ kbd {
   <main class="analyzer-card">
     <div class="analyzer-head">
       <div class="head-left">
-        <span class="panel-title px-font"><span class="idx-head">01 /</span>SPECTRUM</span>
+        <span class="panel-title px-font">SPECTRUM</span>
         <div class="seg" role="tablist" aria-label="Spectrum view">
           <button class="seg-btn active" id="tab3d" type="button" role="tab" aria-selected="true" data-view="3d">3D Waves</button>
           <button class="seg-btn" id="tab2d" type="button" role="tab" aria-selected="false" data-view="2d">2D Mask EQ</button>
+        </div>
+        <div class="seg seg-src" role="group" aria-label="Spectrum input source" id="sourceSwitch">
+          <button class="seg-btn" id="srcSim" type="button" data-src="sim" title="Demo: stored simulated signal"><span class="src-dot"></span>Demo</button>
+          <button class="seg-btn" id="srcMic" type="button" data-src="mic" title="Laptop Mic: Web Audio AnalyserNode live mic"><span class="src-dot"></span>Laptop Mic</button>
+          <button class="seg-btn active" id="srcFpga" type="button" data-src="fpga" title="FPGA Live: Artix-7 WebSocket stream"><span class="src-dot"></span>FPGA Live</button>
         </div>
       </div>
 
@@ -1428,11 +1456,11 @@ kbd {
           <div class="band-top"><span>Sub/Mains</span><span class="band-pct" id="b0Val">0%</span></div>
           <div class="band-track"><div class="band-fill" id="b0Fill"></div></div>
         </div>
-        <div class="band-cell">
+        <div class="band-cell band-cyan">
           <div class="band-top"><span>Shaft</span><span class="band-pct" id="b1Val">0%</span></div>
           <div class="band-track"><div class="band-fill" id="b1Fill"></div></div>
         </div>
-        <div class="band-cell">
+        <div class="band-cell band-amber">
           <div class="band-top"><span>Bearing</span><span class="band-pct" id="b2Val">0%</span></div>
           <div class="band-track"><div class="band-fill fill-warn" id="b2Fill"></div></div>
         </div>
@@ -1449,7 +1477,7 @@ kbd {
     <!-- Top Right Panel (flex: 1.05): Polar TDOA Radar -->
     <section class="side-panel radar-panel">
       <div class="panel-head">
-        <span class="panel-title px-font"><span class="idx-head">02 /</span>TDOA</span>
+        <span class="panel-title px-font">TDOA</span>
         <span class="panel-meta hud-mini px-font" id="steerBadge">BEAM 0°</span>
       </div>
 
@@ -1479,15 +1507,12 @@ kbd {
       </div>
     </section>
 
-    <!-- Bottom Right Panel (flex: 0.95): 6-Key Hardware Console + Dwarf Engineer Pixel Mascot -->
+    <!-- Bottom Right Panel (flex: 0.95): 6-Key Hardware Console + Frameless Transparent Dwarf Mascot -->
     <section class="side-panel console-panel">
-      <div class="panel-head">
-        <span class="panel-title px-font"><span class="idx-head">03 /</span>CONSOLE</span>
+      <div class="panel-head console-head">
+        <span class="panel-title px-font">CONSOLE</span>
         <div class="console-head-right">
-          <div class="mascot-badge" id="mascotBadge" title="Core-7 pixel engineer status">
-            <canvas id="mascotCanvas" width="32" height="32"></canvas>
-            <span class="mascot-state px-font" id="mascotState">IDL</span>
-          </div>
+          <canvas id="mascotCanvas" width="32" height="32" aria-label="Core-7 pixel acoustic engineer mascot"></canvas>
           <span class="panel-meta hud-mini px-font">SPI.2M</span>
         </div>
       </div>
@@ -1906,15 +1931,17 @@ kbd {
   }
 
   function updateHeader() {
-    el('srcFpga').classList.toggle('active', sourceMode === 'fpga');
-    el('srcMic').classList.toggle('active', sourceMode === 'mic');
-    el('srcSim').classList.toggle('active', sourceMode === 'sim');
+    document.querySelectorAll('[data-src]').forEach((b) => {
+      const isActive = b.dataset.src === sourceMode;
+      b.classList.toggle('active', isActive);
+      b.setAttribute('aria-pressed', String(isActive));
+    });
 
     const dot = el('linkDot');
     const txt = el('linkText');
     if (sourceMode === 'sim') {
       dot.className = 'px-dot warn';
-      txt.textContent = 'SIM.DEMO';
+      txt.textContent = 'DEMO.SIM';
     } else if (sourceMode === 'mic') {
       if (micError) {
         dot.className = 'px-dot err';
@@ -1928,7 +1955,7 @@ kbd {
       }
     } else if (st.connected) {
       dot.className = 'px-dot ok';
-      txt.textContent = 'LNK.LIVE';
+      txt.textContent = 'FPGA.LIVE';
     } else {
       dot.className = 'px-dot err';
       txt.textContent = 'LNK.SYNC';
@@ -2048,27 +2075,10 @@ kbd {
       el(`b${i}Fill`).style.width = v + '%';
     });
 
-    // Mascot badge mood + live dwarf-engineer sprite mode
-    const mb = el('mascotBadge');
-    const ms = el('mascotState');
+    // Frameless waving dwarf-engineer sprite mode (no box/label)
     let mascotMode = 'healthy';
-    if (st.fault) {
-      mb.className = 'mascot-badge alm';
-      ms.textContent = 'ALM';
-      mascotMode = 'fault';
-    } else if (st.learn) {
-      mb.className = 'mascot-badge lrn';
-      ms.textContent = 'LRN';
-      mascotMode = 'learning';
-    } else if (st.baseValid) {
-      mb.className = 'mascot-badge ok';
-      ms.textContent = 'OK';
-      mascotMode = 'healthy';
-    } else {
-      mb.className = 'mascot-badge';
-      ms.textContent = 'IDL';
-      mascotMode = 'healthy';
-    }
+    if (st.fault) mascotMode = 'fault';
+    else if (st.learn) mascotMode = 'learning';
     if (pixelMascot && typeof pixelMascot.setMode === 'function') {
       pixelMascot.setMode(mascotMode);
     }
@@ -2082,7 +2092,7 @@ kbd {
   const radarCanvas = el('radarCanvas');
   const rCtx = radarCanvas.getContext('2d');
 
-  // Shared 24x24 dwarf-engineer pixel mascot (fallback if standalone ESP32 omits module)
+  // Shared 32x32 frameless transparent dwarf-engineer pixel mascot (fallback for standalone ESP32)
   const mascotCanvas = el('mascotCanvas');
   const mCtx = mascotCanvas.getContext('2d');
   mCtx.imageSmoothingEnabled = false;
@@ -2098,8 +2108,8 @@ kbd {
       mascotFallbackActive = false;
     } catch (_) {
       mascotFallbackActive = true;
-      mascotCanvas.width = 24;
-      mascotCanvas.height = 24;
+      mascotCanvas.width = 32;
+      mascotCanvas.height = 32;
     }
   })();
 
@@ -2109,17 +2119,19 @@ kbd {
     const rim = st.fault ? '#ef4444' : (st.learn ? '#f59e0b' : '#38bdf8');
     const dy = f === 1 || f === 2 ? -1 : 0;
     const px = (x, y, w, h, c) => { mCtx.fillStyle = c; mCtx.fillRect(x, y + dy, w, h); };
-    mCtx.clearRect(0, 0, 24, 24);
-    px(7, 3, 10, 4, '#374151'); // hard hat
-    px(11, 4, 2, 2, '#f59e0b'); // lamp
-    px(7, 7, 10, 4, '#e8b48e'); // face
-    px(8, 8, 3, 2, rim); px(13, 8, 3, 2, rim); // goggles
-    px(7, 11, 10, 4, '#6e3315'); // beard
-    px(6, 15, 12, 5, '#334155'); // tunic
-    px(18, f % 2 === 0 ? 11 : 12, 3, 3, '#e8b48e'); // wave hand
+    mCtx.clearRect(0, 0, 32, 32);
+    px(9, 4, 14, 5, '#374151'); // hard hat
+    px(8, 8, 16, 2, '#1f2937'); // brim
+    px(14, 5, 4, 3, '#f59e0b'); // lamp
+    px(9, 10, 14, 5, '#e8b48e'); // face
+    px(10, 11, 5, 3, rim); px(17, 11, 5, 3, rim); // goggles
+    px(9, 15, 14, 6, '#6e3315'); // beard
+    px(8, 21, 16, 6, '#334155'); // tunic
+    px(14, 24, 4, 2, '#f59e0b'); // belt buckle
+    px(25, f % 2 === 0 ? 15 : 17, 4, 4, '#e8b48e'); // wave hand
     mCtx.fillStyle = '#111827';
-    mCtx.fillRect(7, 20, 4, 3);
-    mCtx.fillRect(13, 20, 4, 3);
+    mCtx.fillRect(10, 27, 5, 4);
+    mCtx.fillRect(17, 27, 5, 4);
   }
 
   function resizeCanvases() {

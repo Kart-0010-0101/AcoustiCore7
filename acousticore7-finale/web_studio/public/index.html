@@ -22,28 +22,22 @@
 </head>
 <body>
 <div class="shell">
-  <!-- Row 1: 56px Swiss Command Bar (12 cols) -->
+  <!-- Row 1: Ultra-Clean Compact Command Bar (12 cols) -->
   <header class="topbar">
     <div class="brand">
-      <div class="brand-mark" aria-hidden="true">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges">
-          <rect x="2" y="7" width="2" height="4"/>
-          <rect x="5" y="4" width="2" height="8"/>
-          <rect x="8" y="2" width="2" height="12"/>
-          <rect x="11" y="5" width="2" height="6"/>
-        </svg>
-      </div>
-      <span class="brand-name">AcoustiCore-7</span>
-      <span class="brand-divider" aria-hidden="true"></span>
+      <span class="px-dot acc top-chip-dot" aria-hidden="true"></span>
       <span class="brand-meta px-font">XC7A15T · 100M</span>
       <span class="hud-tag px-font" id="sysTag">SYS.IDLE</span>
     </div>
 
     <div class="nav-right">
-      <div class="seg" role="group" aria-label="Telemetry source" id="sourceSwitch">
-        <button class="seg-btn active" id="srcFpga" type="button" data-src="fpga">FPGA Live</button>
-        <button class="seg-btn" id="srcMic" type="button" data-src="mic">Mic</button>
-        <button class="seg-btn" id="srcSim" type="button" data-src="sim">Sim</button>
+      <div class="input-switch-wrap">
+        <span class="input-lbl px-font">INPUT</span>
+        <div class="seg seg-src" role="group" aria-label="Telemetry input source" id="sourceSwitchTop">
+          <button class="seg-btn" type="button" data-src="sim" title="Demo: stored simulated signal"><span class="src-dot"></span>Demo</button>
+          <button class="seg-btn" type="button" data-src="mic" title="Laptop Mic: Web Audio AnalyserNode live mic"><span class="src-dot"></span>Laptop Mic</button>
+          <button class="seg-btn active" type="button" data-src="fpga" title="FPGA Live: Artix-7 WebSocket stream"><span class="src-dot"></span>FPGA Live</button>
+        </div>
       </div>
       <a class="nav-link" href="/intro">
         <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true">
@@ -63,19 +57,19 @@
     </div>
   </header>
 
-  <!-- Row 2: 88px Telemetry KPI Row (4 equal span-3 cards) -->
+  <!-- Row 2: 88px Telemetry KPI Row (4 equal span-3 game-HUD cards) -->
   <section class="stat-card" id="cardState">
     <div class="stat-top">
-      <span class="stat-label px-font"><span class="idx">01</span>STATE</span>
+      <span class="stat-label px-font">STATE</span>
       <span class="stat-right hud-mini px-font" id="modeTag">4M.DAS</span>
     </div>
     <div class="stat-value" id="valState">Unlearned</div>
     <div class="stat-sub" id="metaState">Press Learn [A] on healthy motor</div>
   </section>
 
-  <section class="stat-card">
+  <section class="stat-card" id="cardSpeed">
     <div class="stat-top">
-      <span class="stat-label px-font"><span class="idx">02</span>SHAFT SPEED</span>
+      <span class="stat-label px-font">SHAFT SPEED</span>
       <span class="stat-right hud-mini px-font" id="valHz">0 HZ</span>
     </div>
     <div class="stat-value" id="valRpm">0 RPM</div>
@@ -84,7 +78,7 @@
 
   <section class="stat-card" id="cardDist">
     <div class="stat-top">
-      <span class="stat-label px-font"><span class="idx">03</span>DISTANCE</span>
+      <span class="stat-label px-font">DISTANCE</span>
       <span class="stat-right hud-mini px-font" id="valPersist">LOCK.F8 · 0/8</span>
     </div>
     <div class="stat-value" id="valL1">0</div>
@@ -102,9 +96,9 @@
     </div>
   </section>
 
-  <section class="stat-card">
+  <section class="stat-card stat-amber" id="cardBearing">
     <div class="stat-top">
-      <span class="stat-label px-font"><span class="idx">04</span>BEARING</span>
+      <span class="stat-label px-font">BEARING</span>
       <span class="stat-right hud-mini px-font" id="valLag">LAG 0</span>
     </div>
     <div class="stat-value" id="valAngle">0 deg</div>
@@ -115,10 +109,15 @@
   <main class="analyzer-card">
     <div class="analyzer-head">
       <div class="head-left">
-        <span class="panel-title px-font"><span class="idx-head">01 /</span>SPECTRUM</span>
+        <span class="panel-title px-font">SPECTRUM</span>
         <div class="seg" role="tablist" aria-label="Spectrum view">
           <button class="seg-btn active" id="tab3d" type="button" role="tab" aria-selected="true" data-view="3d">3D Waves</button>
           <button class="seg-btn" id="tab2d" type="button" role="tab" aria-selected="false" data-view="2d">2D Mask EQ</button>
+        </div>
+        <div class="seg seg-src" role="group" aria-label="Spectrum input source" id="sourceSwitch">
+          <button class="seg-btn" id="srcSim" type="button" data-src="sim" title="Demo: stored simulated signal"><span class="src-dot"></span>Demo</button>
+          <button class="seg-btn" id="srcMic" type="button" data-src="mic" title="Laptop Mic: Web Audio AnalyserNode live mic"><span class="src-dot"></span>Laptop Mic</button>
+          <button class="seg-btn active" id="srcFpga" type="button" data-src="fpga" title="FPGA Live: Artix-7 WebSocket stream"><span class="src-dot"></span>FPGA Live</button>
         </div>
       </div>
 
@@ -162,11 +161,11 @@
           <div class="band-top"><span>Sub/Mains</span><span class="band-pct" id="b0Val">0%</span></div>
           <div class="band-track"><div class="band-fill" id="b0Fill"></div></div>
         </div>
-        <div class="band-cell">
+        <div class="band-cell band-cyan">
           <div class="band-top"><span>Shaft</span><span class="band-pct" id="b1Val">0%</span></div>
           <div class="band-track"><div class="band-fill" id="b1Fill"></div></div>
         </div>
-        <div class="band-cell">
+        <div class="band-cell band-amber">
           <div class="band-top"><span>Bearing</span><span class="band-pct" id="b2Val">0%</span></div>
           <div class="band-track"><div class="band-fill fill-warn" id="b2Fill"></div></div>
         </div>
@@ -183,7 +182,7 @@
     <!-- Top Right Panel (flex: 1.05): Polar TDOA Radar -->
     <section class="side-panel radar-panel">
       <div class="panel-head">
-        <span class="panel-title px-font"><span class="idx-head">02 /</span>TDOA</span>
+        <span class="panel-title px-font">TDOA</span>
         <span class="panel-meta hud-mini px-font" id="steerBadge">BEAM 0°</span>
       </div>
 
@@ -213,15 +212,12 @@
       </div>
     </section>
 
-    <!-- Bottom Right Panel (flex: 0.95): 6-Key Hardware Console + Dwarf Engineer Pixel Mascot -->
+    <!-- Bottom Right Panel (flex: 0.95): 6-Key Hardware Console + Frameless Transparent Dwarf Mascot -->
     <section class="side-panel console-panel">
-      <div class="panel-head">
-        <span class="panel-title px-font"><span class="idx-head">03 /</span>CONSOLE</span>
+      <div class="panel-head console-head">
+        <span class="panel-title px-font">CONSOLE</span>
         <div class="console-head-right">
-          <div class="mascot-badge" id="mascotBadge" title="Core-7 pixel engineer status">
-            <canvas id="mascotCanvas" width="32" height="32"></canvas>
-            <span class="mascot-state px-font" id="mascotState">IDL</span>
-          </div>
+          <canvas id="mascotCanvas" width="32" height="32" aria-label="Core-7 pixel acoustic engineer mascot"></canvas>
           <span class="panel-meta hud-mini px-font">SPI.2M</span>
         </div>
       </div>
