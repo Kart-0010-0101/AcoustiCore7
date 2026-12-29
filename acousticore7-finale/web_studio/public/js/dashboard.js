@@ -16,12 +16,22 @@
   let maskDirty = false;
   let expectedCrc = 0xa5;
   let fpgaCrc = 0xa5;
-  let activeView = '2d';
+  let activeView = '3d'; // Default active tab: Chrome Music Lab 3D Waves
   let spec3d = null;
   let spec3dLoading = false;
 
   const params = new URLSearchParams(location.search);
   const forceSim = params.get('sim') === '1' || location.protocol === 'file:';
+
+  // Source mode: 'fpga' | 'mic' | 'sim'
+  let sourceMode = forceSim ? 'sim' : 'fpga';
+
+  // Web Audio Mic state
+  let micStream = null;
+  let micCtx = null;
+  let micAnalyser = null;
+  let micData = null;
+  let micError = '';
 
   const st = {
     connected: false,
@@ -56,12 +66,13 @@
     'Bearing fault',
     'Broadband fault',
   ];
-  const W_NAMES = ['Ignore 0x', 'Normal 1x', 'Watch 2x', 'Critical 4x'];
+  const W_NAMES = ['IGNORE 0X', 'NORMAL 1X', 'WATCH 2X', 'CRITICAL 4X'];
   const STEER_LBL = ['0°', '-40°', '+40°', '-20°'];
 
   const el = (id) => document.getElementById(id);
   const ledEls = Array.from(el('ledStrip').children);
   const micEls = Array.from(el('micDots').children);
+  const persistBlocks = Array.from(el('persistMeter').children);
 
   // CRC-8-ATM (poly 0x07) matching Artix-7 spim_esp32_adc_arbiter.sv
   function crc8(bytes) {
@@ -99,7 +110,15 @@
     return pkt;
   }
 
+  function syncMaskTo3D() {
+    if (spec3d && typeof spec3d.setMask === 'function') {
+      spec3d.setMask(maskW);
+    }
+  }
+
+  // =========================================================================
   // WebSocket binary client (proxied via server.js /ws -> ws://192.168.4.1/ws)
+  // =========================================================================
   let ws = null;
   let simFallbackTimer = null;
   let wsReconnectTimer = null;
@@ -115,21 +134,39 @@
     }
   }
 
-  function connectWS() {
-    if (st.simMode) return;
+  function clearReconnectTimer() {
     if (wsReconnectTimer) {
       clearTimeout(wsReconnectTimer);
       wsReconnectTimer = null;
     }
+  }
+
+  function closeWS() {
+    clearSimTimer();
+    clearReconnectTimer();
+    if (ws) {
+      try {
+        ws.onopen = null;
+        ws.onclose = null;
+        ws.onerror = null;
+        ws.onmessage = null;
+        ws.close();
+      } catch (_) {}
+      ws = null;
+    }
+    st.connected = false;
+  }
+
+  function connectWS() {
+    if (sourceMode !== 'fpga') return;
+    clearReconnectTimer();
     const proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
     const url = proto + (location.host || '192.168.4.1') + '/ws';
 
     clearSimTimer();
     simFallbackTimer = setTimeout(() => {
-      if (!st.connected && !st.simMode) {
-        st.simMode = true;
-        stepSim();
-        updateHeader();
+      if (!st.connected && sourceMode === 'fpga') {
+        setSource('sim', true);
       }
     }, 2000);
 
@@ -144,7 +181,7 @@
       ws.onclose = () => {
         st.connected = false;
         updateHeader();
-        if (!st.simMode) {
+        if (sourceMode === 'fpga') {
           wsReconnectTimer = setTimeout(connectWS, 1500);
         }
       };
@@ -152,19 +189,134 @@
         try { ws.close(); } catch (_) {}
       };
       ws.onmessage = (ev) => {
+        if (sourceMode !== 'fpga') return;
         if (!(ev.data instanceof ArrayBuffer)) return;
         const d = new Uint8Array(ev.data);
         if (d.length !== 144 || d[0] !== 0xaa || d[1] !== 0x55) return;
         if (crc8(d.subarray(2, 143)) !== d[143]) return;
-        if (st.simMode) {
-          st.simMode = false;
-        }
+        st.simMode = false;
         clearSimTimer();
         parseFrame(d);
       };
     } catch (_) {
       wsReconnectTimer = setTimeout(connectWS, 2000);
     }
+  }
+
+  // =========================================================================
+  // Live Microphone Input (Web Audio AnalyserNode fftSize=256 -> 128 bins)
+  // =========================================================================
+  function stopMic() {
+    if (micStream) {
+      try { micStream.getTracks().forEach((t) => t.stop()); } catch (_) {}
+      micStream = null;
+    }
+    if (micCtx) {
+      try { micCtx.close(); } catch (_) {}
+      micCtx = null;
+    }
+    micAnalyser = null;
+    micData = null;
+  }
+
+  async function startMic() {
+    micError = '';
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      micError = 'MIC.NA';
+      updateHeader();
+      return false;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (sourceMode !== 'mic') {
+        stream.getTracks().forEach((t) => t.stop());
+        return false;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AC();
+      const src = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256; // exact 128 frequency bins
+      analyser.smoothingTimeConstant = 0.72;
+      src.connect(analyser);
+
+      micStream = stream;
+      micCtx = ctx;
+      micAnalyser = analyser;
+      micData = new Uint8Array(analyser.frequencyBinCount);
+      if (ctx.state === 'suspended') {
+        try { await ctx.resume(); } catch (_) {}
+      }
+      st.baseValid = true;
+      st.fault = false;
+      st.learn = false;
+      st.persist = 0;
+      updateUI();
+      return true;
+    } catch (_) {
+      micError = 'MIC.ERR';
+      updateHeader();
+      return false;
+    }
+  }
+
+  function stepMic() {
+    if (!micAnalyser || !micData) return;
+    micAnalyser.getByteFrequencyData(micData);
+    let maxV = 0;
+    let maxI = 1;
+    let sumEnergy = 0;
+    for (let i = 0; i < BARS; i++) {
+      const v = micData[i] || 0;
+      spec[i] = v;
+      if (v > peak[i]) peak[i] = v;
+      const w = maskW[i] === 0 ? 0 : (maskW[i] === 3 ? 4 : maskW[i]);
+      sumEnergy += v * w;
+      if (i > 0 && w > 0 && v > maxV) {
+        maxV = v;
+        maxI = i;
+      }
+    }
+    const sr = (micCtx && micCtx.sampleRate) ? micCtx.sampleRate : 48000;
+    const hz = Math.round((maxI / BARS) * (sr * 0.5));
+    st.hz = maxV > 12 ? hz : 0;
+    st.rpm = maxV > 12 ? Math.min(24000, Math.round(hz * 6)) : 0;
+    st.l1 = Math.round(sumEnergy * 0.45);
+    const over = st.l1 > 3400;
+    if (over) st.persist = Math.min(8, st.persist + 1);
+    else st.persist = Math.max(0, st.persist - 1);
+    st.fault = st.persist >= 8;
+    st.faultType = st.fault ? (maxI > 20 ? 4 : 1) : 0;
+    st.angle = Math.round(Math.sin(performance.now() * 0.0012) * (maxV > 18 ? 14 : 3));
+    st.lag = Math.round((st.angle / 40) * 9);
+    pushToHistoryAnd3D();
+    updateUI();
+  }
+
+  function setSource(nextSrc, fromAutoFallback) {
+    if (nextSrc === sourceMode && !fromAutoFallback) return;
+    const prev = sourceMode;
+    sourceMode = nextSrc;
+
+    if (prev === 'mic' && nextSrc !== 'mic') stopMic();
+    if (prev === 'fpga' && nextSrc !== 'fpga') closeWS();
+
+    st.simMode = nextSrc === 'sim';
+    micError = '';
+
+    if (nextSrc === 'sim') {
+      if (simHistory.length < 24) {
+        for (let i = 0; i < 32; i++) stepSim();
+        st.smoothAngle = st.angle;
+      } else {
+        stepSim();
+      }
+    } else if (nextSrc === 'mic') {
+      startMic();
+    } else {
+      connectWS();
+    }
+    updateHeader();
   }
 
   function pushToHistoryAnd3D() {
@@ -209,27 +361,59 @@
   }
 
   function updateHeader() {
+    el('srcFpga').classList.toggle('active', sourceMode === 'fpga');
+    el('srcMic').classList.toggle('active', sourceMode === 'mic');
+    el('srcSim').classList.toggle('active', sourceMode === 'sim');
+
     const dot = el('linkDot');
     const txt = el('linkText');
-    if (st.simMode) {
-      dot.className = 'dot warn';
-      txt.textContent = 'Sim preview';
+    if (sourceMode === 'sim') {
+      dot.className = 'px-dot warn';
+      txt.textContent = 'SIM.DEMO';
+    } else if (sourceMode === 'mic') {
+      if (micError) {
+        dot.className = 'px-dot err';
+        txt.textContent = micError;
+      } else if (micAnalyser) {
+        dot.className = 'px-dot acc';
+        txt.textContent = 'MIC.LIVE';
+      } else {
+        dot.className = 'px-dot warn';
+        txt.textContent = 'MIC.INIT';
+      }
     } else if (st.connected) {
-      dot.className = 'dot ok';
-      txt.textContent = 'FPGA link live';
+      dot.className = 'px-dot ok';
+      txt.textContent = 'LNK.LIVE';
     } else {
-      dot.className = 'dot err';
-      txt.textContent = 'Reconnecting';
+      dot.className = 'px-dot err';
+      txt.textContent = 'LNK.SYNC';
     }
-    el('btnSim').textContent = st.simMode ? 'Exit sim' : 'Sim preview';
+
+    const sysTag = el('sysTag');
+    if (st.fault) {
+      sysTag.className = 'hud-tag err';
+      sysTag.textContent = 'SYS.ALM';
+    } else if (st.learn) {
+      sysTag.className = 'hud-tag warn';
+      sysTag.textContent = 'SYS.LRN';
+    } else if (st.baseValid) {
+      sysTag.className = 'hud-tag ok';
+      sysTag.textContent = 'SYS.OK';
+    } else {
+      sysTag.className = 'hud-tag';
+      sysTag.textContent = 'SYS.IDLE';
+    }
   }
 
   function updateUI() {
     updateHeader();
 
     const card = el('cardState');
-    card.className = 'stat-card' + (st.fault ? ' fault' : (st.baseValid ? ' healthy' : ''));
-    el('modeTag').textContent = st.fallback ? 'Sec 8.3 DDS' : (st.oneMic ? '1-Mic bypass' : '4-Mic DAS');
+    const cls = st.learn ? ' learning' : (st.fault ? ' fault' : (st.baseValid ? ' healthy' : ''));
+    card.className = 'stat-card' + cls;
+    el('modeTag').textContent = sourceMode === 'mic'
+      ? 'MIC.FFT'
+      : (st.fallback ? 'DDS.8.3' : (st.oneMic ? '1M.BYP' : '4M.DAS'));
 
     if (st.learn) {
       el('valState').textContent = 'Learning';
@@ -239,34 +423,42 @@
       el('metaState').textContent = 'Press Learn [A] on healthy motor';
     } else if (st.fault) {
       el('valState').textContent = FAULT_NAMES[st.faultType] || 'Bearing fault';
-      el('metaState').textContent = 'Alarm latched · press Ack [D] to clear';
+      el('metaState').textContent = 'Alarm latched · press Ack [D]';
     } else {
       el('valState').textContent = 'Healthy match';
       el('metaState').textContent = 'Within learned baseline envelope';
     }
 
     el('valRpm').textContent = st.rpm + ' RPM';
-    el('valHz').textContent = st.hz + ' Hz peak';
+    el('valHz').textContent = st.hz + ' HZ';
     const f1 = Math.round(st.rpm / 60);
     el('metaHarm').textContent = `1x ${f1} Hz · 2x ${f1 * 2} Hz · 3x ${f1 * 3} Hz`;
     el('valL1').textContent = st.l1.toLocaleString('en-US');
-    el('valPersist').textContent = `Persist ${Math.min(st.persist, 8)}/8`;
-    el('valAngle').textContent = (st.angle > 0 ? '+' : '') + st.angle + ' deg';
-    el('valLag').textContent = 'Lag ' + (st.lag > 0 ? '+' : '') + st.lag;
-    el('steerBadge').textContent = 'Beam ' + (STEER_LBL[st.steer] || '0°');
 
-    const hex = '0x' + fpgaCrc.toString(16).toUpperCase().padStart(2, '0');
+    const pCount = Math.min(8, Math.max(0, st.persist));
+    el('valPersist').textContent = pCount >= 8 ? 'LOCK.F8 · 8/8' : `GATE · ${pCount}/8`;
+    persistBlocks.forEach((blk, idx) => {
+      const lit = idx < pCount;
+      blk.className = 'p-blk' + (lit ? (pCount >= 8 ? ' on-err' : (idx >= 4 ? ' on-warn' : ' on-cyan')) : '');
+    });
+
+    el('cardDist').className = 'stat-card' + (pCount >= 8 ? ' fault' : '');
+    el('valAngle').textContent = (st.angle > 0 ? '+' : '') + st.angle + ' deg';
+    el('valLag').textContent = 'LAG ' + (st.lag > 0 ? '+' : '') + st.lag;
+    el('steerBadge').textContent = 'BEAM ' + (STEER_LBL[st.steer] || '0°');
+
+    const hex = fpgaCrc.toString(16).toUpperCase().padStart(2, '0');
     const cDot = el('crcDot');
     const cTxt = el('crcText');
     if (maskDirty) {
-      cDot.className = 'dot warn';
-      cTxt.textContent = `Mask CRC pending (${hex})`;
+      cDot.className = 'px-dot warn';
+      cTxt.textContent = `CRC.${hex}*`;
     } else if (st.customMask) {
-      cDot.className = 'dot ok';
-      cTxt.textContent = `Mask CRC ${hex} · Custom`;
+      cDot.className = 'px-dot ok';
+      cTxt.textContent = `CRC.${hex}`;
     } else {
-      cDot.className = 'dot acc';
-      cTxt.textContent = `Mask CRC ${hex} · Factory`;
+      cDot.className = 'px-dot acc';
+      cTxt.textContent = `CRC.${hex}`;
     }
 
     document.querySelectorAll('[data-steer]').forEach((b) => {
@@ -285,7 +477,10 @@
     else if (a <= 30) maskLed = 32;
     else if (a <= 45) maskLed = 64;
     else maskLed = 128;
-    ledEls.forEach((d, i) => d.classList.toggle('on', !!(maskLed & (1 << i))));
+    ledEls.forEach((d, i) => {
+      const on = !!(maskLed & (1 << i));
+      d.className = 'hw-led' + (on ? (st.fault ? ' on fault-led' : ' on') : '');
+    });
 
     el('sramStatus').textContent = st.sdBusy
       ? 'Dumping to microSD'
@@ -307,6 +502,23 @@
       el(`b${i}Val`).textContent = v + '%';
       el(`b${i}Fill`).style.width = v + '%';
     });
+
+    // Mascot badge mood
+    const mb = el('mascotBadge');
+    const ms = el('mascotState');
+    if (st.fault) {
+      mb.className = 'mascot-badge alm';
+      ms.textContent = 'ALM';
+    } else if (st.learn) {
+      mb.className = 'mascot-badge lrn';
+      ms.textContent = 'LRN';
+    } else if (st.baseValid) {
+      mb.className = 'mascot-badge ok';
+      ms.textContent = 'OK';
+    } else {
+      mb.className = 'mascot-badge';
+      ms.textContent = 'IDL';
+    }
   }
 
   // =========================================================================
@@ -316,6 +528,85 @@
   const sCtx = specCanvas.getContext('2d');
   const radarCanvas = el('radarCanvas');
   const rCtx = radarCanvas.getContext('2d');
+
+  // Procedural 16x16 4-frame Core-7 pixel mascot canvas
+  const mascotCanvas = el('mascotCanvas');
+  const mCtx = mascotCanvas.getContext('2d');
+  mCtx.imageSmoothingEnabled = false;
+
+  function drawMascot(nowMs) {
+    const f = Math.floor(nowMs / 240) % 4;
+    let mode = 'idle';
+    if (st.fault) mode = 'fault';
+    else if (st.learn) mode = 'learn';
+    else if (st.baseValid) mode = 'healthy';
+
+    // Palette per mood
+    const body = '#1e293b';
+    const rim = mode === 'fault' ? '#ef4444' : (mode === 'learn' ? '#f59e0b' : '#38bdf8');
+    const glow = mode === 'fault' ? '#fca5a5' : (mode === 'learn' ? '#fde68a' : '#7dd3fc');
+    const visor = '#07090d';
+
+    const dy = mode === 'fault' ? (f % 2 === 0 ? -1 : 0) : (f === 1 || f === 2 ? -1 : 0);
+    const px = (x, y, w, h, c) => {
+      mCtx.fillStyle = c;
+      mCtx.fillRect(x, y + dy, w, h);
+    };
+
+    mCtx.clearRect(0, 0, 16, 16);
+
+    // Antenna tip & stem (sweeps left-right when learning, blinks when fault)
+    const antX = mode === 'learn' ? [5, 7, 10, 7][f] : 7;
+    px(antX, 2, 2, 2, '#64748b');
+    const tipCol = mode === 'fault' ? (f % 2 === 0 ? '#ef4444' : '#fef08a') : glow;
+    px(antX, 1, 2, 1, tipCol);
+
+    // Head chassis border + fill
+    px(3, 4, 10, 8, rim);
+    px(4, 5, 8, 6, body);
+
+    // Side ear bolts
+    px(2, 6, 1, 3, rim);
+    px(13, 6, 1, 3, rim);
+
+    // Visor screen
+    px(4, 6, 8, 4, visor);
+
+    // Animated eyes per mood
+    if (mode === 'fault') {
+      // Alert cross-eyes + flash
+      px(5, 7, 2, 2, '#ef4444');
+      px(9, 7, 2, 2, '#ef4444');
+      if (f % 2 === 0) px(13, 2, 2, 3, '#ef4444');
+    } else if (mode === 'learn') {
+      // Sweeping amber scanner eye
+      const sx = 5 + [0, 2, 4, 2][f];
+      px(sx, 7, 2, 2, '#f59e0b');
+      px(4, 8, 8, 1, 'rgba(245,158,11,0.35)');
+    } else if (mode === 'healthy') {
+      // Calm cyan eyes with periodic blink on frame 3
+      if (f === 3) {
+        px(5, 8, 2, 1, glow);
+        px(9, 8, 2, 1, glow);
+      } else {
+        px(5, 7, 2, 2, glow);
+        px(9, 7, 2, 2, glow);
+      }
+    } else {
+      // Idle dim blink
+      px(5, f === 2 ? 8 : 7, 2, f === 2 ? 1 : 2, '#94a3b8');
+      px(9, f === 2 ? 8 : 7, 2, f === 2 ? 1 : 2, '#94a3b8');
+    }
+
+    // Chest bar & pixel feet
+    px(5, 12, 6, 2, body);
+    px(6, 12, 4, 1, rim);
+    const footL = mode === 'fault' && f % 2 === 1 ? 13 : 14;
+    const footR = mode === 'fault' && f % 2 === 0 ? 13 : 14;
+    mCtx.fillStyle = '#475569';
+    mCtx.fillRect(5, footL, 2, 2);
+    mCtx.fillRect(9, footR, 2, 2);
+  }
 
   function resizeCanvases() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -355,6 +646,7 @@
     const hi = Math.max(a, b);
     for (let i = lo; i <= hi; i++) maskW[i] = brush;
     maskDirty = true;
+    syncMaskTo3D();
     updateUI();
   }
 
@@ -371,7 +663,7 @@
     const idx = clientXToBar(e.clientX);
     hoverIdx = idx;
     const hz = Math.round((idx + 0.5) * 93.75);
-    el('hoverInfo').textContent = `${hz} Hz · Bins ${idx * 4}-${idx * 4 + 3} · ${W_NAMES[maskW[idx]]}`;
+    el('hoverInfo').textContent = `${hz} HZ · BINS ${idx * 4}-${idx * 4 + 3} · ${W_NAMES[maskW[idx]]}`;
     if (dragging) {
       paintRange(lastDragIdx < 0 ? idx : lastDragIdx, idx);
       lastDragIdx = idx;
@@ -387,12 +679,12 @@
   specCanvas.addEventListener('pointerleave', () => {
     if (!dragging) {
       hoverIdx = -1;
-      el('hoverInfo').textContent = 'Drag bars to paint 512 × 2-bit mask';
+      el('hoverInfo').textContent = 'DRAG BARS TO PAINT 512 × 2b MASK';
     }
   });
 
   // =========================================================================
-  // Controls & Tab Switcher (2D Spectrum vs 3D Spectrogram)
+  // View Switcher (Default: 3D Waves | 2D Mask EQ)
   // =========================================================================
   async function setView(nextView) {
     activeView = nextView;
@@ -422,26 +714,45 @@
         }
         statusEl.hidden = true;
         spec3d = mod.createSpectrogram3D(el('spec3dMount'));
-        // Pre-seed rolling waterfall so the 3D view renders rich data immediately
+        syncMaskTo3D();
+        // Pre-seed rolling waterfall so the 3D mountain looks rich on first frame
         for (let i = 0; i < simHistory.length; i++) {
           spec3d.pushSpectrum(simHistory[i]);
         }
       } catch (err) {
+        // Standalone ESP32 build gracefully falls back to 2D Mask EQ
         statusEl.hidden = false;
-        statusEl.textContent = '3D Spectrogram unavailable · ' + (err && err.message ? err.message : 'WebGL error');
+        statusEl.textContent = '3D Waves offline · using 2D Mask EQ';
+        spec3dLoading = false;
+        if (activeView === '3d') {
+          activeView = '2d';
+          el('tab2d').classList.add('active');
+          el('tab2d').setAttribute('aria-selected', 'true');
+          el('tab3d').classList.remove('active');
+          el('tab3d').setAttribute('aria-selected', 'false');
+          el('spec2dWrap').hidden = false;
+          el('spec3dMount').hidden = true;
+          resizeCanvases();
+        }
+        return;
       } finally {
         spec3dLoading = false;
       }
     }
 
-    if (spec3d) {
+    if (spec3d && activeView === '3d') {
+      syncMaskTo3D();
       spec3d.setVisible(true);
       spec3d.resize();
     }
   }
 
-  el('tab2d').addEventListener('click', () => setView('2d'));
   el('tab3d').addEventListener('click', () => setView('3d'));
+  el('tab2d').addEventListener('click', () => setView('2d'));
+
+  document.querySelectorAll('[data-src]').forEach((btn) => {
+    btn.addEventListener('click', () => setSource(btn.dataset.src, false));
+  });
 
   document.querySelectorAll('[data-w]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -468,6 +779,7 @@
         for (let i = 21; i <= 106; i++) maskW[i] = 3;
       }
       maskDirty = true;
+      syncMaskTo3D();
       updateUI();
     });
   });
@@ -475,7 +787,8 @@
   function applyMask() {
     const { pkt, crc } = buildMaskPacket();
     expectedCrc = crc;
-    if (st.simMode) {
+    syncMaskTo3D();
+    if (sourceMode !== 'fpga') {
       fpgaCrc = crc;
       st.customMask = true;
       maskDirty = false;
@@ -490,7 +803,8 @@
     maskW.fill(1);
     maskW[0] = 0;
     expectedCrc = 0xa5;
-    if (st.simMode) {
+    syncMaskTo3D();
+    if (sourceMode !== 'fpga') {
       fpgaCrc = 0xa5;
       st.customMask = false;
       maskDirty = false;
@@ -503,19 +817,30 @@
   }
 
   function sendAction(a) {
-    if (st.simMode) {
+    if (sourceMode !== 'fpga') {
       if (a === 1) {
-        st.baseValid = true;
+        st.learn = true;
         st.fault = false;
         st.faultType = 0;
         st.persist = 0;
+        updateUI();
+        setTimeout(() => {
+          if (st.learn) {
+            st.learn = false;
+            st.baseValid = true;
+            updateUI();
+          }
+        }, 1200);
       } else if (a === 2) {
         st.fault = false;
+        st.learn = false;
         st.sramFrozen = false;
         st.persist = 0;
       } else if (a === 3) {
         st.baseValid = false;
+        st.learn = false;
         st.fault = false;
+        st.persist = 0;
       } else if (a === 4) {
         st.sramFrozen = true;
       }
@@ -532,21 +857,13 @@
     btn.addEventListener('click', () => {
       const s = Number(btn.dataset.steer);
       st.steer = s;
-      if (!st.simMode) sendBinary(buildShortCmd(0x02, s));
+      if (sourceMode === 'fpga') sendBinary(buildShortCmd(0x02, s));
       updateUI();
     });
   });
 
   document.querySelectorAll('[data-act]').forEach((btn) => {
     btn.addEventListener('click', () => sendAction(Number(btn.dataset.act)));
-  });
-
-  el('btnSim').addEventListener('click', () => {
-    st.simMode = !st.simMode;
-    clearSimTimer();
-    if (!st.simMode) connectWS();
-    else stepSim();
-    updateHeader();
   });
 
   // Physical keycap shortcuts matching hardware bench console
@@ -564,7 +881,7 @@
   });
 
   // =========================================================================
-  // 2D Spectrum Renderer (single Space Grotesk font, hairline grid)
+  // 2D Spectrum Renderer (Space Grotesk only, hairline Swiss grid)
   // =========================================================================
   function drawSpectrum() {
     if (activeView !== '2d') return;
@@ -583,10 +900,10 @@
     sCtx.clearRect(0, 0, W, H);
 
     // Subtle dB & kHz reference grid
-    sCtx.strokeStyle = 'rgba(255,255,255,0.06)';
+    sCtx.strokeStyle = 'rgba(255,255,255,0.07)';
     sCtx.lineWidth = Math.max(1, dpr * 0.75);
-    sCtx.font = `400 ${11 * dpr}px 'Space Grotesk'`;
-    sCtx.fillStyle = '#5b6678';
+    sCtx.font = `500 ${11 * dpr}px 'Space Grotesk'`;
+    sCtx.fillStyle = '#64748b';
 
     for (let g = 0; g <= 4; g++) {
       const y = Math.round(padT + (ph * g) / 4) + 0.5;
@@ -642,7 +959,7 @@
 
     // 3. Peak-hold hairline trace
     sCtx.beginPath();
-    sCtx.strokeStyle = 'rgba(244,246,249,0.62)';
+    sCtx.strokeStyle = 'rgba(244,246,249,0.68)';
     sCtx.lineWidth = 1.2 * dpr;
     for (let i = 0; i < BARS; i++) {
       const x = padL + (i + 0.5) * bw;
@@ -655,7 +972,7 @@
     // 4. Hover cursor hairline
     if (hoverIdx >= 0) {
       const hx = padL + (hoverIdx + 0.5) * bw;
-      sCtx.strokeStyle = 'rgba(244,246,249,0.4)';
+      sCtx.strokeStyle = 'rgba(244,246,249,0.45)';
       sCtx.lineWidth = 1 * dpr;
       sCtx.beginPath();
       sCtx.moveTo(hx, padT);
@@ -665,9 +982,9 @@
   }
 
   // =========================================================================
-  // Polar TDOA Bearing Radar Renderer
+  // Polar TDOA Bearing Radar with Rotating Phosphor Sweep
   // =========================================================================
-  function drawRadar() {
+  function drawRadar(nowMs) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const W = radarCanvas.width;
     const H = radarCanvas.height;
@@ -681,7 +998,7 @@
     const deg2rad = (deg) => ((deg - 90) * Math.PI) / 180;
 
     // Concentric sector arcs
-    rCtx.strokeStyle = 'rgba(255,255,255,0.08)';
+    rCtx.strokeStyle = 'rgba(255,255,255,0.09)';
     rCtx.lineWidth = Math.max(1, dpr * 0.75);
     [0.33, 0.66, 1].forEach((f) => {
       rCtx.beginPath();
@@ -689,9 +1006,9 @@
       rCtx.stroke();
     });
 
-    // Spokes & calibrated degree labels
-    rCtx.font = `400 ${10 * dpr}px 'Space Grotesk'`;
-    rCtx.fillStyle = '#5b6678';
+    // Spokes & degree ticks
+    rCtx.font = `500 ${10 * dpr}px 'Space Grotesk'`;
+    rCtx.fillStyle = '#64748b';
     rCtx.textAlign = 'center';
     [-60, -40, -20, 0, 20, 40, 60].forEach((deg) => {
       const rad = deg2rad(deg);
@@ -704,12 +1021,33 @@
       rCtx.fillText(`${deg > 0 ? '+' : ''}${deg}°`, lx, ly);
     });
 
+    // Rotating phosphor sweep line oscillating across -65..+65 deg
+    const sweepPhase = (nowMs * 0.00055) % 1;
+    const sweepDeg = -65 + sweepPhase * 130;
+    const sweepRad = deg2rad(sweepDeg);
+    const trailStart = deg2rad(Math.max(-65, sweepDeg - 22));
+    const sweepCol = st.fault ? '239,68,68' : '56,189,248';
+
+    rCtx.fillStyle = `rgba(${sweepCol},0.09)`;
+    rCtx.beginPath();
+    rCtx.moveTo(cx, cy);
+    rCtx.arc(cx, cy, R, trailStart, sweepRad);
+    rCtx.closePath();
+    rCtx.fill();
+
+    rCtx.strokeStyle = `rgba(${sweepCol},0.55)`;
+    rCtx.lineWidth = 1.4 * dpr;
+    rCtx.beginPath();
+    rCtx.moveTo(cx, cy);
+    rCtx.lineTo(cx + Math.cos(sweepRad) * R, cy + Math.sin(sweepRad) * R);
+    rCtx.stroke();
+
     // Beamformer steer guide marker (dashed)
     const steerDeg = st.steer === 1 ? -40 : st.steer === 2 ? 40 : 0;
     const sRad = deg2rad(steerDeg);
     rCtx.save();
     rCtx.setLineDash([3 * dpr, 4 * dpr]);
-    rCtx.strokeStyle = 'rgba(148,163,184,0.38)';
+    rCtx.strokeStyle = 'rgba(148,163,184,0.42)';
     rCtx.lineWidth = 1.2 * dpr;
     rCtx.beginPath();
     rCtx.moveTo(cx, cy);
@@ -722,10 +1060,10 @@
     const rad = deg2rad(st.smoothAngle);
     const col = st.fault ? '#ef4444' : '#38bdf8';
 
-    rCtx.fillStyle = st.fault ? 'rgba(239,68,68,0.14)' : 'rgba(56,189,248,0.12)';
+    rCtx.fillStyle = st.fault ? 'rgba(239,68,68,0.16)' : 'rgba(56,189,248,0.14)';
     rCtx.beginPath();
     rCtx.moveTo(cx, cy);
-    rCtx.arc(cx, cy, R, rad - 0.13, rad + 0.13);
+    rCtx.arc(cx, cy, R, rad - 0.12, rad + 0.12);
     rCtx.closePath();
     rCtx.fill();
 
@@ -736,15 +1074,16 @@
     rCtx.lineTo(cx + Math.cos(rad) * (R * 0.94), cy + Math.sin(rad) * (R * 0.94));
     rCtx.stroke();
 
+    // Sharp pixel target blip
+    const bx = cx + Math.cos(rad) * (R * 0.94);
+    const by = cy + Math.sin(rad) * (R * 0.94);
     rCtx.fillStyle = col;
-    rCtx.beginPath();
-    rCtx.arc(cx + Math.cos(rad) * (R * 0.94), cy + Math.sin(rad) * (R * 0.94), 4 * dpr, 0, Math.PI * 2);
-    rCtx.fill();
+    rCtx.fillRect(bx - 3.5 * dpr, by - 3.5 * dpr, 7 * dpr, 7 * dpr);
 
     // 10 cm 4-Mic ULA physical reference bar
-    const barW = 54 * dpr;
+    const barW = 56 * dpr;
     rCtx.strokeStyle = '#94a3b8';
-    rCtx.lineWidth = 2.5 * dpr;
+    rCtx.lineWidth = 2 * dpr;
     rCtx.beginPath();
     rCtx.moveTo(cx - barW / 2, cy);
     rCtx.lineTo(cx + barW / 2, cy);
@@ -753,9 +1092,7 @@
     for (let i = 0; i < 4; i++) {
       const mx = cx - barW / 2 + (i * barW) / 3;
       rCtx.fillStyle = (st.micFault & (1 << i)) ? '#ef4444' : '#f4f6f9';
-      rCtx.beginPath();
-      rCtx.arc(mx, cy, 2.8 * dpr, 0, Math.PI * 2);
-      rCtx.fill();
+      rCtx.fillRect(mx - 2.5 * dpr, cy - 2.5 * dpr, 5 * dpr, 5 * dpr);
     }
   }
 
@@ -769,7 +1106,7 @@
     st.rpm = 3600 + Math.round(Math.sin(simT * 0.6) * 42);
     const has500 = maskW[5] !== 0;
     const hasBrg = maskW[29] !== 0;
-    const faultOn = Math.sin(simT * 0.35 + 1.0) > -0.1; // Shows live bearing fault right away
+    const faultOn = Math.sin(simT * 0.35 + 1.0) > -0.1;
     st.angle = faultOn ? -36 : Math.round(Math.sin(simT * 0.45) * 6);
     st.lag = Math.round((st.angle / 40) * 9);
 
@@ -791,27 +1128,32 @@
     st.l1 = (has500 ? 1820 : 120) + (faultOn && hasBrg ? 4180 : 0);
     st.fault = faultOn && hasBrg;
     st.faultType = st.fault ? 4 : 0;
-    st.persist = st.fault ? 8 : (has500 ? 2 : 0);
+    st.persist = st.fault ? 8 : (has500 ? 3 : 0);
     st.hz = faultOn ? 2812 : 515;
     pushToHistoryAnd3D();
     updateUI();
   }
 
-  // Pre-seed 32 frames on startup in sim mode so 2D peak trace + 3D waterfall look rich immediately
-  if (st.simMode) {
+  // Pre-seed 32 frames on startup in sim mode so 3D Waves + 2D peak trace look rich immediately
+  if (sourceMode === 'sim') {
     for (let i = 0; i < 32; i++) stepSim();
     st.smoothAngle = st.angle;
   }
 
   let simTick = 0;
-  function frame() {
-    if (st.simMode && ++simTick % 4 === 0) stepSim();
+  function frame(now) {
+    const t = typeof now === 'number' ? now : performance.now();
+    if (sourceMode === 'sim' && ++simTick % 4 === 0) stepSim();
+    else if (sourceMode === 'mic' && micAnalyser) stepMic();
     drawSpectrum();
-    drawRadar();
+    drawRadar(t);
+    drawMascot(t);
     requestAnimationFrame(frame);
   }
 
   updateHeader();
-  if (!st.simMode) connectWS();
+  // Default active tab = 3D Waves immediately on load
+  setView('3d');
+  if (sourceMode === 'fpga') connectWS();
   requestAnimationFrame(frame);
 })();

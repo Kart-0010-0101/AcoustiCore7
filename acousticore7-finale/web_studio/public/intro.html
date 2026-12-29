@@ -22,41 +22,61 @@
 </head>
 <body>
   <canvas id="stage" aria-label="AcoustiCore-7 3D acoustic diagnostic cinema"></canvas>
+  <div id="obsidian-scrim" aria-hidden="true"></div>
 
   <header id="top-chrome" aria-label="Intro navigation">
-    <a class="brand" href="/intro.html">
+    <a class="brand" href="/intro">
       <span class="brand-dot" aria-hidden="true"></span>
       <span>AcoustiCore-7</span>
     </a>
 
-    <nav id="act-dots" aria-label="Story acts">
-      <button class="act-dot" data-stop="0.04" aria-label="Act 1"></button>
-      <button class="act-dot" data-stop="0.18" aria-label="Act 2"></button>
-      <button class="act-dot" data-stop="0.30" aria-label="Act 3"></button>
-      <button class="act-dot" data-stop="0.45" aria-label="Act 4"></button>
-      <button class="act-dot" data-stop="0.58" aria-label="Act 5"></button>
-      <button class="act-dot" data-stop="0.72" aria-label="Act 6"></button>
-      <button class="act-dot" data-stop="0.81" aria-label="Act 7"></button>
-      <button class="act-dot" data-stop="0.94" aria-label="Act 8"></button>
+    <nav id="act-dots" aria-label="16 Story Beats">
+      <button class="act-dot" data-beat="0" data-stop="0.02" aria-label="Beat 1: Cloud Sea" title="01 Cloud Sea"></button>
+      <button class="act-dot" data-beat="1" data-stop="0.09" aria-label="Beat 2: Cloud Dive" title="02 Cloud Dive"></button>
+      <button class="act-dot" data-beat="2" data-stop="0.15" aria-label="Beat 3: F1 Logo" title="03 Sepang 2016"></button>
+      <button class="act-dot" data-beat="3" data-stop="0.22" aria-label="Beat 4: Straight Chase" title="04 Straight Chase"></button>
+      <button class="act-dot" data-beat="4" data-stop="0.28" aria-label="Beat 5: Apex Drift" title="05 Apex Drift"></button>
+      <button class="act-dot" data-beat="5" data-stop="0.34" aria-label="Beat 6: Engine Blowout" title="06 Blowout"></button>
+      <button class="act-dot" data-beat="6" data-stop="0.40" aria-label="Beat 7: Car Blueprint" title="07 W07 Blueprint"></button>
+      <button class="act-dot" data-beat="7" data-stop="0.47" aria-label="Beat 8: Bearing Zoom" title="08 Bearing Fatigue"></button>
+      <button class="act-dot" data-beat="8" data-stop="0.54" aria-label="Beat 9: Jet Airborne" title="09 Jet Pan"></button>
+      <button class="act-dot" data-beat="9" data-stop="0.61" aria-label="Beat 10: Runway Landing" title="10 Landing"></button>
+      <button class="act-dot" data-beat="10" data-stop="0.67" aria-label="Beat 11: Turbofan Blueprint" title="11 Jet Blueprint"></button>
+      <button class="act-dot" data-beat="11" data-stop="0.73" aria-label="Beat 12: Blade Crack" title="12 Blade Crack"></button>
+      <button class="act-dot" data-beat="12" data-stop="0.79" aria-label="Beat 13: Question" title="13 Solution?"></button>
+      <button class="act-dot" data-beat="13" data-stop="0.85" aria-label="Beat 14: Answer" title="14 Identify Early"></button>
+      <button class="act-dot" data-beat="14" data-stop="0.91" aria-label="Beat 15: Master FSM" title="15 Hardware FSM"></button>
+      <button class="act-dot" data-beat="15" data-stop="0.97" aria-label="Beat 16: Live Workbench" title="16 Waveform & Demo"></button>
     </nav>
 
     <div class="chrome-right">
-      <span class="scroll-hint">Scroll / →</span>
-      <a class="portal-link" href="/">Live Demo →</a>
+      <button id="btnMute" class="mute-btn" type="button" aria-pressed="false" title="Toggle SFX [M]">
+        <svg class="sfx-icon sfx-icon--on" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M2.5 6H5.5L9 3V13L5.5 10H2.5V6Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+          <path d="M11.3 5.5C12.2 6.3 12.2 9.7 11.3 10.5M13 3.8C14.7 5.5 14.7 10.5 13 12.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+        </svg>
+        <svg class="sfx-icon sfx-icon--off" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M2.5 6H5.5L9 3V13L5.5 10H2.5V6Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+          <path d="M11.2 6L14.4 10M14.4 6L11.2 10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+        </svg>
+        <span class="mute-label">SFX [M]</span>
+      </button>
+      <span class="scroll-hint">Space -></span>
+      <a class="portal-link" href="/">Live Demo -></a>
     </div>
   </header>
 
   <main id="hud-layer" aria-live="polite">
-    <!-- Act 2: F1 Monogram + Specular Sweep -->
+    <!-- Beat 3 (p ~ 0.15): F1 Monogram + Specular Sweep -->
     <section id="hud-f1" class="hud-panel" aria-label="2016 Malaysian GP Lap 40">
       <div class="f1-mark-wrap">
         <svg class="f1-monogram" viewBox="0 0 360 96" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="F1">
           <defs>
             <linearGradient id="f1-sweep-grad" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stop-color="rgba(255,255,255,0)" />
-              <stop offset="42%" stop-color="rgba(245,158,11,0)" />
-              <stop offset="50%" stop-color="rgba(255,248,220,0.95)" />
-              <stop offset="58%" stop-color="rgba(245,158,11,0.35)" />
+              <stop offset="40%" stop-color="rgba(245,158,11,0)" />
+              <stop offset="50%" stop-color="rgba(255,248,220,0.96)" />
+              <stop offset="60%" stop-color="rgba(245,158,11,0.38)" />
               <stop offset="100%" stop-color="rgba(255,255,255,0)" />
             </linearGradient>
             <clipPath id="f1-clip">
@@ -66,7 +86,7 @@
             </clipPath>
           </defs>
           <g clip-path="url(#f1-clip)">
-            <rect x="0" y="0" width="360" height="96" fill="rgba(244,246,250,0.92)" />
+            <rect x="0" y="0" width="360" height="96" fill="rgba(244,246,249,0.94)" />
             <rect id="f1-sweep-bar" x="-160" y="-20" width="140" height="140" fill="url(#f1-sweep-grad)" />
           </g>
         </svg>
@@ -74,7 +94,16 @@
       <div class="f1-stamp">2016 · MALAYSIAN GP · LAP 40</div>
     </section>
 
-    <!-- Act 4: Single CAD Reticle Callout — Bearing -->
+    <!-- Beat 7 (0.38-0.44): Car CAD Blueprint Callout -->
+    <section id="hud-car-bp" class="hud-panel hud-callout" aria-label="Mercedes W07 CAD blueprint">
+      <div class="cad-reticle cad-reticle--cyan">
+        <span class="reticle-ring"></span>
+        <span class="reticle-line"></span>
+        <span class="reticle-label">MERCEDES W07 · CAD BLUEPRINT</span>
+      </div>
+    </section>
+
+    <!-- Beat 8 (0.44-0.51): Bearing CAD Reticle Callout -->
     <section id="hud-bearing" class="hud-panel hud-callout" aria-label="Big-end bearing fatigue wear">
       <div class="cad-reticle">
         <span class="reticle-ring"></span>
@@ -83,138 +112,320 @@
       </div>
     </section>
 
-    <!-- Act 6: Single CAD Reticle Callout — Rotor Blade -->
-    <section id="hud-blade" class="hud-panel hud-callout" aria-label="Fan blade micro-fatigue crack">
+    <!-- Beat 11 (0.65-0.70): Turbofan CAD Blueprint Callout -->
+    <section id="hud-jet-bp" class="hud-panel hud-callout" aria-label="Left turbofan CAD blueprint">
       <div class="cad-reticle cad-reticle--cyan">
+        <span class="reticle-ring"></span>
+        <span class="reticle-line"></span>
+        <span class="reticle-label">LEFT TURBOFAN · CAD BLUEPRINT</span>
+      </div>
+    </section>
+
+    <!-- Beat 12 (0.70-0.76): Rotor Blade Crack Callout -->
+    <section id="hud-blade" class="hud-panel hud-callout" aria-label="Fan blade micro-fatigue crack">
+      <div class="cad-reticle">
         <span class="reticle-ring"></span>
         <span class="reticle-line"></span>
         <span class="reticle-label">FAN BLADE · MICRO-FATIGUE CRACK</span>
       </div>
     </section>
 
-    <!-- Act 7: Kinetic Typography Pivot -->
-    <section id="hud-kinetic" class="hud-panel hud-scrim" aria-label="The solution">
+    <!-- Beat 13 (0.76-0.82) & Beat 14 (0.82-0.88): Kinetic Typography Pivot -->
+    <section id="hud-kinetic" class="hud-panel" aria-label="The solution">
       <div class="kinetic-beat kinetic-beat-a">
+        <span class="beat-index">01 / PROBLEM PIVOT</span>
         <h1 class="kinetic-q">What is the solution?</h1>
         <div class="amber-sweep" aria-hidden="true"></div>
       </div>
       <div class="kinetic-beat kinetic-beat-b">
+        <span class="beat-index">02 / ACOUSTIC PRINCIPLE</span>
         <p class="kinetic-line kinetic-line-1">We cannot prevent every failure.</p>
         <p class="kinetic-line kinetic-line-2">We help identify it before it breaks.</p>
       </div>
     </section>
 
-    <!-- Act 8A: Animated 3-Layer FSM Flow -->
-    <section id="hud-fsm" class="hud-panel hud-scrim" aria-label="Artix-7 FPGA 3-layer FSM pipeline">
+    <!-- Beat 15 (0.88-0.94): Detailed Master Hardware FSM Model -->
+    <section id="hud-fsm" class="hud-panel" aria-label="Artix-7 XC7A15T Master Hardware FSM">
       <div class="fsm-stage">
-        <div class="fsm-kicker">ARTIX-7 XC7A15T · DETERMINISTIC PIPELINE</div>
-        <svg id="fsm-svg" viewBox="0 0 1160 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="3-layer FSM flow">
-          <defs>
-            <filter id="glow-amber" x="-30%" y="-30%" width="160%" height="160%">
-              <feGaussianBlur stdDeviation="4" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-            <filter id="glow-cyan" x="-30%" y="-30%" width="160%" height="160%">
-              <feGaussianBlur stdDeviation="4" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-          </defs>
+        <div class="fsm-head">
+          <div class="fsm-kicker">03 / MASTER HARDWARE FSM · ARTIX-7 XC7A15T</div>
+          <div class="fsm-legend" aria-hidden="true">
+            <span class="leg-item"><i class="leg-dot leg-cyan"></i>CONTROL / NOMINAL</span>
+            <span class="leg-item"><i class="leg-dot leg-amber"></i>PERSIST / L1 ALERT</span>
+            <span class="leg-item"><i class="leg-dot leg-red"></i>FAULT LATCH</span>
+            <span class="leg-item"><i class="leg-dot leg-green"></i>CLAP REJECT / OK</span>
+          </div>
+        </div>
 
-          <!-- Connector rails -->
-          <g class="fsm-rails">
-            <line x1="202" y1="100" x2="248" y2="100" />
-            <line x1="432" y1="100" x2="478" y2="100" />
-            <line x1="662" y1="100" x2="708" y2="100" />
-            <line x1="892" y1="100" x2="938" y2="100" />
-          </g>
+        <div class="fsm-frame">
+          <span class="hud-bracket hb-tl" aria-hidden="true"></span>
+          <span class="hud-bracket hb-tr" aria-hidden="true"></span>
+          <span class="hud-bracket hb-bl" aria-hidden="true"></span>
+          <span class="hud-bracket hb-br" aria-hidden="true"></span>
 
-          <!-- Animated signal packets -->
-          <g class="fsm-packets" filter="url(#glow-amber)">
-            <circle class="fsm-packet" data-edge="0" cx="202" cy="100" r="4.5" />
-            <circle class="fsm-packet" data-edge="1" cx="432" cy="100" r="4.5" />
-            <circle class="fsm-packet" data-edge="2" cx="662" cy="100" r="4.5" />
-            <circle class="fsm-packet" data-edge="3" cx="892" cy="100" r="4.5" />
-          </g>
+          <svg id="fsm-svg" viewBox="0 0 1240 432" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="XC7A15T Master Hardware Finite State Machine">
+            <defs>
+              <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M1 1.5L8.5 5L1 8.5Z" fill="#38bdf8" />
+              </marker>
+              <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M1 1.5L8.5 5L1 8.5Z" fill="#f59e0b" />
+              </marker>
+              <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M1 1.5L8.5 5L1 8.5Z" fill="#ef4444" />
+              </marker>
+              <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M1 1.5L8.5 5L1 8.5Z" fill="#22c55e" />
+              </marker>
+              <marker id="arr-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M1 1.5L8.5 5L1 8.5Z" fill="#94a3b8" />
+              </marker>
+              <filter id="pkt-glow" x="-60%" y="-60%" width="220%" height="220%">
+                <feGaussianBlur stdDeviation="3" result="b" />
+                <feMerge>
+                  <feMergeNode in="b" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
 
-          <!-- Stage nodes -->
-          <g class="fsm-node" data-idx="0" transform="translate(20, 44)">
-            <rect width="182" height="112" rx="10" />
-            <text class="node-tag" x="16" y="28">INPUT</text>
-            <text class="node-title" x="16" y="60">4x INMP441</text>
-            <text class="node-sub" x="16" y="82">I2S Lockstep Array</text>
-            <text class="node-spec" x="16" y="102">48 kHz</text>
-          </g>
+            <!-- Subtle Swiss grid guide lines -->
+            <g class="fsm-gridlines" aria-hidden="true">
+              <line x1="20" y1="162" x2="1220" y2="162" />
+              <line x1="20" y1="316" x2="1220" y2="316" />
+              <line x1="340" y1="16" x2="340" y2="416" />
+              <line x1="686" y1="16" x2="686" y2="416" />
+            </g>
 
-          <g class="fsm-node" data-idx="1" transform="translate(250, 44)">
-            <rect width="182" height="112" rx="10" />
-            <text class="node-tag" x="16" y="28">LAYER 1</text>
-            <text class="node-title" x="16" y="60">Beamforming</text>
-            <text class="node-sub" x="16" y="82">Spatial DAS Filter</text>
-            <text class="node-spec" x="16" y="102">4-Mic Focus</text>
-          </g>
+            <!-- Transition Paths (referenced by ID for animated packet dots) -->
+            <g class="fsm-clean-edges" fill="none">
+              <!-- 1. UNLEARNED -> LEARN -->
+              <path id="p-u-l" class="edge edge-cyan" d="M232 90 L356 90" marker-end="url(#arr-cyan)" />
+              <!-- 2. LEARN -> RUN HEALTHY -->
+              <path id="p-l-r" class="edge edge-green" d="M578 90 L708 90" marker-end="url(#arr-green)" />
+              <!-- 3. RUN HEALTHY -> PERSIST GATE -->
+              <path id="p-r-p" class="edge edge-amber" d="M826 140 L826 184 L540 184 L540 206" marker-end="url(#arr-amber)" />
+              <!-- 4. PERSIST GATE -> RUN HEALTHY (Clap Rejected) -->
+              <path id="p-p-r" class="edge edge-green edge-dash" d="M624 236 L748 236 L748 142" marker-end="url(#arr-green)" />
+              <!-- 5. PERSIST GATE -> FAULT LATCHED (8 Consec Frames F8) -->
+              <path id="p-p-f" class="edge edge-red" d="M668 272 L878 272" marker-end="url(#arr-red)" />
+              <!-- 6. FAULT LATCHED -> RUN HEALTHY ([D] ACK) -->
+              <path id="p-f-r" class="edge edge-cyan edge-dash" d="M1076 206 L1076 90 L988 90" marker-end="url(#arr-cyan)" />
+              <!-- 7. Side Loop: [3] UNLEARN -> UNLEARNED -->
+              <path id="p-unlearn" class="edge edge-muted edge-dash" d="M848 38 L848 18 L128 18 L128 38" marker-end="url(#arr-muted)" />
+              <!-- 8. Side Loop: SPIm 2MHz CRC-8 -> 512x2b Mask BRAM -->
+              <path id="p-spi-mask" class="edge edge-cyan" d="M228 368 L314 368" marker-end="url(#arr-cyan)" />
+              <!-- 9. 512x2b Mask BRAM -> L1 Scorer -->
+              <path id="p-mask-l1" class="edge edge-cyan" d="M518 368 L600 368" marker-end="url(#arr-cyan)" />
+              <!-- 10. L1 Scorer -> RUN HEALTHY -->
+              <path id="p-l1-r" class="edge edge-amber edge-dash" d="M776 340 L776 142" marker-end="url(#arr-amber)" />
+            </g>
 
-          <g class="fsm-node" data-idx="2" transform="translate(480, 44)">
-            <rect width="182" height="112" rx="10" />
-            <text class="node-tag" x="16" y="28">LAYER 2</text>
-            <text class="node-title" x="16" y="60">1024-pt FFT</text>
-            <text class="node-sub" x="16" y="82">Spectral L1 Score</text>
-            <text class="node-spec" x="16" y="102">23.4 Hz/bin</text>
-          </g>
+            <!-- State Nodes -->
+            <!-- S0: UNLEARNED -->
+            <g class="fsm-node" data-node="0" transform="translate(24, 42)">
+              <rect width="208" height="96" rx="2" />
+              <line x1="0" y1="0" x2="208" y2="0" class="node-accent accent-muted" />
+              <text class="node-tag" x="14" y="22">STATE 00 · RESET</text>
+              <text class="node-title" x="14" y="48">UNLEARNED</text>
+              <text class="node-sub" x="14" y="68">No baseline stored</text>
+              <text class="node-spec" x="14" y="85">Waiting key [A] trigger</text>
+            </g>
 
-          <g class="fsm-node" data-idx="3" transform="translate(710, 44)">
-            <rect width="182" height="112" rx="10" />
-            <text class="node-tag" x="16" y="28">LAYER 3</text>
-            <text class="node-title" x="16" y="60">F8 Gate</text>
-            <text class="node-sub" x="16" y="82">Temporal Persistence</text>
-            <text class="node-spec" x="16" y="102">170 ms</text>
-          </g>
+            <!-- S1: LEARN (64f / 1.37s) -->
+            <g class="fsm-node" data-node="1" transform="translate(360, 42)">
+              <rect width="218" height="96" rx="2" />
+              <line x1="0" y1="0" x2="218" y2="0" class="node-accent accent-amber" />
+              <text class="node-tag tag-amber" x="14" y="22">STATE 01 · CALIBRATE</text>
+              <text class="node-title" x="14" y="48">LEARN (64f / 1.37s)</text>
+              <text class="node-sub" x="14" y="68">Avg + 3x RMS clap guard</text>
+              <text class="node-spec" x="14" y="85">Write 512x16 base BRAM</text>
+            </g>
 
-          <g class="fsm-node fsm-node--output" data-idx="4" transform="translate(940, 44)">
-            <rect width="200" height="112" rx="10" />
-            <text class="node-tag" x="16" y="28">OUTPUT</text>
-            <text class="node-title" x="16" y="60">TDOA + SRAM</text>
-            <text class="node-sub" x="16" y="82">2s Black-Box Capture</text>
-            <text class="node-spec" x="16" y="102">0 Cloud</text>
-          </g>
-        </svg>
+            <!-- S2: RUN HEALTHY (L1 <= TH) -->
+            <g class="fsm-node fsm-node--healthy" data-node="2" transform="translate(712, 42)">
+              <rect width="272" height="96" rx="2" />
+              <line x1="0" y1="0" x2="272" y2="0" class="node-accent accent-green" />
+              <text class="node-tag tag-green" x="14" y="22">STATE 02 · NOMINAL</text>
+              <text class="node-title" x="14" y="48">RUN HEALTHY (L1 &lt;= TH)</text>
+              <text class="node-sub" x="14" y="68">4-Mic DAS -&gt; 1024-pt FFT</text>
+              <text class="node-spec" x="14" y="85">F0/8 · Live TDOA + 2s SRAM</text>
+            </g>
+
+            <!-- S3: PERSIST GATE (L3) -->
+            <g class="fsm-node fsm-node--persist" data-node="3" transform="translate(360, 208)">
+              <rect width="308" height="92" rx="2" />
+              <line x1="0" y1="0" x2="308" y2="0" class="node-accent accent-amber" />
+              <text class="node-tag tag-amber" x="14" y="22">STATE 03 · LAYER 3 TEMPORAL</text>
+              <text class="node-title" x="14" y="48">PERSIST GATE (L3)</text>
+              <text class="node-sub" x="14" y="67">Count consec L1 &gt; TH frames</text>
+              <text class="node-spec" x="14" y="82">F1..F7 blocks transient claps</text>
+            </g>
+
+            <!-- S4: FAULT LATCHED -->
+            <g class="fsm-node fsm-node--fault" data-node="4" transform="translate(882, 208)">
+              <rect width="334" height="92" rx="2" />
+              <line x1="0" y1="0" x2="334" y2="0" class="node-accent accent-red" />
+              <text class="node-tag tag-red" x="14" y="22">STATE 04 · CONFIRMED ALERT</text>
+              <text class="node-title" x="14" y="48">FAULT LATCHED</text>
+              <text class="node-sub" x="14" y="67">2048Hz + Relay K1 + TDOA 8-LED</text>
+              <text class="node-spec spec-red" x="14" y="82">2s SRAM Freeze -&gt; microSD J6</text>
+            </g>
+
+            <!-- Side-Loop Hardware Subsystem Blocks -->
+            <g class="fsm-node fsm-node--side" data-node="5" transform="translate(24, 336)">
+              <rect width="204" height="68" rx="2" />
+              <line x1="0" y1="0" x2="204" y2="0" class="node-accent accent-cyan" />
+              <text class="node-tag" x="12" y="19">HOST LINK · F14</text>
+              <text class="node-title-sm" x="12" y="40">SPIm 2MHz CRC-8</text>
+              <text class="node-sub-sm" x="12" y="56">ESP32-C3 full-duplex</text>
+            </g>
+
+            <g class="fsm-node fsm-node--side" data-node="6" transform="translate(318, 336)">
+              <rect width="200" height="68" rx="2" />
+              <line x1="0" y1="0" x2="200" y2="0" class="node-accent accent-cyan" />
+              <text class="node-tag" x="12" y="19">DUAL-PORT BRAM</text>
+              <text class="node-title-sm" x="12" y="40">512x2b Mask BRAM</text>
+              <text class="node-sub-sm" x="12" y="56">0x / 1x / 2x / 4x weights</text>
+            </g>
+
+            <g class="fsm-node fsm-node--side" data-node="7" transform="translate(604, 336)">
+              <rect width="212" height="68" rx="2" />
+              <line x1="0" y1="0" x2="212" y2="0" class="node-accent accent-amber" />
+              <text class="node-tag tag-amber" x="12" y="19">WEIGHTED PIPELINE</text>
+              <text class="node-title-sm" x="12" y="40">L1 Scorer</text>
+              <text class="node-sub-sm" x="12" y="56">sum(w_k * |mag - base|)</text>
+            </g>
+
+            <!-- Compact 100% Standalone badge right bottom -->
+            <g transform="translate(882, 336)">
+              <rect width="334" height="68" rx="2" fill="rgba(12,16,23,0.9)" stroke="rgba(244,246,249,0.12)" stroke-width="1" />
+              <text x="14" y="21" class="spec-badge-kicker">STANDALONE BOUNDARY</text>
+              <text x="14" y="41" class="spec-badge-main">0% DSP on ESP32-C3 · 100% Artix-7</text>
+              <text x="14" y="57" class="spec-badge-sub">Unplug Wi-Fi/PC -&gt; full alarm &amp; TDOA live</text>
+            </g>
+
+            <!-- Edge Transition Labels (rendered AFTER nodes so zero clipping!) -->
+            <g class="fsm-labels">
+              <!-- [A] 0.5s Settle -->
+              <g transform="translate(294, 68)">
+                <rect x="-54" y="-11" width="108" height="22" rx="2" class="lbl-bg lbl-bg--cyan" />
+                <text y="4" text-anchor="middle" class="lbl-text lbl-cyan">[A] 0.5s Settle</text>
+              </g>
+              <!-- 512x16 BRAM -->
+              <g transform="translate(643, 68)">
+                <rect x="-52" y="-11" width="104" height="22" rx="2" class="lbl-bg lbl-bg--green" />
+                <text y="4" text-anchor="middle" class="lbl-text lbl-green">512x16 BRAM</text>
+              </g>
+              <!-- L1 > TH (F1..F7) -->
+              <g transform="translate(612, 184)">
+                <rect x="-62" y="-11" width="124" height="22" rx="2" class="lbl-bg lbl-bg--amber" />
+                <text y="4" text-anchor="middle" class="lbl-text lbl-amber">L1 &gt; TH (F1..F7)</text>
+              </g>
+              <!-- Clean Frame (Clap Rejected) — placed clearly in open channel x=775 -->
+              <g transform="translate(775, 224)">
+                <rect x="-82" y="-10" width="164" height="20" rx="2" class="lbl-bg lbl-bg--green" />
+                <text y="3.5" text-anchor="middle" class="lbl-text lbl-green">Clean Frame (Clap Rejected)</text>
+              </g>
+              <!-- 8 Consec Frames (F8 · 170ms) -->
+              <g transform="translate(775, 294)">
+                <rect x="-92" y="-10" width="184" height="20" rx="2" class="lbl-bg lbl-bg--red" />
+                <text y="3.5" text-anchor="middle" class="lbl-text lbl-red">8 Consec Frames (F8 · 170ms)</text>
+              </g>
+              <!-- [D] ACK -->
+              <g transform="translate(1076, 130)">
+                <rect x="-40" y="-11" width="80" height="22" rx="2" class="lbl-bg lbl-bg--cyan" />
+                <text y="4" text-anchor="middle" class="lbl-text lbl-cyan">[D] ACK</text>
+              </g>
+              <!-- [3] UNLEARN -->
+              <g transform="translate(488, 18)">
+                <rect x="-60" y="-11" width="120" height="22" rx="2" class="lbl-bg lbl-bg--muted" />
+                <text y="4" text-anchor="middle" class="lbl-text lbl-muted">[3] UNLEARN</text>
+              </g>
+              <!-- CRC OK -->
+              <g transform="translate(271, 348)">
+                <rect x="-34" y="-9" width="68" height="18" rx="2" class="lbl-bg lbl-bg--cyan" />
+                <text y="3.5" text-anchor="middle" class="lbl-text-sm lbl-cyan">CRC OK</text>
+              </g>
+              <!-- w_k [1:0] -->
+              <g transform="translate(559, 348)">
+                <rect x="-32" y="-9" width="64" height="18" rx="2" class="lbl-bg lbl-bg--cyan" />
+                <text y="3.5" text-anchor="middle" class="lbl-text-sm lbl-cyan">w_k [1:0]</text>
+              </g>
+              <!-- L1 <35us — placed clearly in open space above right edge of L1 Scorer -->
+              <g transform="translate(776, 320)">
+                <rect x="-36" y="-9" width="72" height="18" rx="2" class="lbl-bg lbl-bg--amber" />
+                <text y="3.5" text-anchor="middle" class="lbl-text-sm lbl-amber">L1 &lt;35us</text>
+              </g>
+            </g>
+
+            <!-- Animated Signal Packets moving along exact edge paths -->
+            <g id="fsm-packets" filter="url(#pkt-glow)" aria-hidden="true">
+              <circle class="fsm-pkt pkt-cyan" data-path="p-u-l" data-offset="0.15" data-speed="0.45" r="4" />
+              <circle class="fsm-pkt pkt-green" data-path="p-l-r" data-offset="0.35" data-speed="0.45" r="4" />
+              <circle class="fsm-pkt pkt-amber" data-path="p-r-p" data-offset="0.22" data-speed="0.32" r="4" />
+              <circle class="fsm-pkt pkt-green" data-path="p-p-r" data-offset="0.60" data-speed="0.42" r="3.5" />
+              <circle class="fsm-pkt pkt-red" data-path="p-p-f" data-offset="0.48" data-speed="0.48" r="4.5" />
+              <circle class="fsm-pkt pkt-cyan" data-path="p-f-r" data-offset="0.72" data-speed="0.30" r="3.5" />
+              <circle class="fsm-pkt pkt-muted" data-path="p-unlearn" data-offset="0.28" data-speed="0.20" r="3" />
+              <circle class="fsm-pkt pkt-cyan" data-path="p-spi-mask" data-offset="0.40" data-speed="0.55" r="3.5" />
+              <circle class="fsm-pkt pkt-cyan" data-path="p-mask-l1" data-offset="0.10" data-speed="0.55" r="3.5" />
+              <circle class="fsm-pkt pkt-amber" data-path="p-l1-r" data-offset="0.52" data-speed="0.44" r="3.5" />
+            </g>
+          </svg>
+        </div>
 
         <div class="fsm-metrics" aria-label="Hardware specs">
-          <span>48 kHz</span>
+          <span>100 MHz clk_sys</span>
+          <span>48 kHz I2S</span>
           <span>23.4 Hz/bin</span>
-          <span>170 ms</span>
+          <span>170 ms F8</span>
+          <span>2.0s SRAM</span>
           <span>0 Cloud</span>
         </div>
       </div>
     </section>
 
-    <!-- Act 8B: Live Waveform & FFT Spectrum -> Portal -->
-    <section id="hud-portal" class="hud-panel hud-scrim" aria-label="Live waveform and FFT demo portal">
+    <!-- Beat 16 (0.94-1.00): Swiss x Retro-Pixel x HUD Waveform + FFT + Core-7 Pixel Mascot -> Live Demo -->
+    <section id="hud-portal" class="hud-panel" aria-label="Live waveform, FFT and demo portal">
       <div class="portal-stage">
+        <div class="portal-topline">
+          <span class="portal-tag">04 / LIVE SIGNAL PREVIEW</span>
+          <span class="portal-status"><i></i>READY · XC7A15T</span>
+        </div>
+
         <div class="signal-grid">
           <div class="signal-card">
             <div class="signal-head">
-              <span>TIME DOMAIN</span>
-              <span class="signal-unit">48 kHz PCM</span>
+              <span>01 / WAVEFORM</span>
+              <span class="signal-unit">48 kHz PCM · CH0-3</span>
             </div>
-            <canvas id="waveform-canvas" width="520" height="150"></canvas>
+            <div class="canvas-frame">
+              <span class="hud-bracket hb-tl" aria-hidden="true"></span>
+              <span class="hud-bracket hb-tr" aria-hidden="true"></span>
+              <span class="hud-bracket hb-bl" aria-hidden="true"></span>
+              <span class="hud-bracket hb-br" aria-hidden="true"></span>
+              <canvas id="waveform-canvas" width="520" height="148"></canvas>
+            </div>
           </div>
+
           <div class="signal-card">
             <div class="signal-head">
-              <span>1024-PT FFT SPECTRUM</span>
-              <span class="signal-unit">23.4 Hz/bin</span>
+              <span>02 / FFT + F8 GATE</span>
+              <span class="signal-unit">23.4 Hz/bin · L1 SCORE</span>
             </div>
-            <canvas id="fft-canvas" width="520" height="150"></canvas>
+            <div class="canvas-frame">
+              <span class="hud-bracket hb-tl" aria-hidden="true"></span>
+              <span class="hud-bracket hb-tr" aria-hidden="true"></span>
+              <span class="hud-bracket hb-bl" aria-hidden="true"></span>
+              <span class="hud-bracket hb-br" aria-hidden="true"></span>
+              <canvas id="fft-canvas" width="520" height="148"></canvas>
+            </div>
           </div>
         </div>
 
         <div class="persistence-bar" aria-label="F1 to F8 persistence gate">
-          <span class="pbar-label">F1–F8 GATE</span>
+          <span class="pbar-label">F1..F8 PERSISTENCE</span>
           <div class="pbar-cells">
             <span class="pbar-cell">F1</span>
             <span class="pbar-cell">F2</span>
@@ -225,15 +436,26 @@
             <span class="pbar-cell">F7</span>
             <span class="pbar-cell">F8</span>
           </div>
+          <span class="pbar-tag">170 ms LOCK</span>
         </div>
 
         <p class="signature-line">Noise into diagnostic intelligence.</p>
-        <a class="cta-portal" href="/">Enter Live FPGA Workbench -&gt;</a>
+
+        <div class="portal-cta-row">
+          <div class="mascot-dock" title="Core-7 Acoustic Sentinel">
+            <canvas id="core7-mascot" width="16" height="16" aria-label="Core-7 pixel mascot"></canvas>
+            <div class="mascot-meta">
+              <span class="mascot-name">CORE-7</span>
+              <span class="mascot-state">SENTINEL OK</span>
+            </div>
+          </div>
+          <a class="cta-portal" href="/">Enter Live FPGA Workbench -&gt;</a>
+        </div>
       </div>
     </section>
   </main>
 
-  <div id="scroll-runway" style="height: 850vh"></div>
+  <div id="scroll-runway" style="height: 1600vh"></div>
 
   <script type="module">
     import { createIntroEngine } from '/js/intro_engine.js';

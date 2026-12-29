@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AcoustiCore-7 · Artix-7 Acoustic Workstation</title>
+<title>AcoustiCore-7 · Artix-7 Acoustic HUD</title>
 <link rel="stylesheet" href="/vendor/fonts/index.css">
 <link rel="stylesheet" href="/vendor/fonts/500.css">
 <link rel="stylesheet" href="/vendor/fonts/600.css">
@@ -20,44 +20,52 @@
 </head>
 <body>
 <div class="shell">
-  <!-- Row 1: 56px Flush Single-Row Command Bar (12 cols) -->
+  <!-- Row 1: 56px Swiss Command Bar (12 cols) -->
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark" aria-hidden="true">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M4 14v-4M8 18V6M12 20V4M16 16V8M20 13v-2"/>
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges">
+          <rect x="2" y="7" width="2" height="4"/>
+          <rect x="5" y="4" width="2" height="8"/>
+          <rect x="8" y="2" width="2" height="12"/>
+          <rect x="11" y="5" width="2" height="6"/>
         </svg>
       </div>
       <span class="brand-name">AcoustiCore-7</span>
       <span class="brand-divider" aria-hidden="true"></span>
-      <span class="brand-meta">XC7A15T · 100 MHz</span>
+      <span class="brand-meta">XC7A15T · 100M.ARTIX</span>
+      <span class="hud-tag" id="sysTag">SYS.IDLE</span>
     </div>
 
     <div class="nav-right">
+      <div class="seg" role="group" aria-label="Telemetry source" id="sourceSwitch">
+        <button class="seg-btn active" id="srcFpga" type="button" data-src="fpga">FPGA Live</button>
+        <button class="seg-btn" id="srcMic" type="button" data-src="mic">Mic</button>
+        <button class="seg-btn" id="srcSim" type="button" data-src="sim">Sim</button>
+      </div>
       <a class="nav-link" href="/intro">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/>
-          <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true">
+          <path d="M8 1.5l6 3.5v6L8 14.5 2 11V5l6-3.5z"/>
+          <path d="M8 8l6-3M8 8v6.5M8 8L2 5"/>
         </svg>
         <span>3D Intro</span>
       </a>
-      <button class="btn btn-sm" id="btnSim" type="button" title="Toggle local demo telemetry stream">Sim preview</button>
       <div class="status-pill" id="crcPill">
-        <span class="dot acc" id="crcDot"></span>
-        <span id="crcText">Mask CRC 0xA5</span>
+        <span class="px-dot acc" id="crcDot"></span>
+        <span id="crcText">CRC.A5</span>
       </div>
       <div class="status-pill" id="linkPill">
-        <span class="dot" id="linkDot"></span>
-        <span id="linkText">Connecting</span>
+        <span class="px-dot" id="linkDot"></span>
+        <span id="linkText">LNK.SYNC</span>
       </div>
     </div>
   </header>
 
-  <!-- Row 2: 88px Telemetry Cards (4 equal span-3 cards) -->
+  <!-- Row 2: 88px Telemetry KPI Row (4 equal span-3 cards) -->
   <section class="stat-card" id="cardState">
     <div class="stat-top">
-      <span class="stat-label">Diagnostic state</span>
-      <span class="stat-right" id="modeTag">4-Mic DAS</span>
+      <span class="stat-label"><span class="idx">01</span>STATE</span>
+      <span class="stat-right hud-mini" id="modeTag">4M.DAS</span>
     </div>
     <div class="stat-value" id="valState">Unlearned</div>
     <div class="stat-sub" id="metaState">Press Learn [A] on healthy motor</div>
@@ -65,26 +73,37 @@
 
   <section class="stat-card">
     <div class="stat-top">
-      <span class="stat-label">Shaft speed</span>
-      <span class="stat-right" id="valHz">0 Hz peak</span>
+      <span class="stat-label"><span class="idx">02</span>SHAFT SPEED</span>
+      <span class="stat-right hud-mini" id="valHz">0 HZ</span>
     </div>
     <div class="stat-value" id="valRpm">0 RPM</div>
     <div class="stat-sub" id="metaHarm">1x 0 Hz · 2x 0 Hz · 3x 0 Hz</div>
   </section>
 
-  <section class="stat-card">
+  <section class="stat-card" id="cardDist">
     <div class="stat-top">
-      <span class="stat-label">Spectral distance</span>
-      <span class="stat-right" id="valPersist">Persist 0/8</span>
+      <span class="stat-label"><span class="idx">03</span>DISTANCE</span>
+      <span class="stat-right hud-mini" id="valPersist">LOCK.F8 · 0/8</span>
     </div>
     <div class="stat-value" id="valL1">0</div>
-    <div class="stat-sub" id="metaL1">L1 envelope · latch at F8</div>
+    <div class="persist-row" aria-label="F1 to F8 persistence gate">
+      <div class="persist-meter" id="persistMeter">
+        <span class="p-blk" data-f="1">F1</span>
+        <span class="p-blk" data-f="2">F2</span>
+        <span class="p-blk" data-f="3">F3</span>
+        <span class="p-blk" data-f="4">F4</span>
+        <span class="p-blk" data-f="5">F5</span>
+        <span class="p-blk" data-f="6">F6</span>
+        <span class="p-blk" data-f="7">F7</span>
+        <span class="p-blk" data-f="8">F8</span>
+      </div>
+    </div>
   </section>
 
   <section class="stat-card">
     <div class="stat-top">
-      <span class="stat-label">Source bearing</span>
-      <span class="stat-right" id="valLag">Lag 0</span>
+      <span class="stat-label"><span class="idx">04</span>BEARING</span>
+      <span class="stat-right hud-mini" id="valLag">LAG 0</span>
     </div>
     <div class="stat-value" id="valAngle">0 deg</div>
     <div class="stat-sub" id="metaAngle">TDOA 10 cm ULA · 48 kHz</div>
@@ -94,45 +113,45 @@
   <main class="analyzer-card">
     <div class="analyzer-head">
       <div class="head-left">
-        <span class="panel-title">Spectrum</span>
+        <span class="panel-title"><span class="idx-head">01 /</span>SPECTRUM</span>
         <div class="seg" role="tablist" aria-label="Spectrum view">
-          <button class="seg-btn active" id="tab2d" type="button" role="tab" aria-selected="true" data-view="2d">2D Spectrum &amp; Mask EQ</button>
-          <button class="seg-btn" id="tab3d" type="button" role="tab" aria-selected="false" data-view="3d">3D Spectrogram</button>
+          <button class="seg-btn active" id="tab3d" type="button" role="tab" aria-selected="true" data-view="3d">3D Waves</button>
+          <button class="seg-btn" id="tab2d" type="button" role="tab" aria-selected="false" data-view="2d">2D Mask EQ</button>
         </div>
       </div>
 
       <div class="head-right">
         <div class="seg" role="group" aria-label="Mask weight brush" id="brushGroup">
-          <button class="seg-btn" type="button" data-w="0"><span class="swatch sw-0"></span>Ignore 0x</button>
-          <button class="seg-btn active" type="button" data-w="1"><span class="swatch sw-1"></span>Normal 1x</button>
-          <button class="seg-btn" type="button" data-w="2"><span class="swatch sw-2"></span>Watch 2x</button>
-          <button class="seg-btn" type="button" data-w="3"><span class="swatch sw-3"></span>Critical 4x</button>
+          <button class="seg-btn" type="button" data-w="0"><span class="swatch sw-0"></span>0x</button>
+          <button class="seg-btn active" type="button" data-w="1"><span class="swatch sw-1"></span>1x</button>
+          <button class="seg-btn" type="button" data-w="2"><span class="swatch sw-2"></span>2x</button>
+          <button class="seg-btn" type="button" data-w="3"><span class="swatch sw-3"></span>4x</button>
         </div>
-        <button class="btn btn-primary" id="btnApply" type="button">Apply mask to FPGA</button>
+        <button class="btn btn-primary" id="btnApply" type="button">Apply Mask</button>
       </div>
     </div>
 
-    <div class="analyzer-stage">
-      <div class="spec-layer" id="spec2dWrap">
-        <canvas id="specCanvas"></canvas>
-        <div class="hover-readout" id="hoverInfo">Drag bars to paint 512 × 2-bit mask</div>
+    <div class="analyzer-stage canvas-wrap">
+      <div class="spec-layer spec-3d-layer" id="spec3dMount">
+        <div class="spec-3d-fallback" id="spec3dStatus">Initializing GPU 3D waves</div>
       </div>
-      <div class="spec-layer spec-3d-layer" id="spec3dMount" hidden>
-        <div class="spec-3d-fallback" id="spec3dStatus">Loading 3D spectrogram module</div>
+      <div class="spec-layer" id="spec2dWrap" hidden>
+        <canvas id="specCanvas"></canvas>
+        <div class="hover-readout" id="hoverInfo">DRAG BARS TO PAINT 512 × 2b MASK</div>
       </div>
     </div>
 
     <footer class="analyzer-foot">
       <div class="preset-bar">
         <div class="preset-list">
-          <span class="preset-lbl">Presets</span>
-          <button class="btn btn-xs" type="button" data-preset="default">Full band</button>
-          <button class="btn btn-xs" type="button" data-preset="notch50">Notch 50/60 Hz</button>
-          <button class="btn btn-xs" type="button" data-preset="notch500">Notch 500 Hz tone</button>
-          <button class="btn btn-xs" type="button" data-preset="shaft">Shaft 0-1.5 kHz</button>
-          <button class="btn btn-xs" type="button" data-preset="bearing">Bearing 2-10 kHz</button>
+          <span class="preset-lbl">PRESET</span>
+          <button class="btn btn-xs" type="button" data-preset="default">Full</button>
+          <button class="btn btn-xs" type="button" data-preset="notch50">Notch 50/60</button>
+          <button class="btn btn-xs" type="button" data-preset="notch500">Notch 500 Hz</button>
+          <button class="btn btn-xs" type="button" data-preset="shaft">Shaft 0-1.5k</button>
+          <button class="btn btn-xs" type="button" data-preset="bearing">Bearing 2-10k</button>
         </div>
-        <button class="btn btn-xs" id="btnResetMask" type="button">Reset FPGA mask <kbd class="kbd">B</kbd></button>
+        <button class="btn btn-xs" id="btnResetMask" type="button">Reset <kbd class="kbd">B</kbd></button>
       </div>
 
       <div class="band-grid">
@@ -161,12 +180,12 @@
     <!-- Top Right Panel (flex: 1.05): Polar TDOA Radar -->
     <section class="side-panel radar-panel">
       <div class="panel-head">
-        <span class="panel-title">TDOA bearing radar</span>
-        <span class="panel-meta" id="steerBadge">Beam 0°</span>
+        <span class="panel-title"><span class="idx-head">02 /</span>TDOA</span>
+        <span class="panel-meta hud-mini" id="steerBadge">BEAM 0°</span>
       </div>
 
       <div class="radar-body">
-        <div class="radar-frame">
+        <div class="radar-frame radar-wrap">
           <canvas id="radarCanvas"></canvas>
         </div>
         <div class="led-strip" id="ledStrip" aria-label="Onboard 8-LED bearing mirror">
@@ -182,7 +201,7 @@
       </div>
 
       <div class="panel-foot steer-foot">
-        <span class="foot-label">Beamformer focus</span>
+        <span class="foot-label">BEAM FOCUS</span>
         <div class="seg" role="group" aria-label="Beamformer focus angle">
           <button class="seg-btn" type="button" data-steer="1">-40°</button>
           <button class="seg-btn active" type="button" data-steer="0">0°</button>
@@ -191,11 +210,17 @@
       </div>
     </section>
 
-    <!-- Bottom Right Panel (flex: 0.95): 6-Key Hardware Console -->
+    <!-- Bottom Right Panel (flex: 0.95): 6-Key Hardware Console + Core-7 Pixel Mascot -->
     <section class="side-panel console-panel">
       <div class="panel-head">
-        <span class="panel-title">Hardware console</span>
-        <span class="panel-meta">2 MHz SPI</span>
+        <span class="panel-title"><span class="idx-head">03 /</span>CONSOLE</span>
+        <div class="console-head-right">
+          <div class="mascot-badge" id="mascotBadge" title="Core-7 hardware status bot">
+            <canvas id="mascotCanvas" width="16" height="16"></canvas>
+            <span class="mascot-state" id="mascotState">IDL</span>
+          </div>
+          <span class="panel-meta hud-mini">SPI.2M</span>
+        </div>
       </div>
 
       <div class="key-grid">

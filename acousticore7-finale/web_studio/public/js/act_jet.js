@@ -202,6 +202,51 @@ export function createActJet(ctx = {}) {
   cockpitBack.frustumCulled = true;
   aircraft.add(cockpitBack);
 
+  // Multi-pane cockpit windshield dark mullion frame bars
+  const mullionMat = new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.55, roughness: 0.35 });
+  for (const ang of [0, -0.34, 0.34, -0.66, 0.66]) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.34, 0.05), mullionMat);
+    const r = 0.98;
+    bar.position.set(Math.sin(ang) * r * 0.95, 0.44, 5.66 + Math.cos(ang) * 0.62);
+    bar.rotation.y = ang * 0.9;
+    bar.rotation.x = 0.38;
+    bar.frustumCulled = true;
+    aircraft.add(bar);
+  }
+  const browBar = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.04, 0.06), mullionMat);
+  browBar.position.set(0, 0.58, 6.08);
+  browBar.rotation.x = 0.25;
+  aircraft.add(browBar);
+
+  // Aerodynamic wing-root fairing belly blend
+  const fairingGeo = new THREE.SphereGeometry(1.42, 24, 16);
+  fairingGeo.scale(1.06, 0.46, 3.15);
+  const fairing = new THREE.Mesh(fairingGeo, hullMat);
+  fairing.position.set(0, -0.78, -0.45);
+  fairing.castShadow = true;
+  fairing.receiveShadow = true;
+  fairing.frustumCulled = true;
+  aircraft.add(fairing);
+
+  // Dorsal VHF blade antennas along upper fuselage spine
+  const antennaShape = new THREE.Shape();
+  antennaShape.moveTo(0, 0);
+  antennaShape.lineTo(0.28, 0);
+  antennaShape.lineTo(0.14, 0.34);
+  antennaShape.lineTo(-0.04, 0.34);
+  antennaShape.closePath();
+  const antennaGeo = new THREE.ExtrudeGeometry(antennaShape, { depth: 0.028, bevelEnabled: false });
+  antennaGeo.rotateY(Math.PI / 2);
+  antennaGeo.translate(-0.014, 0, 0);
+  for (const az of [2.6, -1.8, -4.1]) {
+    const ant = new THREE.Mesh(antennaGeo, mullionMat);
+    ant.position.set(0, az < -3.5 ? 1.18 : 1.3, az);
+    ant.scale.setScalar(az < -3.5 ? 0.72 : 1.0);
+    ant.castShadow = true;
+    ant.frustumCulled = true;
+    aircraft.add(ant);
+  }
+
   // Cabin window row (instanced dark glass pills on both sides)
   const winGeo = new THREE.CapsuleGeometry(0.065, 0.09, 4, 8);
   winGeo.rotateZ(Math.PI / 2);
@@ -281,6 +326,21 @@ export function createActJet(ctx = {}) {
     strobe.frustumCulled = true;
     wg.add(strobe);
 
+    // 4 flap-track canoes underneath swept wing trailing edge
+    const canoeGeo = new THREE.CapsuleGeometry(0.085, 0.85, 6, 12);
+    canoeGeo.rotateX(Math.PI / 2);
+    for (let i = 0; i < 4; i++) {
+      const u = 0.2 + i * 0.19;
+      const cx = side * (u * 8.2);
+      const cz = 2.65 + u * 2.15;
+      const canoe = new THREE.Mesh(canoeGeo, wingMat);
+      canoe.position.set(cx, -0.09, cz);
+      canoe.scale.set(1, 0.78, 1.0 - i * 0.1);
+      canoe.castShadow = true;
+      canoe.frustumCulled = true;
+      wg.add(canoe);
+    }
+
     return { wg, strobeMat };
   }
 
@@ -346,11 +406,26 @@ export function createActJet(ctx = {}) {
     const ng = new THREE.Group();
     ng.position.set(side * 2.55, -1.08, 0.55);
 
-    // Pylon connecting nacelle to wing
-    const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.72, 1.8), wingMat);
-    pylon.position.set(0, 0.65, -0.35);
-    pylon.rotation.x = 0.08;
+    // Sculpted airfoil-fairing pylon connecting nacelle cleanly to wing
+    const pylonShape = new THREE.Shape();
+    pylonShape.moveTo(-1.15, -0.15);
+    pylonShape.quadraticCurveTo(-0.35, 0.72, 0.82, 0.62);
+    pylonShape.lineTo(1.05, 0.18);
+    pylonShape.lineTo(0.85, -0.15);
+    pylonShape.closePath();
+    const pylonGeo = new THREE.ExtrudeGeometry(pylonShape, {
+      depth: 0.22,
+      bevelEnabled: true,
+      bevelThickness: 0.03,
+      bevelSize: 0.02,
+      bevelSegments: 2,
+    });
+    pylonGeo.rotateY(Math.PI / 2);
+    pylonGeo.translate(-0.11, 0, 0);
+    const pylon = new THREE.Mesh(pylonGeo, wingMat);
+    pylon.position.set(0, 0.42, -0.2);
     pylon.castShadow = true;
+    pylon.receiveShadow = true;
     pylon.frustumCulled = true;
     ng.add(pylon);
 
@@ -390,6 +465,36 @@ export function createActJet(ctx = {}) {
     lip.frustumCulled = true;
     ng.add(lip);
 
+    // Intake acoustic liner ring (dark ribbed matte inner barrel)
+    const linerMat = new THREE.MeshStandardMaterial({
+      color: 0x111827,
+      metalness: 0.35,
+      roughness: 0.85,
+      side: THREE.BackSide,
+      transparent: true,
+      opacity: 0.92,
+    });
+    const liner = new THREE.Mesh(new THREE.CylinderGeometry(0.835, 0.835, 0.56, 32, 1, true), linerMat);
+    liner.rotation.x = Math.PI / 2;
+    liner.position.set(0, 0, 1.24);
+    liner.frustumCulled = true;
+    ng.add(liner);
+
+    // Core exhaust nozzle & plug cone at rear of nacelle
+    const nozzleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.88, roughness: 0.34 });
+    const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.38, 0.55, 24), nozzleMat);
+    nozzle.rotation.x = Math.PI / 2;
+    nozzle.position.set(0, 0, -1.68);
+    nozzle.castShadow = true;
+    nozzle.frustumCulled = true;
+    ng.add(nozzle);
+
+    const plug = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.65, 20), nozzleMat);
+    plug.rotation.x = -Math.PI / 2;
+    plug.position.set(0, 0, -2.08);
+    plug.frustumCulled = true;
+    ng.add(plug);
+
     // CAD Blueprint Wireframe Overlay (for Left Engine Act 6)
     let blueprintGroup = null;
     let bpShellMat = null;
@@ -405,17 +510,20 @@ export function createActJet(ctx = {}) {
         blending: THREE.AdditiveBlending,
       });
       const bpShell = new THREE.Mesh(cowlGeo, bpShellMat);
+      bpShell.scale.setScalar(1.008);
       bpShell.frustumCulled = true;
       blueprintGroup.add(bpShell);
 
-      const edgesGeo = new THREE.EdgesGeometry(cowlGeo, 18);
+      const edgesGeo = new THREE.EdgesGeometry(cowlGeo, 12);
       bpEdgesMat = new THREE.LineBasicMaterial({
         color: 0x38bdf8,
         transparent: true,
         opacity: 0.0,
         blending: THREE.AdditiveBlending,
+        depthTest: true,
       });
       const bpLines = new THREE.LineSegments(edgesGeo, bpEdgesMat);
+      bpLines.scale.setScalar(1.016);
       bpLines.frustumCulled = true;
       blueprintGroup.add(bpLines);
 
@@ -426,6 +534,14 @@ export function createActJet(ctx = {}) {
     const rotor = new THREE.Group();
     rotor.position.set(0, 0, 1.12);
     ng.add(rotor);
+
+    // Front-axis cool-silver intake fill light (active during Beat 12 crack inspection)
+    let intakeFillLight = null;
+    if (isLeftHero) {
+      intakeFillLight = new THREE.PointLight(0xe2e8f0, 0, 12);
+      intakeFillLight.position.set(0, 0.12, 2.6);
+      ng.add(intakeFillLight);
+    }
 
     const spinnerGeo = new THREE.ConeGeometry(0.24, 0.62, 24);
     spinnerGeo.rotateX(Math.PI / 2);
@@ -469,22 +585,24 @@ export function createActJet(ctx = {}) {
       heroBlade.frustumCulled = true;
       heroBladeGroup.add(heroBlade);
 
-      // Jagged glowing amber/red micro-fatigue crack near blade root
+      // Jagged glowing amber/red micro-fatigue crack near blade root (proud of front face)
       const crackPts = [
-        new THREE.Vector3(-0.075, 0.14, 0.025),
-        new THREE.Vector3(-0.032, 0.17, 0.026),
-        new THREE.Vector3(0.005, 0.155, 0.026),
-        new THREE.Vector3(0.048, 0.195, 0.026),
-        new THREE.Vector3(0.078, 0.185, 0.025),
+        new THREE.Vector3(-0.085, 0.16, 0.09),
+        new THREE.Vector3(-0.036, 0.20, 0.092),
+        new THREE.Vector3(0.008, 0.18, 0.092),
+        new THREE.Vector3(0.054, 0.225, 0.092),
+        new THREE.Vector3(0.088, 0.21, 0.09),
       ];
       const crackCurve = new THREE.CatmullRomCurve3(crackPts);
-      const crackGeo = new THREE.TubeGeometry(crackCurve, 18, 0.011, 6, false);
+      const crackGeo = new THREE.TubeGeometry(crackCurve, 18, 0.014, 6, false);
       crackMat = new THREE.MeshBasicMaterial({
-        color: 0xff3b1f,
+        color: 0xff5500,
         transparent: true,
         opacity: 0.0,
+        depthTest: false,
       });
       const crackMesh = new THREE.Mesh(crackGeo, crackMat);
+      crackMesh.renderOrder = 10;
       crackMesh.frustumCulled = true;
       heroBladeGroup.add(crackMesh);
 
@@ -496,7 +614,7 @@ export function createActJet(ctx = {}) {
       rotor.add(heroBladeGroup);
     }
 
-    return { ng, cowlMat, lipMat, bpShellMat, bpEdgesMat, rotor, heroBladeGroup, crackMat };
+    return { ng, cowlMat, lipMat, bpShellMat, bpEdgesMat, rotor, heroBladeGroup, crackMat, intakeFillLight };
   }
 
   const leftEngine = buildTurbofan(1, true); // Port side (+X)
@@ -508,26 +626,52 @@ export function createActJet(ctx = {}) {
   const strutMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.28 });
   const tireMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.92, metalness: 0.05 });
 
-  function buildGearLeg(x, z, wheelRadius = 0.24) {
+  function buildGearLeg(x, z, wheelRadius = 0.24, isNose = false) {
     const leg = new THREE.Group();
     leg.position.set(x, -1.05, z);
-    const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.92, 12), strutMat);
-    strut.position.set(0, -0.46, 0);
-    leg.add(strut);
 
-    for (const side of [-0.14, 0.14]) {
+    // Upper outer oleo barrel + lower chrome piston strut
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.062, 0.52, 12), strutMat);
+    barrel.position.set(0, -0.26, 0);
+    barrel.castShadow = true;
+    leg.add(barrel);
+
+    const piston = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.46, 12), chromeMat);
+    piston.position.set(0, -0.68, 0);
+    piston.castShadow = true;
+    leg.add(piston);
+
+    // Oleo torque-link collar
+    const collar = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.14, 0.16), strutMat);
+    collar.position.set(0, -0.52, -0.08);
+    collar.rotation.x = 0.45;
+    leg.add(collar);
+
+    // Open gear bay door
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.52, isNose ? 0.68 : 0.92), hullMat);
+    door.position.set(x === 0 ? 0.28 : Math.sign(x) * 0.34, -0.18, 0);
+    door.rotation.z = x === 0 ? -0.18 : Math.sign(x) * -0.24;
+    door.castShadow = true;
+    leg.add(door);
+
+    for (const side of [-0.15, 0.15]) {
       const wheel = new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius, wheelRadius, 0.14, 18), tireMat);
       wheel.rotation.z = Math.PI / 2;
       wheel.position.set(side, -0.92, 0);
       wheel.castShadow = true;
       leg.add(wheel);
+
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius * 0.45, wheelRadius * 0.45, 0.155, 12), chromeMat);
+      hub.rotation.z = Math.PI / 2;
+      hub.position.set(side, -0.92, 0);
+      leg.add(hub);
     }
     return leg;
   }
 
-  const noseGear = buildGearLeg(0, 4.9, 0.18);
-  const leftGear = buildGearLeg(1.75, -0.65, 0.28);
-  const rightGear = buildGearLeg(-1.75, -0.65, 0.28);
+  const noseGear = buildGearLeg(0, 4.9, 0.18, true);
+  const leftGear = buildGearLeg(1.75, -0.65, 0.28, false);
+  const rightGear = buildGearLeg(-1.75, -0.65, 0.28, false);
   gearGroup.add(noseGear, leftGear, rightGear);
   aircraft.add(gearGroup);
 
@@ -602,6 +746,29 @@ export function createActJet(ctx = {}) {
   edgeLights.instanceMatrix.needsUpdate = true;
   centerLights.instanceMatrix.needsUpdate = true;
   runwayGroup.add(edgeLights, centerLights);
+
+  // Soft contact shadow planes under fuselage & landing gear
+  const contactTex = ctx.createContactShadowTexture ? ctx.createContactShadowTexture() : null;
+  const contactShadowMat = new THREE.MeshBasicMaterial({
+    color: 0x000000,
+    map: contactTex || null,
+    transparent: true,
+    opacity: 0.0,
+    depthWrite: false,
+  });
+  const fuseShadow = new THREE.Mesh(new THREE.PlaneGeometry(15.5, 16.5), contactShadowMat);
+  fuseShadow.rotation.x = -Math.PI / 2;
+  fuseShadow.position.set(0, runwayY + 0.032, -0.4);
+  runwayGroup.add(fuseShadow);
+
+  const gearShadowGeo = new THREE.PlaneGeometry(1.4, 1.4);
+  gearShadowGeo.rotateX(-Math.PI / 2);
+  const gearShadowMat = contactShadowMat.clone();
+  for (const [gx, gz] of [[0, 4.9], [1.75, -0.65], [-1.75, -0.65]]) {
+    const gs = new THREE.Mesh(gearShadowGeo, gearShadowMat);
+    gs.position.set(gx, runwayY + 0.038, gz);
+    runwayGroup.add(gs);
+  }
   group.add(runwayGroup);
 
   // --- Golden-Hour Sky Backdrop Dome (Act 5) ---
@@ -638,7 +805,7 @@ export function createActJet(ctx = {}) {
   skyDome.frustumCulled = false;
   group.add(skyDome);
 
-  // --- Golden-Hour Cloud Wisps (Acts 5A-5B) ---
+  // --- Golden-Hour Soft Cloud Wisps (Beat 9) ---
   const cloudGroup = new THREE.Group();
   const cloudMat = ctx.createSSSCloudMaterial
     ? ctx.createSSSCloudMaterial()
@@ -709,23 +876,27 @@ export function createActJet(ctx = {}) {
     }
 
     // --- Aircraft Motion, Gear & Pitch Choreography ---
-    const tLanding = smoothstep(0.61, 0.665, p);
-    const tGear = smoothstep(0.605, 0.635, p);
+    const tLanding = smoothstep(0.59, 0.648, p);
+    const tGear = smoothstep(0.585, 0.615, p);
     const gearScale = Math.max(0.001, tGear);
     gearGroup.visible = tGear > 0.01;
     gearGroup.scale.set(1, gearScale, 1);
+
+    // Update contact shadow opacity on runway
+    contactShadowMat.opacity = contactTex ? tLanding * 0.42 : tLanding * 0.18;
+    gearShadowMat.opacity = contactTex ? tLanding * 0.58 : tLanding * 0.25;
 
     // Subtle airborne altitude -> smooth runway touchdown
     const cruiseY = 1.6 + Math.sin(time * 1.4) * 0.08;
     const altY = lerp(cruiseY, 0.0, tLanding);
     // Anticipation flare nose-up right before touchdown, then level on tarmac
-    const flare = Math.sin(clamp01((p - 0.625) / 0.04) * Math.PI) * -0.095;
+    const flare = Math.sin(clamp01((p - 0.605) / 0.04) * Math.PI) * -0.095;
     const roll = Math.sin(time * 0.9) * 0.025 * (1 - tLanding);
     aircraft.position.set(0, altY, 0);
     aircraft.rotation.set(flare, 0, roll);
 
-    // Brief tire-touch smoke puff right at touchdown (p ~ 0.655)
-    if (!touchdownPuffed && p >= 0.652 && ctx.particles?.spawn) {
+    // Brief tire-touch smoke puff right at touchdown (p ~ 0.638)
+    if (!touchdownPuffed && p >= 0.638 && ctx.particles?.spawn) {
       touchdownPuffed = true;
       for (const sx of [-1.75, 1.75]) {
         for (let k = 0; k < 10; k++) {
@@ -740,12 +911,12 @@ export function createActJet(ctx = {}) {
       }
     }
 
-    // --- Rotor Spin & Blueprint Transition (Act 6) ---
-    const tBlueprint = smoothstep(0.675, 0.725, p);
-    const tInspect = smoothstep(0.71, 0.75, p);
+    // --- Rotor Spin & Separate Blueprint (Beat 11) vs Blade Crack (Beat 12) ---
+    const tBlueprint = smoothstep(0.652, 0.688, p);
+    const tInspect = smoothstep(0.70, 0.735, p);
 
-    // High RPM in flight, decelerates cleanly to slow-motion inspection in Act 6
-    const rotorSpeed = lerp(18.0, 0.35, tBlueprint);
+    // High RPM in flight, decelerates cleanly to slow-motion inspection in Beat 12
+    const rotorSpeed = lerp(18.0, 0.32, tBlueprint);
     rotorAngle += dt * rotorSpeed;
     // Gently lock hero blade near top (angle 0) during deep crack inspection
     if (tInspect > 0.2) {
@@ -755,18 +926,23 @@ export function createActJet(ctx = {}) {
     leftEngine.rotor.rotation.z = rotorAngle;
     rightEngine.rotor.rotation.z = -rotorAngle * 0.96;
 
-    // Cross-fade left nacelle into cyan CAD wireframe blueprint
-    leftEngine.cowlMat.opacity = lerp(1.0, 0.14, tBlueprint);
-    leftEngine.lipMat.opacity = lerp(1.0, 0.25, tBlueprint);
-    if (leftEngine.bpShellMat) leftEngine.bpShellMat.opacity = tBlueprint * 0.16;
-    if (leftEngine.bpEdgesMat) leftEngine.bpEdgesMat.opacity = tBlueprint * 0.92;
+    // Cross-fade left nacelle into cyan CAD wireframe blueprint (Beat 11)
+    hullMat.roughness = lerp(0.24, 0.58, tBlueprint);
+    hullMat.clearcoat = lerp(0.85, 0.15, tBlueprint);
+    leftEngine.cowlMat.opacity = lerp(1.0, 0.08, tBlueprint);
+    leftEngine.cowlMat.depthWrite = tBlueprint < 0.25;
+    leftEngine.lipMat.opacity = lerp(1.0, 0.22, tBlueprint);
+    leftEngine.lipMat.depthWrite = tBlueprint < 0.25;
+    if (leftEngine.bpShellMat) leftEngine.bpShellMat.opacity = tBlueprint * 0.22;
+    if (leftEngine.bpEdgesMat) leftEngine.bpEdgesMat.opacity = tBlueprint * 0.98;
+    if (leftEngine.intakeFillLight) leftEngine.intakeFillLight.intensity = lerp(0, 3.0, tInspect);
 
-    // Hero Blade Fatigue Crack Illumination & Acoustic Vibration
-    const crackIntensity = smoothstep(0.695, 0.735, p);
+    // Hero Blade Fatigue Crack Illumination & Acoustic Vibration (Beat 12)
+    const crackIntensity = smoothstep(0.705, 0.735, p);
     const pulse = 0.7 + 0.3 * Math.sin(time * 8.5);
     if (leftEngine.crackMat) {
       leftEngine.crackMat.opacity = crackIntensity;
-      leftEngine.crackMat.color.setHex(pulse > 0.82 ? 0xffaa00 : 0xff2a1a);
+      leftEngine.crackMat.color.setHex(pulse > 0.82 ? 0xff5500 : 0xff2222);
     }
     if (leftEngine.heroBladeGroup) {
       const vib = crackIntensity * Math.sin(time * 42.0) * 0.008;
@@ -774,7 +950,7 @@ export function createActJet(ctx = {}) {
     }
 
     // Periodic expanding acoustic shockwave rings synced to blade crack
-    if (crackIntensity > 0.6 && ctx.shockwaves?.trigger && time - lastShockTime > 1.15) {
+    if (crackIntensity > 0.55 && ctx.shockwaves?.trigger && time - lastShockTime > 1.15) {
       lastShockTime = time;
       tmpWorldPos.set(2.55, altY - 0.88, 1.72);
       ctx.shockwaves.trigger(tmpWorldPos, new THREE.Vector3(0, 0, 1), 0xff4d2e, 1.25, 0.95);
@@ -784,53 +960,61 @@ export function createActJet(ctx = {}) {
     const strobeOn = Math.sin(time * 9.0) > 0.7;
     tailBeaconMat.color.setHex(strobeOn ? 0xffffff : 0x334155);
 
-    // --- Camera Choreography (Acts 5A, 5B, 5C, 6) ---
-    if (p < 0.56) {
-      // Act 5A: Top-down bird's-eye aerial transition (pulled back to frame full wingspan)
-      const t = smoothstep(0.50, 0.56, p);
-      tmpCamPos.set(lerp(1.5, 0.0, t), lerp(34.0, 26.0, t), lerp(-4.0, 6.0, t));
-      tmpCamTarget.set(0, altY, 0.2);
+    // --- Camera Choreography (Beats 9, 10, 11, 12 at 0.54, 0.61, 0.67, 0.73) ---
+    if (p < 0.59) {
+      // Beat 9 (p = 0.54): Top-Down -> Front Airborne Pan over golden-hour volumetric cloud sea
+      const t = smoothstep(0.50, 0.585, p);
+      tmpCamPos.set(lerp(1.5, 9.5, t), lerp(34.0, 3.8, t), lerp(-4.0, 26.5, t));
+      tmpCamTarget.set(0, altY, 0.4);
       ctx.setGrade?.({ warmth: 0.75, bloom: 0.35, dofBlur: 0.0, exposure: 1.08 });
       ctx.accentLight?.color?.setHex(0xffb454);
-    } else if (p < 0.61) {
-      // Act 5B: Smooth orbital pan down to front-facing airborne hero shot (full silhouette)
-      const t = smoothstep(0.56, 0.61, p);
-      tmpCamPos.set(lerp(0.0, 9.5, t), lerp(26.0, 3.8, t), lerp(6.0, 26.5, t));
-      tmpCamTarget.set(0, altY, 0.5);
-      ctx.setGrade?.({ warmth: 0.75, bloom: 0.35, dofBlur: 0.0, exposure: 1.08 });
-    } else if (p < 0.67) {
-      // Act 5C: Slow runway landing side-front 3/4 shot
-      const t = smoothstep(0.61, 0.67, p);
+      ctx.setHudOverlay?.('blade-callout', 0);
+    } else if (p < 0.655) {
+      // Beat 10 (p = 0.61): Gear Extend, Flare & Slow Runway Landing
+      const t = smoothstep(0.59, 0.655, p);
       tmpCamPos.set(lerp(9.5, 11.2, t), lerp(3.8, 0.9, t), lerp(26.5, 14.5, t));
       tmpCamTarget.set(0, lerp(altY, -0.35, t), 0.2);
       ctx.setGrade?.({ warmth: lerp(0.75, 0.35, t), bloom: 0.36, dofBlur: 0.02, exposure: 1.06 });
-    } else {
-      // Act 6: Tight blueprint zoom onto Left Engine (+X) -> Hero Blade Root Crack
-      // Lower & slightly forward of wing leading edge so wing stays clear of upper frame
-      const t = smoothstep(0.67, 0.76, p);
-      tmpCamPos.set(
-        lerp(11.2, 2.55, t),
-        lerp(0.9, altY - 1.18, t),
-        lerp(14.5, 3.85, t)
-      );
-      tmpCamTarget.set(
-        lerp(0.0, 2.55, t),
-        lerp(-0.35, altY - 0.95, t),
-        lerp(0.2, 1.65, t)
-      );
+      ctx.setHudOverlay?.('blade-callout', 0);
+    } else if (p < 0.705) {
+      // Beat 11 (p = 0.67): SEPARATE Plane Blueprint Tap (side profile of left turbofan + pylon)
+      const t = smoothstep(0.655, 0.695, p);
+      tmpCamPos.set(lerp(11.2, 5.8, t), lerp(0.9, altY - 0.95, t), lerp(14.5, 4.4, t));
+      tmpCamTarget.set(lerp(0.0, 2.55, t), lerp(-0.35, altY - 1.02, t), lerp(0.2, 0.65, t));
       ctx.setGrade?.({
-        warmth: lerp(0.35, -0.55, tBlueprint),
-        bloom: lerp(0.36, 0.38, tBlueprint),
-        dofBlur: 0.02 * t,
-        exposure: 1.04,
+        warmth: lerp(0.35, -0.5, t),
+        bloom: 0.22,
+        dofBlur: 0.01 * t,
+        exposure: 1.08,
       });
       if (ctx.accentLight) {
-        ctx.accentLight.color.setHex(crackIntensity > 0.4 ? 0xff4d2e : 0x38bdf8);
-        ctx.accentLight.position.set(2.55, altY - 0.85, 3.2);
+        ctx.accentLight.color.setHex(0x38bdf8);
+        ctx.accentLight.position.set(5.2, altY - 1.6, 3.6);
       }
+      ctx.setHudOverlay?.('blade-callout', 0);
+    } else {
+      // Beat 12 (p = 0.73): SEPARATE Blade Crack Zoom Tap (calm spinner bloom, crisp titanium blades)
+      const lp = smoothstep(0.705, 0.735, p);
+      tmpCamPos.set(
+        lerp(5.8, 2.82, lp),
+        lerp(altY - 0.95, altY - 1.12, lp),
+        lerp(4.4, 4.35, lp)
+      );
+      tmpCamTarget.set(2.55, altY - 0.92, lerp(0.65, 1.45, lp));
+      ctx.setGrade?.({
+        warmth: -0.35,
+        bloom: lerp(0.22, 0.16, lp),
+        dofBlur: 0.015 * lp,
+        exposure: 1.08,
+      });
+      if (ctx.accentLight) {
+        ctx.accentLight.color.setHex(0xffe0c2);
+        ctx.accentLight.position.set(3.8, altY - 0.2, 4.0);
+      }
+      ctx.setHudOverlay?.('blade-callout', lp);
     }
 
-    ctx.setCamera?.(tmpCamPos, tmpCamTarget, p > 0.67 ? 42 : 46);
+    ctx.setCamera?.(tmpCamPos, tmpCamTarget, p > 0.705 ? 40 : p > 0.655 ? 42 : 46);
   }
 
   return { group, update };

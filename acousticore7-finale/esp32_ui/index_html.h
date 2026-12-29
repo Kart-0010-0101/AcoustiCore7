@@ -1,5 +1,5 @@
 // Auto-generated from web_studio/public/{index.html,css/workstation.css,js/dashboard.js}
-// Strict 12-column precision workstation build for ESP32-C3 SoftAP
+// Swiss x Retro Pixel-Game x HUD build for ESP32-C3 SoftAP
 #pragma once
 #include <pgmspace.h>
 static const char INDEX_HTML[] PROGMEM = R"AC7HTML(
@@ -8,24 +8,27 @@ static const char INDEX_HTML[] PROGMEM = R"AC7HTML(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AcoustiCore-7 · Artix-7 Acoustic Workstation</title>
+<title>AcoustiCore-7 · Artix-7 Acoustic HUD</title>
 <style>
 :root {
   --bg: #07090d;
   --surf: #0f131a;
   --surf2: #151b24;
   --surf3: #1b2330;
-  --line: rgba(255, 255, 255, 0.08);
-  --line-hi: rgba(255, 255, 255, 0.14);
+  --line: rgba(255, 255, 255, 0.10);
+  --line-hi: rgba(255, 255, 255, 0.18);
   --t1: #f4f6f9;
   --t2: #94a3b8;
-  --t3: #5b6678;
+  --t3: #64748b;
   --acc: #38bdf8;
   --warn: #f59e0b;
   --err: #ef4444;
   --ok: #22c55e;
+  --px-shadow: 2px 2px 0 rgba(0, 0, 0, 0.65);
+  --px-shadow-sm: 1px 1px 0 rgba(0, 0, 0, 0.65);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
+
 *,
 *::before,
 *::after {
@@ -33,6 +36,7 @@ static const char INDEX_HTML[] PROGMEM = R"AC7HTML(
   font-family: 'Space Grotesk';
   font-variant-numeric: tabular-nums;
 }
+
 html,
 body {
   margin: 0;
@@ -47,6 +51,7 @@ body {
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }
+
 button,
 a,
 kbd {
@@ -54,67 +59,134 @@ kbd {
   font-variant-numeric: tabular-nums;
   color: inherit;
 }
+
+/* =========================================================================
+   Strict 12-Column Swiss Locked Desktop Grid (100vh, min-height 760px)
+   ========================================================================= */
 .shell {
   width: 100%;
   height: 100vh;
   min-height: 760px;
-  padding: 12px;
+  padding: 10px;
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   grid-template-rows: 56px 88px minmax(0, 1fr);
-  gap: 12px;
+  gap: 10px;
   overflow: hidden;
 }
+
+.idx {
+  color: var(--acc);
+  font-weight: 600;
+  margin-right: 6px;
+  letter-spacing: 0.04em;
+}
+
+.idx-head {
+  color: var(--acc);
+  font-weight: 600;
+  margin-right: 6px;
+  letter-spacing: 0.05em;
+}
+
+.hud-mini {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--t2);
+  white-space: nowrap;
+}
+
+/* =========================================================================
+   Row 1: Command Bar (56px, span 12)
+   ========================================================================= */
 .topbar {
   grid-column: span 12;
   height: 56px;
-  padding: 0 16px;
+  padding: 0 14px;
   background: var(--surf);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 2px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   min-width: 0;
 }
+
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
   white-space: nowrap;
 }
+
 .brand-mark {
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  background: var(--surf2);
-  border: 1px solid var(--line-hi);
+  width: 26px;
+  height: 26px;
+  border-radius: 2px;
+  background: var(--bg);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  box-shadow: var(--px-shadow);
   color: var(--acc);
   display: grid;
   place-items: center;
   flex: none;
 }
+
 .brand-name {
-  font-size: 16px;
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 700;
   line-height: 1;
   letter-spacing: -0.01em;
   color: var(--t1);
 }
+
 .brand-divider {
   width: 1px;
-  height: 16px;
+  height: 14px;
   background: var(--line-hi);
   flex: none;
 }
+
 .brand-meta {
-  font-size: 12px;
-  font-weight: 400;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
   color: var(--t2);
   white-space: nowrap;
 }
+
+.hud-tag {
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 1px;
+  border: 1px solid var(--line-hi);
+  background: var(--bg);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 18px;
+  color: var(--t2);
+  white-space: nowrap;
+}
+
+.hud-tag.ok {
+  border-color: rgba(34, 197, 94, 0.5);
+  color: var(--ok);
+}
+
+.hud-tag.warn {
+  border-color: rgba(245, 158, 11, 0.5);
+  color: var(--warn);
+}
+
+.hud-tag.err {
+  border-color: rgba(239, 68, 68, 0.6);
+  color: var(--err);
+}
+
 .nav-right {
   display: flex;
   align-items: center;
@@ -122,82 +194,111 @@ kbd {
   flex: none;
   white-space: nowrap;
 }
+
 .nav-link {
-  height: 32px;
-  padding: 0 12px;
-  border-radius: 8px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--t2);
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 2px;
+  border: 1px solid var(--line);
+  background: var(--surf2);
+  box-shadow: var(--px-shadow);
+  color: var(--t1);
   font-size: 12px;
   font-weight: 500;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  transition: color 140ms var(--ease), background-color 140ms var(--ease), border-color 140ms var(--ease);
+  transition: border-color 120ms var(--ease), background-color 120ms var(--ease), transform 60ms linear, box-shadow 60ms linear;
 }
+
 .nav-link:hover {
-  color: var(--t1);
-  background: var(--surf2);
-  border-color: var(--line);
+  background: var(--surf3);
+  border-color: var(--line-hi);
 }
+
+.nav-link:active {
+  transform: translate(1px, 1px);
+  box-shadow: var(--px-shadow-sm);
+}
+
 .nav-link:focus-visible {
   outline: 2px solid var(--acc);
   outline-offset: 2px;
 }
+
 .status-pill {
-  height: 32px;
-  padding: 0 12px;
-  border-radius: 8px;
-  background: var(--surf2);
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 2px;
+  background: var(--bg);
   border: 1px solid var(--line);
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   color: var(--t2);
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   white-space: nowrap;
 }
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+
+.px-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 0;
   background: var(--t3);
   flex: none;
 }
-.dot.acc { background: var(--acc); }
-.dot.ok { background: var(--ok); }
-.dot.warn { background: var(--warn); }
-.dot.err { background: var(--err); }
+
+.px-dot.acc { background: var(--acc); }
+.px-dot.ok { background: var(--ok); }
+.px-dot.warn { background: var(--warn); }
+.px-dot.err { background: var(--err); }
+
+/* =========================================================================
+   Row 2: Stat Cards (88px, 4 equal span-3 cards, locked 3-row baseline)
+   ========================================================================= */
 .stat-card {
   grid-column: span 3;
   height: 88px;
-  padding: 12px 16px;
+  padding: 11px 14px;
   background: var(--surf);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 2px;
   display: grid;
-  grid-template-rows: 16px 32px 16px;
+  grid-template-rows: 16px 30px 18px;
   align-content: space-between;
   min-width: 0;
   overflow: hidden;
-  transition: border-color 160ms var(--ease), background-color 160ms var(--ease);
+  transition: border-color 140ms var(--ease), background-color 140ms var(--ease);
 }
+
 .stat-card.fault {
-  border-color: rgba(239, 68, 68, 0.48);
-  background: #171015;
+  border-color: rgba(239, 68, 68, 0.58);
+  background: #140d11;
 }
+
 .stat-card.fault .stat-value {
   color: var(--err);
 }
+
 .stat-card.healthy {
-  border-color: rgba(34, 197, 94, 0.28);
+  border-color: rgba(34, 197, 94, 0.36);
 }
+
 .stat-card.healthy .stat-value {
   color: var(--ok);
 }
+
+.stat-card.learning {
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.stat-card.learning .stat-value {
+  color: var(--warn);
+}
+
 .stat-top {
   display: flex;
   align-items: center;
@@ -206,47 +307,101 @@ kbd {
   height: 16px;
   min-width: 0;
 }
+
 .stat-label {
-  font-size: 12px;
-  font-weight: 400;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   color: var(--t2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .stat-right {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--t2);
-  white-space: nowrap;
   flex: none;
 }
+
 .stat-value {
-  font-size: 28px;
-  font-weight: 500;
-  line-height: 32px;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 30px;
   letter-spacing: -0.02em;
   color: var(--t1);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .stat-sub {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 400;
-  line-height: 16px;
+  line-height: 18px;
   color: var(--t3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* 8-Block Retro Pixel F1..F8 Persistence Meter inside Spectral Distance Card */
+.persist-row {
+  height: 18px;
+  display: flex;
+  align-items: center;
+}
+
+.persist-meter {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.p-blk {
+  height: 15px;
+  border-radius: 1px;
+  background: var(--bg);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 13px;
+  text-align: center;
+  color: var(--t3);
+  transition: background-color 90ms linear, border-color 90ms linear, color 90ms linear;
+}
+
+.p-blk.on-cyan {
+  background: rgba(56, 189, 248, 0.24);
+  border-color: var(--acc);
+  color: var(--t1);
+  box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.7);
+}
+
+.p-blk.on-warn {
+  background: rgba(245, 158, 11, 0.28);
+  border-color: var(--warn);
+  color: #fde68a;
+  box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.7);
+}
+
+.p-blk.on-err {
+  background: rgba(239, 68, 68, 0.34);
+  border-color: var(--err);
+  color: #fecaca;
+  box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.7);
+}
+
+/* =========================================================================
+   Retro Pixel-Shadow Tactile Controls
+   ========================================================================= */
 .btn {
   appearance: none;
-  height: 32px;
-  padding: 0 12px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 2px;
+  border: 1px solid var(--line-hi);
   background: var(--surf2);
+  box-shadow: var(--px-shadow);
   color: var(--t2);
   font-size: 12px;
   font-weight: 500;
@@ -257,129 +412,198 @@ kbd {
   justify-content: center;
   gap: 6px;
   white-space: nowrap;
-  transition: color 140ms var(--ease), background-color 140ms var(--ease), border-color 140ms var(--ease), transform 80ms var(--ease);
+  transition: color 120ms var(--ease), background-color 120ms var(--ease), border-color 120ms var(--ease), transform 60ms linear, box-shadow 60ms linear;
 }
+
 .btn:hover {
   color: var(--t1);
   background: var(--surf3);
-  border-color: var(--line-hi);
+  border-color: rgba(255, 255, 255, 0.28);
 }
+
 .btn:active {
-  transform: scale(0.98);
+  transform: translate(1px, 1px);
+  box-shadow: var(--px-shadow-sm);
 }
+
 .btn:focus-visible {
   outline: 2px solid var(--acc);
   outline-offset: 2px;
 }
-.btn-sm {
-  height: 32px;
-  padding: 0 12px;
-}
+
 .btn-xs {
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 6px;
-  font-size: 12px;
+  height: 26px;
+  padding: 0 9px;
+  font-size: 11px;
+  font-weight: 500;
 }
+
 .btn-primary {
-  height: 32px;
-  padding: 0 14px;
+  height: 30px;
+  padding: 0 12px;
   background: var(--acc);
-  border-color: var(--acc);
+  border-color: #7dd3fc;
   color: #07090d;
-  font-weight: 600;
+  font-weight: 700;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.8);
 }
+
 .btn-primary:hover {
   background: #67d0fb;
-  border-color: #67d0fb;
+  border-color: #bae6fd;
   color: #07090d;
 }
+
 .seg {
   display: inline-flex;
   align-items: center;
   gap: 2px;
   padding: 2px;
-  height: 32px;
-  border-radius: 8px;
+  height: 30px;
+  border-radius: 2px;
   background: var(--bg);
   border: 1px solid var(--line);
   flex: none;
 }
+
 .seg-btn {
   appearance: none;
-  height: 26px;
-  padding: 0 10px;
-  border-radius: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 1px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--t2);
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 11px;
+  font-weight: 600;
   line-height: 1;
+  letter-spacing: 0.02em;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   white-space: nowrap;
-  transition: color 140ms var(--ease), background-color 140ms var(--ease), border-color 140ms var(--ease);
+  transition: color 120ms var(--ease), background-color 120ms var(--ease), border-color 120ms var(--ease), transform 60ms linear;
 }
+
 .seg-btn:hover {
   color: var(--t1);
 }
+
 .seg-btn.active {
   background: var(--surf2);
-  border-color: var(--line-hi);
+  border-color: rgba(56, 189, 248, 0.45);
   color: var(--t1);
+  box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.65);
 }
+
+.seg-btn:active {
+  transform: translate(1px, 1px);
+}
+
 .seg-btn:focus-visible {
   outline: 2px solid var(--acc);
   outline-offset: 1px;
 }
+
 .swatch {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 0;
   flex: none;
 }
+
 .sw-0 { background: var(--err); }
 .sw-1 { background: var(--acc); }
 .sw-2 { background: var(--warn); }
 .sw-3 { background: #fb7185; }
+
 .kbd {
   display: inline-grid;
   place-items: center;
-  min-width: 20px;
-  height: 18px;
+  min-width: 19px;
+  height: 17px;
   padding: 0 4px;
-  border-radius: 4px;
+  border-radius: 1px;
   background: var(--bg);
   border: 1px solid var(--line-hi);
-  font-size: 11px;
-  font-weight: 500;
+  box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.7);
+  font-size: 10px;
+  font-weight: 600;
   line-height: 1;
   color: var(--t2);
 }
+
+/* =========================================================================
+   Futuristic HUD 6px Corner Targeting Brackets + 2% CRT Viewport Scanlines
+   (strictly inside canvas viewports — never over text cards!)
+   ========================================================================= */
+.canvas-wrap,
+.radar-wrap {
+  position: relative;
+}
+
+.canvas-wrap::before,
+.radar-wrap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  background:
+    linear-gradient(var(--acc), var(--acc)) top left / 6px 1px no-repeat,
+    linear-gradient(var(--acc), var(--acc)) top left / 1px 6px no-repeat,
+    linear-gradient(var(--acc), var(--acc)) top right / 6px 1px no-repeat,
+    linear-gradient(var(--acc), var(--acc)) top right / 1px 6px no-repeat,
+    linear-gradient(var(--acc), var(--acc)) bottom left / 6px 1px no-repeat,
+    linear-gradient(var(--acc), var(--acc)) bottom left / 1px 6px no-repeat,
+    linear-gradient(var(--acc), var(--acc)) bottom right / 6px 1px no-repeat,
+    linear-gradient(var(--acc), var(--acc)) bottom right / 1px 6px no-repeat;
+  opacity: 0.72;
+}
+
+.canvas-wrap::after,
+.radar-wrap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.02) 0px,
+    rgba(255, 255, 255, 0.02) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+/* =========================================================================
+   Row 3 Left (span 8): Primary Spectral Analyzer Card (01 / SPECTRUM)
+   ========================================================================= */
 .analyzer-card {
   grid-column: span 8;
   min-height: 0;
   min-width: 0;
   background: var(--surf);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 2px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
+
 .analyzer-head {
   flex: none;
-  min-height: 52px;
-  padding: 8px 16px;
+  min-height: 48px;
+  padding: 8px 14px;
   border-bottom: 1px solid var(--line);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
 }
+
 .head-left,
 .head-right {
   display: flex;
@@ -388,28 +612,32 @@ kbd {
   min-width: 0;
   flex-wrap: nowrap;
 }
+
 .panel-title {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   color: var(--t1);
   white-space: nowrap;
 }
+
 .panel-meta {
-  font-size: 12px;
-  font-weight: 400;
+  font-size: 11px;
+  font-weight: 500;
   color: var(--t2);
   white-space: nowrap;
 }
+
 .analyzer-stage {
-  position: relative;
   flex: 1 1 0%;
   min-height: 220px;
-  margin: 12px 16px;
-  border-radius: 8px;
+  margin: 10px 14px;
+  border-radius: 1px;
   background: var(--bg);
   border: 1px solid var(--line);
   overflow: hidden;
 }
+
 .spec-layer {
   position: absolute;
   inset: 0;
@@ -418,57 +646,70 @@ kbd {
   touch-action: none;
   user-select: none;
 }
+
 .spec-layer[hidden] {
   display: none;
 }
+
 #specCanvas {
   display: block;
   width: 100%;
   height: 100%;
   cursor: crosshair;
 }
+
 .hover-readout {
   position: absolute;
   top: 8px;
   right: 28px;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: 6px;
-  background: rgba(15, 19, 26, 0.92);
-  border: 1px solid var(--line);
-  font-size: 11px;
-  font-weight: 400;
-  line-height: 20px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 1px;
+  background: rgba(15, 19, 26, 0.94);
+  border: 1px solid var(--line-hi);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 18px;
   color: var(--t2);
   pointer-events: none;
   white-space: nowrap;
+  z-index: 5;
 }
+
 .spec-3d-fallback {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
-  font-size: 13px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
   color: var(--t2);
   pointer-events: none;
 }
+
 .spec-3d-fallback[hidden] {
   display: none;
 }
+
+/* Analyzer Footer: Presets + Reset + Segmented Pixel Band Energy Meters */
 .analyzer-foot {
   flex: none;
-  padding: 12px 16px;
+  padding: 10px 14px;
   border-top: 1px solid var(--line);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
+
 .preset-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
+
 .preset-list {
   display: flex;
   align-items: center;
@@ -476,244 +717,371 @@ kbd {
   flex-wrap: nowrap;
   overflow: hidden;
 }
+
 .preset-lbl {
-  font-size: 12px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
   color: var(--t3);
-  margin-right: 4px;
+  margin-right: 2px;
   white-space: nowrap;
 }
+
 .band-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
+
 .band-cell {
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--surf2);
+  padding: 7px 10px;
+  border-radius: 1px;
+  background: var(--bg);
   border: 1px solid var(--line);
   display: flex;
   flex-direction: column;
   gap: 6px;
   min-width: 0;
 }
+
 .band-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: 11px;
   color: var(--t2);
-  line-height: 16px;
+  line-height: 14px;
 }
+
 .band-pct {
   color: var(--t1);
-  font-weight: 500;
+  font-weight: 600;
 }
+
 .band-track {
-  height: 4px;
+  height: 6px;
   width: 100%;
-  border-radius: 2px;
-  background: var(--bg);
+  border-radius: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.07) 0px,
+    rgba(255, 255, 255, 0.07) 6px,
+    transparent 6px,
+    transparent 8px
+  );
   overflow: hidden;
 }
+
 .band-fill {
   height: 100%;
   width: 0%;
-  background: var(--acc);
-  border-radius: 2px;
-  transform-origin: left center;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--acc) 0px,
+    var(--acc) 6px,
+    transparent 6px,
+    transparent 8px
+  );
 }
+
 .band-fill.fill-warn {
-  background: var(--warn);
+  background: repeating-linear-gradient(
+    90deg,
+    var(--warn) 0px,
+    var(--warn) 6px,
+    transparent 6px,
+    transparent 8px
+  );
 }
+
+/* =========================================================================
+   Row 3 Right (span 4): Flush Stacked Radar (1.05) + Console (0.95)
+   ========================================================================= */
 .side-stack {
   grid-column: span 4;
   min-height: 0;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   overflow: hidden;
 }
+
 .side-panel {
   min-height: 0;
   min-width: 0;
   background: var(--surf);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 2px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
+
 .radar-panel {
   flex: 1.05 1 0%;
 }
+
 .console-panel {
   flex: 0.95 1 0%;
 }
+
 .panel-head {
   flex: none;
   height: 44px;
-  padding: 0 16px;
+  padding: 0 14px;
   border-bottom: 1px solid var(--line);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
+
+.console-head-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Animated Core-7 16x16 Pixel Mascot Badge */
+.mascot-badge {
+  height: 34px;
+  padding: 0 6px 0 3px;
+  border-radius: 2px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mascot-badge.ok {
+  border-color: rgba(56, 189, 248, 0.45);
+}
+
+.mascot-badge.lrn {
+  border-color: rgba(245, 158, 11, 0.55);
+}
+
+.mascot-badge.alm {
+  border-color: rgba(239, 68, 68, 0.65);
+}
+
+#mascotCanvas {
+  width: 28px;
+  height: 28px;
+  display: block;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: pixelated;
+}
+
+.mascot-state {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--t2);
+}
+
+.mascot-badge.ok .mascot-state { color: var(--acc); }
+.mascot-badge.lrn .mascot-state { color: var(--warn); }
+.mascot-badge.alm .mascot-state { color: var(--err); }
+
 .radar-body {
   flex: 1 1 0%;
   min-height: 0;
-  padding: 12px 16px;
+  padding: 10px 14px;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
+
 .radar-frame {
   flex: 1 1 0%;
   min-height: 100px;
-  border-radius: 8px;
+  border-radius: 1px;
   background: var(--bg);
   border: 1px solid var(--line);
   overflow: hidden;
 }
+
 #radarCanvas {
   display: block;
   width: 100%;
   height: 100%;
 }
+
+/* Stepped Retro Pixel L1..L8 LED Blocks */
 .led-strip {
   flex: none;
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 4px;
+  gap: 3px;
 }
+
 .hw-led {
-  height: 24px;
-  border-radius: 4px;
-  background: var(--surf2);
+  height: 22px;
+  border-radius: 1px;
+  background: var(--bg);
   border: 1px solid var(--line);
   display: grid;
   place-items: center;
-  font-size: 11px;
-  font-weight: 500;
+  font-size: 10px;
+  font-weight: 600;
   color: var(--t3);
-  transition: background-color 120ms var(--ease), border-color 120ms var(--ease), color 120ms var(--ease);
+  transition: background-color 90ms linear, border-color 90ms linear, color 90ms linear;
 }
+
 .hw-led.on {
-  background: rgba(56, 189, 248, 0.16);
-  border-color: rgba(56, 189, 248, 0.55);
-  color: var(--acc);
+  background: rgba(56, 189, 248, 0.22);
+  border-color: var(--acc);
+  color: var(--t1);
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.72);
 }
+
+.hw-led.on.fault-led {
+  background: rgba(239, 68, 68, 0.26);
+  border-color: var(--err);
+  color: #fecaca;
+}
+
 .panel-foot {
   flex: none;
-  height: 48px;
-  padding: 0 16px;
+  height: 44px;
+  padding: 0 14px;
   border-top: 1px solid var(--line);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
+
 .foot-label {
-  font-size: 12px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   color: var(--t2);
   white-space: nowrap;
 }
+
+/* 6-Key Tactile Pixel Hardware Console (exact 2x3 equal grid) */
 .key-grid {
   flex: 1 1 0%;
   min-height: 0;
-  padding: 12px 16px;
+  padding: 10px 14px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 7px;
 }
+
 .key-btn {
   appearance: none;
-  padding: 0 12px;
-  min-height: 36px;
-  border-radius: 8px;
+  padding: 0 11px;
+  min-height: 34px;
+  border-radius: 2px;
   background: var(--surf2);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-hi);
+  box-shadow: var(--px-shadow);
   color: var(--t1);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   white-space: nowrap;
-  transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 80ms var(--ease);
+  transition: background-color 110ms var(--ease), border-color 110ms var(--ease), transform 60ms linear, box-shadow 60ms linear;
 }
+
 .key-btn:hover {
   background: var(--surf3);
-  border-color: var(--line-hi);
+  border-color: rgba(56, 189, 248, 0.45);
 }
+
 .key-btn:active {
-  transform: scale(0.98);
+  transform: translate(1px, 1px);
+  box-shadow: var(--px-shadow-sm);
 }
+
 .key-btn:focus-visible {
   outline: 2px solid var(--acc);
   outline-offset: 2px;
 }
+
 .key-label {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* 3-Row Swiss Hairline Status Footer */
 .status-rows {
   flex: none;
   border-top: 1px solid var(--line);
   display: flex;
   flex-direction: column;
 }
+
 .kv-row {
-  height: 32px;
-  padding: 0 16px;
+  height: 30px;
+  padding: 0 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12px;
+  font-size: 11px;
   border-top: 1px solid var(--line);
 }
+
 .kv-row:first-child {
   border-top: none;
 }
+
 .kv-key {
   color: var(--t2);
   white-space: nowrap;
 }
+
 .kv-val {
   color: var(--t1);
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .mic-group {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
 }
+
 .mic-tag {
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 4px;
-  background: rgba(34, 197, 94, 0.12);
-  border: 1px solid rgba(34, 197, 94, 0.3);
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 1px;
+  background: rgba(34, 197, 94, 0.14);
+  border: 1px solid rgba(34, 197, 94, 0.45);
   color: var(--ok);
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 18px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
 }
+
 .mic-tag.bad {
-  background: rgba(239, 68, 68, 0.14);
-  border-color: rgba(239, 68, 68, 0.4);
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.55);
   color: var(--err);
 }
-@media (max-width: 1360px) {
+
+/* =========================================================================
+   Compact Desktop (1024px - 1340px)
+   ========================================================================= */
+@media (max-width: 1340px) {
+  .brand-meta,
+  .brand-divider {
+    display: none;
+  }
   .analyzer-head {
     flex-wrap: wrap;
     min-height: 0;
@@ -722,6 +1090,10 @@ kbd {
     flex-wrap: wrap;
   }
 }
+
+/* =========================================================================
+   Tablet & Phone (< 1024px)
+   ========================================================================= */
 @media (max-width: 1024px) {
   html,
   body {
@@ -755,15 +1127,12 @@ kbd {
     flex: none;
   }
 }
+
 @media (max-width: 640px) {
   .topbar {
     height: auto;
-    padding: 12px;
+    padding: 10px 12px;
     flex-wrap: wrap;
-  }
-  .brand-divider,
-  .brand-meta {
-    display: none;
   }
   .nav-right {
     flex-wrap: wrap;
@@ -786,44 +1155,52 @@ kbd {
 </head>
 <body>
 <div class="shell">
-  <!-- Row 1: 56px Flush Single-Row Command Bar (12 cols) -->
+  <!-- Row 1: 56px Swiss Command Bar (12 cols) -->
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark" aria-hidden="true">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M4 14v-4M8 18V6M12 20V4M16 16V8M20 13v-2"/>
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges">
+          <rect x="2" y="7" width="2" height="4"/>
+          <rect x="5" y="4" width="2" height="8"/>
+          <rect x="8" y="2" width="2" height="12"/>
+          <rect x="11" y="5" width="2" height="6"/>
         </svg>
       </div>
       <span class="brand-name">AcoustiCore-7</span>
       <span class="brand-divider" aria-hidden="true"></span>
-      <span class="brand-meta">XC7A15T · 100 MHz</span>
+      <span class="brand-meta">XC7A15T · 100M.ARTIX</span>
+      <span class="hud-tag" id="sysTag">SYS.IDLE</span>
     </div>
 
     <div class="nav-right">
+      <div class="seg" role="group" aria-label="Telemetry source" id="sourceSwitch">
+        <button class="seg-btn active" id="srcFpga" type="button" data-src="fpga">FPGA Live</button>
+        <button class="seg-btn" id="srcMic" type="button" data-src="mic">Mic</button>
+        <button class="seg-btn" id="srcSim" type="button" data-src="sim">Sim</button>
+      </div>
       <a class="nav-link" href="/intro">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/>
-          <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true">
+          <path d="M8 1.5l6 3.5v6L8 14.5 2 11V5l6-3.5z"/>
+          <path d="M8 8l6-3M8 8v6.5M8 8L2 5"/>
         </svg>
         <span>3D Intro</span>
       </a>
-      <button class="btn btn-sm" id="btnSim" type="button" title="Toggle local demo telemetry stream">Sim preview</button>
       <div class="status-pill" id="crcPill">
-        <span class="dot acc" id="crcDot"></span>
-        <span id="crcText">Mask CRC 0xA5</span>
+        <span class="px-dot acc" id="crcDot"></span>
+        <span id="crcText">CRC.A5</span>
       </div>
       <div class="status-pill" id="linkPill">
-        <span class="dot" id="linkDot"></span>
-        <span id="linkText">Connecting</span>
+        <span class="px-dot" id="linkDot"></span>
+        <span id="linkText">LNK.SYNC</span>
       </div>
     </div>
   </header>
 
-  <!-- Row 2: 88px Telemetry Cards (4 equal span-3 cards) -->
+  <!-- Row 2: 88px Telemetry KPI Row (4 equal span-3 cards) -->
   <section class="stat-card" id="cardState">
     <div class="stat-top">
-      <span class="stat-label">Diagnostic state</span>
-      <span class="stat-right" id="modeTag">4-Mic DAS</span>
+      <span class="stat-label"><span class="idx">01</span>STATE</span>
+      <span class="stat-right hud-mini" id="modeTag">4M.DAS</span>
     </div>
     <div class="stat-value" id="valState">Unlearned</div>
     <div class="stat-sub" id="metaState">Press Learn [A] on healthy motor</div>
@@ -831,26 +1208,37 @@ kbd {
 
   <section class="stat-card">
     <div class="stat-top">
-      <span class="stat-label">Shaft speed</span>
-      <span class="stat-right" id="valHz">0 Hz peak</span>
+      <span class="stat-label"><span class="idx">02</span>SHAFT SPEED</span>
+      <span class="stat-right hud-mini" id="valHz">0 HZ</span>
     </div>
     <div class="stat-value" id="valRpm">0 RPM</div>
     <div class="stat-sub" id="metaHarm">1x 0 Hz · 2x 0 Hz · 3x 0 Hz</div>
   </section>
 
-  <section class="stat-card">
+  <section class="stat-card" id="cardDist">
     <div class="stat-top">
-      <span class="stat-label">Spectral distance</span>
-      <span class="stat-right" id="valPersist">Persist 0/8</span>
+      <span class="stat-label"><span class="idx">03</span>DISTANCE</span>
+      <span class="stat-right hud-mini" id="valPersist">LOCK.F8 · 0/8</span>
     </div>
     <div class="stat-value" id="valL1">0</div>
-    <div class="stat-sub" id="metaL1">L1 envelope · latch at F8</div>
+    <div class="persist-row" aria-label="F1 to F8 persistence gate">
+      <div class="persist-meter" id="persistMeter">
+        <span class="p-blk" data-f="1">F1</span>
+        <span class="p-blk" data-f="2">F2</span>
+        <span class="p-blk" data-f="3">F3</span>
+        <span class="p-blk" data-f="4">F4</span>
+        <span class="p-blk" data-f="5">F5</span>
+        <span class="p-blk" data-f="6">F6</span>
+        <span class="p-blk" data-f="7">F7</span>
+        <span class="p-blk" data-f="8">F8</span>
+      </div>
+    </div>
   </section>
 
   <section class="stat-card">
     <div class="stat-top">
-      <span class="stat-label">Source bearing</span>
-      <span class="stat-right" id="valLag">Lag 0</span>
+      <span class="stat-label"><span class="idx">04</span>BEARING</span>
+      <span class="stat-right hud-mini" id="valLag">LAG 0</span>
     </div>
     <div class="stat-value" id="valAngle">0 deg</div>
     <div class="stat-sub" id="metaAngle">TDOA 10 cm ULA · 48 kHz</div>
@@ -860,45 +1248,45 @@ kbd {
   <main class="analyzer-card">
     <div class="analyzer-head">
       <div class="head-left">
-        <span class="panel-title">Spectrum</span>
+        <span class="panel-title"><span class="idx-head">01 /</span>SPECTRUM</span>
         <div class="seg" role="tablist" aria-label="Spectrum view">
-          <button class="seg-btn active" id="tab2d" type="button" role="tab" aria-selected="true" data-view="2d">2D Spectrum &amp; Mask EQ</button>
-          <button class="seg-btn" id="tab3d" type="button" role="tab" aria-selected="false" data-view="3d">3D Spectrogram</button>
+          <button class="seg-btn active" id="tab3d" type="button" role="tab" aria-selected="true" data-view="3d">3D Waves</button>
+          <button class="seg-btn" id="tab2d" type="button" role="tab" aria-selected="false" data-view="2d">2D Mask EQ</button>
         </div>
       </div>
 
       <div class="head-right">
         <div class="seg" role="group" aria-label="Mask weight brush" id="brushGroup">
-          <button class="seg-btn" type="button" data-w="0"><span class="swatch sw-0"></span>Ignore 0x</button>
-          <button class="seg-btn active" type="button" data-w="1"><span class="swatch sw-1"></span>Normal 1x</button>
-          <button class="seg-btn" type="button" data-w="2"><span class="swatch sw-2"></span>Watch 2x</button>
-          <button class="seg-btn" type="button" data-w="3"><span class="swatch sw-3"></span>Critical 4x</button>
+          <button class="seg-btn" type="button" data-w="0"><span class="swatch sw-0"></span>0x</button>
+          <button class="seg-btn active" type="button" data-w="1"><span class="swatch sw-1"></span>1x</button>
+          <button class="seg-btn" type="button" data-w="2"><span class="swatch sw-2"></span>2x</button>
+          <button class="seg-btn" type="button" data-w="3"><span class="swatch sw-3"></span>4x</button>
         </div>
-        <button class="btn btn-primary" id="btnApply" type="button">Apply mask to FPGA</button>
+        <button class="btn btn-primary" id="btnApply" type="button">Apply Mask</button>
       </div>
     </div>
 
-    <div class="analyzer-stage">
-      <div class="spec-layer" id="spec2dWrap">
-        <canvas id="specCanvas"></canvas>
-        <div class="hover-readout" id="hoverInfo">Drag bars to paint 512 × 2-bit mask</div>
+    <div class="analyzer-stage canvas-wrap">
+      <div class="spec-layer spec-3d-layer" id="spec3dMount">
+        <div class="spec-3d-fallback" id="spec3dStatus">Initializing GPU 3D waves</div>
       </div>
-      <div class="spec-layer spec-3d-layer" id="spec3dMount" hidden>
-        <div class="spec-3d-fallback" id="spec3dStatus">Loading 3D spectrogram module</div>
+      <div class="spec-layer" id="spec2dWrap" hidden>
+        <canvas id="specCanvas"></canvas>
+        <div class="hover-readout" id="hoverInfo">DRAG BARS TO PAINT 512 × 2b MASK</div>
       </div>
     </div>
 
     <footer class="analyzer-foot">
       <div class="preset-bar">
         <div class="preset-list">
-          <span class="preset-lbl">Presets</span>
-          <button class="btn btn-xs" type="button" data-preset="default">Full band</button>
-          <button class="btn btn-xs" type="button" data-preset="notch50">Notch 50/60 Hz</button>
-          <button class="btn btn-xs" type="button" data-preset="notch500">Notch 500 Hz tone</button>
-          <button class="btn btn-xs" type="button" data-preset="shaft">Shaft 0-1.5 kHz</button>
-          <button class="btn btn-xs" type="button" data-preset="bearing">Bearing 2-10 kHz</button>
+          <span class="preset-lbl">PRESET</span>
+          <button class="btn btn-xs" type="button" data-preset="default">Full</button>
+          <button class="btn btn-xs" type="button" data-preset="notch50">Notch 50/60</button>
+          <button class="btn btn-xs" type="button" data-preset="notch500">Notch 500 Hz</button>
+          <button class="btn btn-xs" type="button" data-preset="shaft">Shaft 0-1.5k</button>
+          <button class="btn btn-xs" type="button" data-preset="bearing">Bearing 2-10k</button>
         </div>
-        <button class="btn btn-xs" id="btnResetMask" type="button">Reset FPGA mask <kbd class="kbd">B</kbd></button>
+        <button class="btn btn-xs" id="btnResetMask" type="button">Reset <kbd class="kbd">B</kbd></button>
       </div>
 
       <div class="band-grid">
@@ -927,12 +1315,12 @@ kbd {
     <!-- Top Right Panel (flex: 1.05): Polar TDOA Radar -->
     <section class="side-panel radar-panel">
       <div class="panel-head">
-        <span class="panel-title">TDOA bearing radar</span>
-        <span class="panel-meta" id="steerBadge">Beam 0°</span>
+        <span class="panel-title"><span class="idx-head">02 /</span>TDOA</span>
+        <span class="panel-meta hud-mini" id="steerBadge">BEAM 0°</span>
       </div>
 
       <div class="radar-body">
-        <div class="radar-frame">
+        <div class="radar-frame radar-wrap">
           <canvas id="radarCanvas"></canvas>
         </div>
         <div class="led-strip" id="ledStrip" aria-label="Onboard 8-LED bearing mirror">
@@ -948,7 +1336,7 @@ kbd {
       </div>
 
       <div class="panel-foot steer-foot">
-        <span class="foot-label">Beamformer focus</span>
+        <span class="foot-label">BEAM FOCUS</span>
         <div class="seg" role="group" aria-label="Beamformer focus angle">
           <button class="seg-btn" type="button" data-steer="1">-40°</button>
           <button class="seg-btn active" type="button" data-steer="0">0°</button>
@@ -957,11 +1345,17 @@ kbd {
       </div>
     </section>
 
-    <!-- Bottom Right Panel (flex: 0.95): 6-Key Hardware Console -->
+    <!-- Bottom Right Panel (flex: 0.95): 6-Key Hardware Console + Core-7 Pixel Mascot -->
     <section class="side-panel console-panel">
       <div class="panel-head">
-        <span class="panel-title">Hardware console</span>
-        <span class="panel-meta">2 MHz SPI</span>
+        <span class="panel-title"><span class="idx-head">03 /</span>CONSOLE</span>
+        <div class="console-head-right">
+          <div class="mascot-badge" id="mascotBadge" title="Core-7 hardware status bot">
+            <canvas id="mascotCanvas" width="16" height="16"></canvas>
+            <span class="mascot-state" id="mascotState">IDL</span>
+          </div>
+          <span class="panel-meta hud-mini">SPI.2M</span>
+        </div>
       </div>
 
       <div class="key-grid">
@@ -1033,12 +1427,22 @@ kbd {
   let maskDirty = false;
   let expectedCrc = 0xa5;
   let fpgaCrc = 0xa5;
-  let activeView = '2d';
+  let activeView = '3d'; // Default active tab: Chrome Music Lab 3D Waves
   let spec3d = null;
   let spec3dLoading = false;
 
   const params = new URLSearchParams(location.search);
   const forceSim = params.get('sim') === '1' || location.protocol === 'file:';
+
+  // Source mode: 'fpga' | 'mic' | 'sim'
+  let sourceMode = forceSim ? 'sim' : 'fpga';
+
+  // Web Audio Mic state
+  let micStream = null;
+  let micCtx = null;
+  let micAnalyser = null;
+  let micData = null;
+  let micError = '';
 
   const st = {
     connected: false,
@@ -1073,12 +1477,13 @@ kbd {
     'Bearing fault',
     'Broadband fault',
   ];
-  const W_NAMES = ['Ignore 0x', 'Normal 1x', 'Watch 2x', 'Critical 4x'];
+  const W_NAMES = ['IGNORE 0X', 'NORMAL 1X', 'WATCH 2X', 'CRITICAL 4X'];
   const STEER_LBL = ['0°', '-40°', '+40°', '-20°'];
 
   const el = (id) => document.getElementById(id);
   const ledEls = Array.from(el('ledStrip').children);
   const micEls = Array.from(el('micDots').children);
+  const persistBlocks = Array.from(el('persistMeter').children);
 
   // CRC-8-ATM (poly 0x07) matching Artix-7 spim_esp32_adc_arbiter.sv
   function crc8(bytes) {
@@ -1116,7 +1521,15 @@ kbd {
     return pkt;
   }
 
+  function syncMaskTo3D() {
+    if (spec3d && typeof spec3d.setMask === 'function') {
+      spec3d.setMask(maskW);
+    }
+  }
+
+  // =========================================================================
   // WebSocket binary client (proxied via server.js /ws -> ws://192.168.4.1/ws)
+  // =========================================================================
   let ws = null;
   let simFallbackTimer = null;
   let wsReconnectTimer = null;
@@ -1132,21 +1545,39 @@ kbd {
     }
   }
 
-  function connectWS() {
-    if (st.simMode) return;
+  function clearReconnectTimer() {
     if (wsReconnectTimer) {
       clearTimeout(wsReconnectTimer);
       wsReconnectTimer = null;
     }
+  }
+
+  function closeWS() {
+    clearSimTimer();
+    clearReconnectTimer();
+    if (ws) {
+      try {
+        ws.onopen = null;
+        ws.onclose = null;
+        ws.onerror = null;
+        ws.onmessage = null;
+        ws.close();
+      } catch (_) {}
+      ws = null;
+    }
+    st.connected = false;
+  }
+
+  function connectWS() {
+    if (sourceMode !== 'fpga') return;
+    clearReconnectTimer();
     const proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
     const url = proto + (location.host || '192.168.4.1') + '/ws';
 
     clearSimTimer();
     simFallbackTimer = setTimeout(() => {
-      if (!st.connected && !st.simMode) {
-        st.simMode = true;
-        stepSim();
-        updateHeader();
+      if (!st.connected && sourceMode === 'fpga') {
+        setSource('sim', true);
       }
     }, 2000);
 
@@ -1161,7 +1592,7 @@ kbd {
       ws.onclose = () => {
         st.connected = false;
         updateHeader();
-        if (!st.simMode) {
+        if (sourceMode === 'fpga') {
           wsReconnectTimer = setTimeout(connectWS, 1500);
         }
       };
@@ -1169,19 +1600,134 @@ kbd {
         try { ws.close(); } catch (_) {}
       };
       ws.onmessage = (ev) => {
+        if (sourceMode !== 'fpga') return;
         if (!(ev.data instanceof ArrayBuffer)) return;
         const d = new Uint8Array(ev.data);
         if (d.length !== 144 || d[0] !== 0xaa || d[1] !== 0x55) return;
         if (crc8(d.subarray(2, 143)) !== d[143]) return;
-        if (st.simMode) {
-          st.simMode = false;
-        }
+        st.simMode = false;
         clearSimTimer();
         parseFrame(d);
       };
     } catch (_) {
       wsReconnectTimer = setTimeout(connectWS, 2000);
     }
+  }
+
+  // =========================================================================
+  // Live Microphone Input (Web Audio AnalyserNode fftSize=256 -> 128 bins)
+  // =========================================================================
+  function stopMic() {
+    if (micStream) {
+      try { micStream.getTracks().forEach((t) => t.stop()); } catch (_) {}
+      micStream = null;
+    }
+    if (micCtx) {
+      try { micCtx.close(); } catch (_) {}
+      micCtx = null;
+    }
+    micAnalyser = null;
+    micData = null;
+  }
+
+  async function startMic() {
+    micError = '';
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      micError = 'MIC.NA';
+      updateHeader();
+      return false;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (sourceMode !== 'mic') {
+        stream.getTracks().forEach((t) => t.stop());
+        return false;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AC();
+      const src = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256; // exact 128 frequency bins
+      analyser.smoothingTimeConstant = 0.72;
+      src.connect(analyser);
+
+      micStream = stream;
+      micCtx = ctx;
+      micAnalyser = analyser;
+      micData = new Uint8Array(analyser.frequencyBinCount);
+      if (ctx.state === 'suspended') {
+        try { await ctx.resume(); } catch (_) {}
+      }
+      st.baseValid = true;
+      st.fault = false;
+      st.learn = false;
+      st.persist = 0;
+      updateUI();
+      return true;
+    } catch (_) {
+      micError = 'MIC.ERR';
+      updateHeader();
+      return false;
+    }
+  }
+
+  function stepMic() {
+    if (!micAnalyser || !micData) return;
+    micAnalyser.getByteFrequencyData(micData);
+    let maxV = 0;
+    let maxI = 1;
+    let sumEnergy = 0;
+    for (let i = 0; i < BARS; i++) {
+      const v = micData[i] || 0;
+      spec[i] = v;
+      if (v > peak[i]) peak[i] = v;
+      const w = maskW[i] === 0 ? 0 : (maskW[i] === 3 ? 4 : maskW[i]);
+      sumEnergy += v * w;
+      if (i > 0 && w > 0 && v > maxV) {
+        maxV = v;
+        maxI = i;
+      }
+    }
+    const sr = (micCtx && micCtx.sampleRate) ? micCtx.sampleRate : 48000;
+    const hz = Math.round((maxI / BARS) * (sr * 0.5));
+    st.hz = maxV > 12 ? hz : 0;
+    st.rpm = maxV > 12 ? Math.min(24000, Math.round(hz * 6)) : 0;
+    st.l1 = Math.round(sumEnergy * 0.45);
+    const over = st.l1 > 3400;
+    if (over) st.persist = Math.min(8, st.persist + 1);
+    else st.persist = Math.max(0, st.persist - 1);
+    st.fault = st.persist >= 8;
+    st.faultType = st.fault ? (maxI > 20 ? 4 : 1) : 0;
+    st.angle = Math.round(Math.sin(performance.now() * 0.0012) * (maxV > 18 ? 14 : 3));
+    st.lag = Math.round((st.angle / 40) * 9);
+    pushToHistoryAnd3D();
+    updateUI();
+  }
+
+  function setSource(nextSrc, fromAutoFallback) {
+    if (nextSrc === sourceMode && !fromAutoFallback) return;
+    const prev = sourceMode;
+    sourceMode = nextSrc;
+
+    if (prev === 'mic' && nextSrc !== 'mic') stopMic();
+    if (prev === 'fpga' && nextSrc !== 'fpga') closeWS();
+
+    st.simMode = nextSrc === 'sim';
+    micError = '';
+
+    if (nextSrc === 'sim') {
+      if (simHistory.length < 24) {
+        for (let i = 0; i < 32; i++) stepSim();
+        st.smoothAngle = st.angle;
+      } else {
+        stepSim();
+      }
+    } else if (nextSrc === 'mic') {
+      startMic();
+    } else {
+      connectWS();
+    }
+    updateHeader();
   }
 
   function pushToHistoryAnd3D() {
@@ -1226,27 +1772,59 @@ kbd {
   }
 
   function updateHeader() {
+    el('srcFpga').classList.toggle('active', sourceMode === 'fpga');
+    el('srcMic').classList.toggle('active', sourceMode === 'mic');
+    el('srcSim').classList.toggle('active', sourceMode === 'sim');
+
     const dot = el('linkDot');
     const txt = el('linkText');
-    if (st.simMode) {
-      dot.className = 'dot warn';
-      txt.textContent = 'Sim preview';
+    if (sourceMode === 'sim') {
+      dot.className = 'px-dot warn';
+      txt.textContent = 'SIM.DEMO';
+    } else if (sourceMode === 'mic') {
+      if (micError) {
+        dot.className = 'px-dot err';
+        txt.textContent = micError;
+      } else if (micAnalyser) {
+        dot.className = 'px-dot acc';
+        txt.textContent = 'MIC.LIVE';
+      } else {
+        dot.className = 'px-dot warn';
+        txt.textContent = 'MIC.INIT';
+      }
     } else if (st.connected) {
-      dot.className = 'dot ok';
-      txt.textContent = 'FPGA link live';
+      dot.className = 'px-dot ok';
+      txt.textContent = 'LNK.LIVE';
     } else {
-      dot.className = 'dot err';
-      txt.textContent = 'Reconnecting';
+      dot.className = 'px-dot err';
+      txt.textContent = 'LNK.SYNC';
     }
-    el('btnSim').textContent = st.simMode ? 'Exit sim' : 'Sim preview';
+
+    const sysTag = el('sysTag');
+    if (st.fault) {
+      sysTag.className = 'hud-tag err';
+      sysTag.textContent = 'SYS.ALM';
+    } else if (st.learn) {
+      sysTag.className = 'hud-tag warn';
+      sysTag.textContent = 'SYS.LRN';
+    } else if (st.baseValid) {
+      sysTag.className = 'hud-tag ok';
+      sysTag.textContent = 'SYS.OK';
+    } else {
+      sysTag.className = 'hud-tag';
+      sysTag.textContent = 'SYS.IDLE';
+    }
   }
 
   function updateUI() {
     updateHeader();
 
     const card = el('cardState');
-    card.className = 'stat-card' + (st.fault ? ' fault' : (st.baseValid ? ' healthy' : ''));
-    el('modeTag').textContent = st.fallback ? 'Sec 8.3 DDS' : (st.oneMic ? '1-Mic bypass' : '4-Mic DAS');
+    const cls = st.learn ? ' learning' : (st.fault ? ' fault' : (st.baseValid ? ' healthy' : ''));
+    card.className = 'stat-card' + cls;
+    el('modeTag').textContent = sourceMode === 'mic'
+      ? 'MIC.FFT'
+      : (st.fallback ? 'DDS.8.3' : (st.oneMic ? '1M.BYP' : '4M.DAS'));
 
     if (st.learn) {
       el('valState').textContent = 'Learning';
@@ -1256,34 +1834,42 @@ kbd {
       el('metaState').textContent = 'Press Learn [A] on healthy motor';
     } else if (st.fault) {
       el('valState').textContent = FAULT_NAMES[st.faultType] || 'Bearing fault';
-      el('metaState').textContent = 'Alarm latched · press Ack [D] to clear';
+      el('metaState').textContent = 'Alarm latched · press Ack [D]';
     } else {
       el('valState').textContent = 'Healthy match';
       el('metaState').textContent = 'Within learned baseline envelope';
     }
 
     el('valRpm').textContent = st.rpm + ' RPM';
-    el('valHz').textContent = st.hz + ' Hz peak';
+    el('valHz').textContent = st.hz + ' HZ';
     const f1 = Math.round(st.rpm / 60);
     el('metaHarm').textContent = `1x ${f1} Hz · 2x ${f1 * 2} Hz · 3x ${f1 * 3} Hz`;
     el('valL1').textContent = st.l1.toLocaleString('en-US');
-    el('valPersist').textContent = `Persist ${Math.min(st.persist, 8)}/8`;
-    el('valAngle').textContent = (st.angle > 0 ? '+' : '') + st.angle + ' deg';
-    el('valLag').textContent = 'Lag ' + (st.lag > 0 ? '+' : '') + st.lag;
-    el('steerBadge').textContent = 'Beam ' + (STEER_LBL[st.steer] || '0°');
 
-    const hex = '0x' + fpgaCrc.toString(16).toUpperCase().padStart(2, '0');
+    const pCount = Math.min(8, Math.max(0, st.persist));
+    el('valPersist').textContent = pCount >= 8 ? 'LOCK.F8 · 8/8' : `GATE · ${pCount}/8`;
+    persistBlocks.forEach((blk, idx) => {
+      const lit = idx < pCount;
+      blk.className = 'p-blk' + (lit ? (pCount >= 8 ? ' on-err' : (idx >= 4 ? ' on-warn' : ' on-cyan')) : '');
+    });
+
+    el('cardDist').className = 'stat-card' + (pCount >= 8 ? ' fault' : '');
+    el('valAngle').textContent = (st.angle > 0 ? '+' : '') + st.angle + ' deg';
+    el('valLag').textContent = 'LAG ' + (st.lag > 0 ? '+' : '') + st.lag;
+    el('steerBadge').textContent = 'BEAM ' + (STEER_LBL[st.steer] || '0°');
+
+    const hex = fpgaCrc.toString(16).toUpperCase().padStart(2, '0');
     const cDot = el('crcDot');
     const cTxt = el('crcText');
     if (maskDirty) {
-      cDot.className = 'dot warn';
-      cTxt.textContent = `Mask CRC pending (${hex})`;
+      cDot.className = 'px-dot warn';
+      cTxt.textContent = `CRC.${hex}*`;
     } else if (st.customMask) {
-      cDot.className = 'dot ok';
-      cTxt.textContent = `Mask CRC ${hex} · Custom`;
+      cDot.className = 'px-dot ok';
+      cTxt.textContent = `CRC.${hex}`;
     } else {
-      cDot.className = 'dot acc';
-      cTxt.textContent = `Mask CRC ${hex} · Factory`;
+      cDot.className = 'px-dot acc';
+      cTxt.textContent = `CRC.${hex}`;
     }
 
     document.querySelectorAll('[data-steer]').forEach((b) => {
@@ -1302,7 +1888,10 @@ kbd {
     else if (a <= 30) maskLed = 32;
     else if (a <= 45) maskLed = 64;
     else maskLed = 128;
-    ledEls.forEach((d, i) => d.classList.toggle('on', !!(maskLed & (1 << i))));
+    ledEls.forEach((d, i) => {
+      const on = !!(maskLed & (1 << i));
+      d.className = 'hw-led' + (on ? (st.fault ? ' on fault-led' : ' on') : '');
+    });
 
     el('sramStatus').textContent = st.sdBusy
       ? 'Dumping to microSD'
@@ -1324,6 +1913,23 @@ kbd {
       el(`b${i}Val`).textContent = v + '%';
       el(`b${i}Fill`).style.width = v + '%';
     });
+
+    // Mascot badge mood
+    const mb = el('mascotBadge');
+    const ms = el('mascotState');
+    if (st.fault) {
+      mb.className = 'mascot-badge alm';
+      ms.textContent = 'ALM';
+    } else if (st.learn) {
+      mb.className = 'mascot-badge lrn';
+      ms.textContent = 'LRN';
+    } else if (st.baseValid) {
+      mb.className = 'mascot-badge ok';
+      ms.textContent = 'OK';
+    } else {
+      mb.className = 'mascot-badge';
+      ms.textContent = 'IDL';
+    }
   }
 
   // =========================================================================
@@ -1333,6 +1939,85 @@ kbd {
   const sCtx = specCanvas.getContext('2d');
   const radarCanvas = el('radarCanvas');
   const rCtx = radarCanvas.getContext('2d');
+
+  // Procedural 16x16 4-frame Core-7 pixel mascot canvas
+  const mascotCanvas = el('mascotCanvas');
+  const mCtx = mascotCanvas.getContext('2d');
+  mCtx.imageSmoothingEnabled = false;
+
+  function drawMascot(nowMs) {
+    const f = Math.floor(nowMs / 240) % 4;
+    let mode = 'idle';
+    if (st.fault) mode = 'fault';
+    else if (st.learn) mode = 'learn';
+    else if (st.baseValid) mode = 'healthy';
+
+    // Palette per mood
+    const body = '#1e293b';
+    const rim = mode === 'fault' ? '#ef4444' : (mode === 'learn' ? '#f59e0b' : '#38bdf8');
+    const glow = mode === 'fault' ? '#fca5a5' : (mode === 'learn' ? '#fde68a' : '#7dd3fc');
+    const visor = '#07090d';
+
+    const dy = mode === 'fault' ? (f % 2 === 0 ? -1 : 0) : (f === 1 || f === 2 ? -1 : 0);
+    const px = (x, y, w, h, c) => {
+      mCtx.fillStyle = c;
+      mCtx.fillRect(x, y + dy, w, h);
+    };
+
+    mCtx.clearRect(0, 0, 16, 16);
+
+    // Antenna tip & stem (sweeps left-right when learning, blinks when fault)
+    const antX = mode === 'learn' ? [5, 7, 10, 7][f] : 7;
+    px(antX, 2, 2, 2, '#64748b');
+    const tipCol = mode === 'fault' ? (f % 2 === 0 ? '#ef4444' : '#fef08a') : glow;
+    px(antX, 1, 2, 1, tipCol);
+
+    // Head chassis border + fill
+    px(3, 4, 10, 8, rim);
+    px(4, 5, 8, 6, body);
+
+    // Side ear bolts
+    px(2, 6, 1, 3, rim);
+    px(13, 6, 1, 3, rim);
+
+    // Visor screen
+    px(4, 6, 8, 4, visor);
+
+    // Animated eyes per mood
+    if (mode === 'fault') {
+      // Alert cross-eyes + flash
+      px(5, 7, 2, 2, '#ef4444');
+      px(9, 7, 2, 2, '#ef4444');
+      if (f % 2 === 0) px(13, 2, 2, 3, '#ef4444');
+    } else if (mode === 'learn') {
+      // Sweeping amber scanner eye
+      const sx = 5 + [0, 2, 4, 2][f];
+      px(sx, 7, 2, 2, '#f59e0b');
+      px(4, 8, 8, 1, 'rgba(245,158,11,0.35)');
+    } else if (mode === 'healthy') {
+      // Calm cyan eyes with periodic blink on frame 3
+      if (f === 3) {
+        px(5, 8, 2, 1, glow);
+        px(9, 8, 2, 1, glow);
+      } else {
+        px(5, 7, 2, 2, glow);
+        px(9, 7, 2, 2, glow);
+      }
+    } else {
+      // Idle dim blink
+      px(5, f === 2 ? 8 : 7, 2, f === 2 ? 1 : 2, '#94a3b8');
+      px(9, f === 2 ? 8 : 7, 2, f === 2 ? 1 : 2, '#94a3b8');
+    }
+
+    // Chest bar & pixel feet
+    px(5, 12, 6, 2, body);
+    px(6, 12, 4, 1, rim);
+    const footL = mode === 'fault' && f % 2 === 1 ? 13 : 14;
+    const footR = mode === 'fault' && f % 2 === 0 ? 13 : 14;
+    mCtx.fillStyle = '#475569';
+    mCtx.fillRect(5, footL, 2, 2);
+    mCtx.fillRect(9, footR, 2, 2);
+  }
 
   function resizeCanvases() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1372,6 +2057,7 @@ kbd {
     const hi = Math.max(a, b);
     for (let i = lo; i <= hi; i++) maskW[i] = brush;
     maskDirty = true;
+    syncMaskTo3D();
     updateUI();
   }
 
@@ -1388,7 +2074,7 @@ kbd {
     const idx = clientXToBar(e.clientX);
     hoverIdx = idx;
     const hz = Math.round((idx + 0.5) * 93.75);
-    el('hoverInfo').textContent = `${hz} Hz · Bins ${idx * 4}-${idx * 4 + 3} · ${W_NAMES[maskW[idx]]}`;
+    el('hoverInfo').textContent = `${hz} HZ · BINS ${idx * 4}-${idx * 4 + 3} · ${W_NAMES[maskW[idx]]}`;
     if (dragging) {
       paintRange(lastDragIdx < 0 ? idx : lastDragIdx, idx);
       lastDragIdx = idx;
@@ -1404,12 +2090,12 @@ kbd {
   specCanvas.addEventListener('pointerleave', () => {
     if (!dragging) {
       hoverIdx = -1;
-      el('hoverInfo').textContent = 'Drag bars to paint 512 × 2-bit mask';
+      el('hoverInfo').textContent = 'DRAG BARS TO PAINT 512 × 2b MASK';
     }
   });
 
   // =========================================================================
-  // Controls & Tab Switcher (2D Spectrum vs 3D Spectrogram)
+  // View Switcher (Default: 3D Waves | 2D Mask EQ)
   // =========================================================================
   async function setView(nextView) {
     activeView = nextView;
@@ -1439,26 +2125,45 @@ kbd {
         }
         statusEl.hidden = true;
         spec3d = mod.createSpectrogram3D(el('spec3dMount'));
-        // Pre-seed rolling waterfall so the 3D view renders rich data immediately
+        syncMaskTo3D();
+        // Pre-seed rolling waterfall so the 3D mountain looks rich on first frame
         for (let i = 0; i < simHistory.length; i++) {
           spec3d.pushSpectrum(simHistory[i]);
         }
       } catch (err) {
+        // Standalone ESP32 build gracefully falls back to 2D Mask EQ
         statusEl.hidden = false;
-        statusEl.textContent = '3D Spectrogram unavailable · ' + (err && err.message ? err.message : 'WebGL error');
+        statusEl.textContent = '3D Waves offline · using 2D Mask EQ';
+        spec3dLoading = false;
+        if (activeView === '3d') {
+          activeView = '2d';
+          el('tab2d').classList.add('active');
+          el('tab2d').setAttribute('aria-selected', 'true');
+          el('tab3d').classList.remove('active');
+          el('tab3d').setAttribute('aria-selected', 'false');
+          el('spec2dWrap').hidden = false;
+          el('spec3dMount').hidden = true;
+          resizeCanvases();
+        }
+        return;
       } finally {
         spec3dLoading = false;
       }
     }
 
-    if (spec3d) {
+    if (spec3d && activeView === '3d') {
+      syncMaskTo3D();
       spec3d.setVisible(true);
       spec3d.resize();
     }
   }
 
-  el('tab2d').addEventListener('click', () => setView('2d'));
   el('tab3d').addEventListener('click', () => setView('3d'));
+  el('tab2d').addEventListener('click', () => setView('2d'));
+
+  document.querySelectorAll('[data-src]').forEach((btn) => {
+    btn.addEventListener('click', () => setSource(btn.dataset.src, false));
+  });
 
   document.querySelectorAll('[data-w]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1485,6 +2190,7 @@ kbd {
         for (let i = 21; i <= 106; i++) maskW[i] = 3;
       }
       maskDirty = true;
+      syncMaskTo3D();
       updateUI();
     });
   });
@@ -1492,7 +2198,8 @@ kbd {
   function applyMask() {
     const { pkt, crc } = buildMaskPacket();
     expectedCrc = crc;
-    if (st.simMode) {
+    syncMaskTo3D();
+    if (sourceMode !== 'fpga') {
       fpgaCrc = crc;
       st.customMask = true;
       maskDirty = false;
@@ -1507,7 +2214,8 @@ kbd {
     maskW.fill(1);
     maskW[0] = 0;
     expectedCrc = 0xa5;
-    if (st.simMode) {
+    syncMaskTo3D();
+    if (sourceMode !== 'fpga') {
       fpgaCrc = 0xa5;
       st.customMask = false;
       maskDirty = false;
@@ -1520,19 +2228,30 @@ kbd {
   }
 
   function sendAction(a) {
-    if (st.simMode) {
+    if (sourceMode !== 'fpga') {
       if (a === 1) {
-        st.baseValid = true;
+        st.learn = true;
         st.fault = false;
         st.faultType = 0;
         st.persist = 0;
+        updateUI();
+        setTimeout(() => {
+          if (st.learn) {
+            st.learn = false;
+            st.baseValid = true;
+            updateUI();
+          }
+        }, 1200);
       } else if (a === 2) {
         st.fault = false;
+        st.learn = false;
         st.sramFrozen = false;
         st.persist = 0;
       } else if (a === 3) {
         st.baseValid = false;
+        st.learn = false;
         st.fault = false;
+        st.persist = 0;
       } else if (a === 4) {
         st.sramFrozen = true;
       }
@@ -1549,21 +2268,13 @@ kbd {
     btn.addEventListener('click', () => {
       const s = Number(btn.dataset.steer);
       st.steer = s;
-      if (!st.simMode) sendBinary(buildShortCmd(0x02, s));
+      if (sourceMode === 'fpga') sendBinary(buildShortCmd(0x02, s));
       updateUI();
     });
   });
 
   document.querySelectorAll('[data-act]').forEach((btn) => {
     btn.addEventListener('click', () => sendAction(Number(btn.dataset.act)));
-  });
-
-  el('btnSim').addEventListener('click', () => {
-    st.simMode = !st.simMode;
-    clearSimTimer();
-    if (!st.simMode) connectWS();
-    else stepSim();
-    updateHeader();
   });
 
   // Physical keycap shortcuts matching hardware bench console
@@ -1581,7 +2292,7 @@ kbd {
   });
 
   // =========================================================================
-  // 2D Spectrum Renderer (single Space Grotesk font, hairline grid)
+  // 2D Spectrum Renderer (Space Grotesk only, hairline Swiss grid)
   // =========================================================================
   function drawSpectrum() {
     if (activeView !== '2d') return;
@@ -1600,10 +2311,10 @@ kbd {
     sCtx.clearRect(0, 0, W, H);
 
     // Subtle dB & kHz reference grid
-    sCtx.strokeStyle = 'rgba(255,255,255,0.06)';
+    sCtx.strokeStyle = 'rgba(255,255,255,0.07)';
     sCtx.lineWidth = Math.max(1, dpr * 0.75);
-    sCtx.font = `400 ${11 * dpr}px 'Space Grotesk'`;
-    sCtx.fillStyle = '#5b6678';
+    sCtx.font = `500 ${11 * dpr}px 'Space Grotesk'`;
+    sCtx.fillStyle = '#64748b';
 
     for (let g = 0; g <= 4; g++) {
       const y = Math.round(padT + (ph * g) / 4) + 0.5;
@@ -1659,7 +2370,7 @@ kbd {
 
     // 3. Peak-hold hairline trace
     sCtx.beginPath();
-    sCtx.strokeStyle = 'rgba(244,246,249,0.62)';
+    sCtx.strokeStyle = 'rgba(244,246,249,0.68)';
     sCtx.lineWidth = 1.2 * dpr;
     for (let i = 0; i < BARS; i++) {
       const x = padL + (i + 0.5) * bw;
@@ -1672,7 +2383,7 @@ kbd {
     // 4. Hover cursor hairline
     if (hoverIdx >= 0) {
       const hx = padL + (hoverIdx + 0.5) * bw;
-      sCtx.strokeStyle = 'rgba(244,246,249,0.4)';
+      sCtx.strokeStyle = 'rgba(244,246,249,0.45)';
       sCtx.lineWidth = 1 * dpr;
       sCtx.beginPath();
       sCtx.moveTo(hx, padT);
@@ -1682,9 +2393,9 @@ kbd {
   }
 
   // =========================================================================
-  // Polar TDOA Bearing Radar Renderer
+  // Polar TDOA Bearing Radar with Rotating Phosphor Sweep
   // =========================================================================
-  function drawRadar() {
+  function drawRadar(nowMs) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const W = radarCanvas.width;
     const H = radarCanvas.height;
@@ -1698,7 +2409,7 @@ kbd {
     const deg2rad = (deg) => ((deg - 90) * Math.PI) / 180;
 
     // Concentric sector arcs
-    rCtx.strokeStyle = 'rgba(255,255,255,0.08)';
+    rCtx.strokeStyle = 'rgba(255,255,255,0.09)';
     rCtx.lineWidth = Math.max(1, dpr * 0.75);
     [0.33, 0.66, 1].forEach((f) => {
       rCtx.beginPath();
@@ -1706,9 +2417,9 @@ kbd {
       rCtx.stroke();
     });
 
-    // Spokes & calibrated degree labels
-    rCtx.font = `400 ${10 * dpr}px 'Space Grotesk'`;
-    rCtx.fillStyle = '#5b6678';
+    // Spokes & degree ticks
+    rCtx.font = `500 ${10 * dpr}px 'Space Grotesk'`;
+    rCtx.fillStyle = '#64748b';
     rCtx.textAlign = 'center';
     [-60, -40, -20, 0, 20, 40, 60].forEach((deg) => {
       const rad = deg2rad(deg);
@@ -1721,12 +2432,33 @@ kbd {
       rCtx.fillText(`${deg > 0 ? '+' : ''}${deg}°`, lx, ly);
     });
 
+    // Rotating phosphor sweep line oscillating across -65..+65 deg
+    const sweepPhase = (nowMs * 0.00055) % 1;
+    const sweepDeg = -65 + sweepPhase * 130;
+    const sweepRad = deg2rad(sweepDeg);
+    const trailStart = deg2rad(Math.max(-65, sweepDeg - 22));
+    const sweepCol = st.fault ? '239,68,68' : '56,189,248';
+
+    rCtx.fillStyle = `rgba(${sweepCol},0.09)`;
+    rCtx.beginPath();
+    rCtx.moveTo(cx, cy);
+    rCtx.arc(cx, cy, R, trailStart, sweepRad);
+    rCtx.closePath();
+    rCtx.fill();
+
+    rCtx.strokeStyle = `rgba(${sweepCol},0.55)`;
+    rCtx.lineWidth = 1.4 * dpr;
+    rCtx.beginPath();
+    rCtx.moveTo(cx, cy);
+    rCtx.lineTo(cx + Math.cos(sweepRad) * R, cy + Math.sin(sweepRad) * R);
+    rCtx.stroke();
+
     // Beamformer steer guide marker (dashed)
     const steerDeg = st.steer === 1 ? -40 : st.steer === 2 ? 40 : 0;
     const sRad = deg2rad(steerDeg);
     rCtx.save();
     rCtx.setLineDash([3 * dpr, 4 * dpr]);
-    rCtx.strokeStyle = 'rgba(148,163,184,0.38)';
+    rCtx.strokeStyle = 'rgba(148,163,184,0.42)';
     rCtx.lineWidth = 1.2 * dpr;
     rCtx.beginPath();
     rCtx.moveTo(cx, cy);
@@ -1739,10 +2471,10 @@ kbd {
     const rad = deg2rad(st.smoothAngle);
     const col = st.fault ? '#ef4444' : '#38bdf8';
 
-    rCtx.fillStyle = st.fault ? 'rgba(239,68,68,0.14)' : 'rgba(56,189,248,0.12)';
+    rCtx.fillStyle = st.fault ? 'rgba(239,68,68,0.16)' : 'rgba(56,189,248,0.14)';
     rCtx.beginPath();
     rCtx.moveTo(cx, cy);
-    rCtx.arc(cx, cy, R, rad - 0.13, rad + 0.13);
+    rCtx.arc(cx, cy, R, rad - 0.12, rad + 0.12);
     rCtx.closePath();
     rCtx.fill();
 
@@ -1753,15 +2485,16 @@ kbd {
     rCtx.lineTo(cx + Math.cos(rad) * (R * 0.94), cy + Math.sin(rad) * (R * 0.94));
     rCtx.stroke();
 
+    // Sharp pixel target blip
+    const bx = cx + Math.cos(rad) * (R * 0.94);
+    const by = cy + Math.sin(rad) * (R * 0.94);
     rCtx.fillStyle = col;
-    rCtx.beginPath();
-    rCtx.arc(cx + Math.cos(rad) * (R * 0.94), cy + Math.sin(rad) * (R * 0.94), 4 * dpr, 0, Math.PI * 2);
-    rCtx.fill();
+    rCtx.fillRect(bx - 3.5 * dpr, by - 3.5 * dpr, 7 * dpr, 7 * dpr);
 
     // 10 cm 4-Mic ULA physical reference bar
-    const barW = 54 * dpr;
+    const barW = 56 * dpr;
     rCtx.strokeStyle = '#94a3b8';
-    rCtx.lineWidth = 2.5 * dpr;
+    rCtx.lineWidth = 2 * dpr;
     rCtx.beginPath();
     rCtx.moveTo(cx - barW / 2, cy);
     rCtx.lineTo(cx + barW / 2, cy);
@@ -1770,9 +2503,7 @@ kbd {
     for (let i = 0; i < 4; i++) {
       const mx = cx - barW / 2 + (i * barW) / 3;
       rCtx.fillStyle = (st.micFault & (1 << i)) ? '#ef4444' : '#f4f6f9';
-      rCtx.beginPath();
-      rCtx.arc(mx, cy, 2.8 * dpr, 0, Math.PI * 2);
-      rCtx.fill();
+      rCtx.fillRect(mx - 2.5 * dpr, cy - 2.5 * dpr, 5 * dpr, 5 * dpr);
     }
   }
 
@@ -1786,7 +2517,7 @@ kbd {
     st.rpm = 3600 + Math.round(Math.sin(simT * 0.6) * 42);
     const has500 = maskW[5] !== 0;
     const hasBrg = maskW[29] !== 0;
-    const faultOn = Math.sin(simT * 0.35 + 1.0) > -0.1; // Shows live bearing fault right away
+    const faultOn = Math.sin(simT * 0.35 + 1.0) > -0.1;
     st.angle = faultOn ? -36 : Math.round(Math.sin(simT * 0.45) * 6);
     st.lag = Math.round((st.angle / 40) * 9);
 
@@ -1808,31 +2539,35 @@ kbd {
     st.l1 = (has500 ? 1820 : 120) + (faultOn && hasBrg ? 4180 : 0);
     st.fault = faultOn && hasBrg;
     st.faultType = st.fault ? 4 : 0;
-    st.persist = st.fault ? 8 : (has500 ? 2 : 0);
+    st.persist = st.fault ? 8 : (has500 ? 3 : 0);
     st.hz = faultOn ? 2812 : 515;
     pushToHistoryAnd3D();
     updateUI();
   }
 
-  // Pre-seed 32 frames on startup in sim mode so 2D peak trace + 3D waterfall look rich immediately
-  if (st.simMode) {
+  // Pre-seed 32 frames on startup in sim mode so 3D Waves + 2D peak trace look rich immediately
+  if (sourceMode === 'sim') {
     for (let i = 0; i < 32; i++) stepSim();
     st.smoothAngle = st.angle;
   }
 
   let simTick = 0;
-  function frame() {
-    if (st.simMode && ++simTick % 4 === 0) stepSim();
+  function frame(now) {
+    const t = typeof now === 'number' ? now : performance.now();
+    if (sourceMode === 'sim' && ++simTick % 4 === 0) stepSim();
+    else if (sourceMode === 'mic' && micAnalyser) stepMic();
     drawSpectrum();
-    drawRadar();
+    drawRadar(t);
+    drawMascot(t);
     requestAnimationFrame(frame);
   }
 
   updateHeader();
-  if (!st.simMode) connectWS();
+  // Default active tab = 3D Waves immediately on load
+  setView('3d');
+  if (sourceMode === 'fpga') connectWS();
   requestAnimationFrame(frame);
 })();
-
 </script>
 </body>
 </html>

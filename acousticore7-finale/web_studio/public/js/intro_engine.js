@@ -7,13 +7,32 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import gsap from 'gsap';
 import ScrollTrigger from 'gsap/ScrollTrigger';
 import * as pbr from './textures_pbr.js';
+import { createIntroSFX } from './intro_sfx.js';
 import { createActF1 } from './act_f1.js';
 import { createActJet } from './act_jet.js';
 import { createActSolution } from './act_solution.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
-export const ACT_BEATS = [0.04, 0.18, 0.30, 0.45, 0.58, 0.72, 0.81, 0.94];
+// 16 exact Spacebar-only cinematic beats (0.3x slow pacing)
+export const ACT_BEATS = [
+  0.02, // 1: clouds
+  0.09, // 2: dive
+  0.15, // 3: F1 logo
+  0.22, // 4: race straight chase
+  0.28, // 5: twin apex drift
+  0.34, // 6: blowout / retire
+  0.40, // 7: car blueprint
+  0.47, // 8: bearing zoom
+  0.54, // 9: jet top->front pan
+  0.61, // 10: slow landing
+  0.67, // 11: plane blueprint
+  0.73, // 12: blade crack zoom
+  0.79, // 13: sentence 1
+  0.85, // 14: sentence 2
+  0.91, // 15: detailed Master FSM
+  0.97, // 16: Swiss/pixel waveform + mascot
+];
 
 function clamp(v, lo, hi) {
   return v < lo ? lo : v > hi ? hi : v;
@@ -417,6 +436,210 @@ function createSSSCloudMaterialFactory(sunDirRef) {
   };
 }
 
+/**
+ * Full-horizon GPU multi-octave FBM volumetric raymarched golden-hour cloud-sea GLSL shader.
+ * Matches twilight violet-plum cloud bellies (#241b2e), silver-gold backlit crests (#fff0c4),
+ * diagonal crepuscular sun god-rays, and twilight purple-gold cirrus bands overhead.
+ */
+function createVolumetricCloudSeaMaterialFactory(sunDirRef, trackedMaterials) {
+  return function createVolumetricCloudSeaMaterial(opts = {}) {
+    const sunDir = (opts.sunDir ? opts.sunDir.clone() : sunDirRef.clone()).normalize();
+    const opacity = opts.opacity ?? 1.0;
+    const transparent = opts.transparent ?? opacity < 0.999;
+
+    const mat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: opts.time ?? 0.0 },
+        uSunDir: { value: sunDir },
+        uShadowColor: { value: new THREE.Color(opts.shadowColor ?? 0x1c1428) },
+        uMidColor: { value: new THREE.Color(opts.midColor ?? 0x4f3049) },
+        uCrestColor: { value: new THREE.Color(opts.crestColor ?? 0xffefc0) },
+        uSunColor: { value: new THREE.Color(opts.sunColor ?? 0xffa64d) },
+        uZenithColor: { value: new THREE.Color(opts.zenithColor ?? 0x120f24) },
+        uHorizonColor: { value: new THREE.Color(opts.horizonColor ?? 0xc4674a) },
+        uDensity: { value: opts.cloudDensity ?? 1.0 },
+        uRayStrength: { value: opts.rayStrength ?? 0.16 },
+        uHorizonBias: { value: opts.horizonBias ?? 0.12 },
+        uCloudSpeed: { value: opts.cloudSpeed ?? 0.016 },
+        uOpacity: { value: opacity },
+      },
+      vertexShader: /* glsl */ `
+        varying vec3 vWorldPos;
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uTime;
+        uniform vec3 uSunDir;
+        uniform vec3 uShadowColor;
+        uniform vec3 uMidColor;
+        uniform vec3 uCrestColor;
+        uniform vec3 uSunColor;
+        uniform vec3 uZenithColor;
+        uniform vec3 uHorizonColor;
+        uniform float uDensity;
+        uniform float uRayStrength;
+        uniform float uHorizonBias;
+        uniform float uCloudSpeed;
+        uniform float uOpacity;
+        varying vec3 vWorldPos;
+        varying vec2 vUv;
+
+        float hash21(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+
+        float vnoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          float a = hash21(i);
+          float b = hash21(i + vec2(1.0, 0.0));
+          float c = hash21(i + vec2(0.0, 1.0));
+          float d = hash21(i + vec2(1.0, 1.0));
+          return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+        }
+
+        const mat2 OCT_ROT = mat2(0.80, -0.60, 0.60, 0.80);
+        float fbm(vec2 p) {
+          float s = 0.0;
+          float a = 0.54;
+          for (int i = 0; i < 4; i++) {
+            s += a * vnoise(p);
+            p = OCT_ROT * p * 2.06 + vec2(13.1, 7.7);
+            a *= 0.47;
+          }
+          return s;
+        }
+
+        // Domain-warped billowing cumulus heightfield: broad round crests + deep plum troughs
+        float cloudField(vec2 p, float drift) {
+          vec2 q = p + vec2(drift * 0.55, drift * 0.18);
+          vec2 warp = vec2(fbm(q * 0.65 + vec2(3.1, 1.7)), fbm(q * 0.65 + vec2(8.3, 4.2))) - 0.5;
+          vec2 wq = q + warp * 1.15;
+          float macro = fbm(wq * 0.92);
+          float detail = fbm(wq * 2.15 - vec2(drift * 0.35, -drift * 0.14));
+          // Sculpt puffed anvil crowns rather than flat ripples
+          float crown = smoothstep(0.28, 0.86, macro * 0.72 + detail * 0.36);
+          return clamp(crown * uDensity, 0.0, 1.0);
+        }
+
+        void main() {
+          vec3 rd = normalize(vWorldPos - cameraPosition);
+          vec3 sunDir = normalize(uSunDir);
+          float elev = rd.y + uHorizonBias;
+          float sunDot = max(dot(rd, sunDir), 0.0);
+          float drift = uTime * uCloudSpeed * 10.0;
+
+          // Rich twilight sky: deep indigo-violet zenith -> dusty rose-plum -> warm amber horizon
+          float skyT = clamp(elev * 1.95, 0.0, 1.0);
+          vec3 lowerSky = mix(uHorizonColor, uMidColor * 1.12, smoothstep(0.0, 0.42, skyT));
+          vec3 skyCol = mix(lowerSky, uZenithColor, smoothstep(0.22, 0.95, skyT));
+
+          // Restrained golden Mie glow + soft solar disc (no washout)
+          float mieHalo = pow(sunDot, 7.0) * 0.38 + pow(sunDot, 28.0) * 0.52;
+          float sunDisc = smoothstep(0.9965, 0.9993, sunDot) * 1.35;
+          skyCol += uSunColor * mieHalo + uCrestColor * sunDisc;
+
+          // Soft twilight purple-gold cirrus bands above the horizon
+          if (elev > 0.01) {
+            vec2 cirrusUv = rd.xz / (elev + 0.22) * 0.82;
+            float band = fbm(vec2(cirrusUv.x * 1.4 + drift * 0.12, cirrusUv.y * 0.46 - drift * 0.03));
+            float wisp = smoothstep(0.45, 0.82, band) * smoothstep(0.01, 0.18, elev) * (1.0 - smoothstep(0.50, 0.92, elev));
+            vec3 cirrusCol = mix(uMidColor * 1.25, uCrestColor * 0.92, 0.25 + 0.75 * pow(sunDot, 2.4));
+            skyCol = mix(skyCol, cirrusCol, wisp * 0.52);
+          }
+
+          // Subtle, wide, diagonal atmospheric crepuscular wash (no sharp starburst spokes or vertical clamping)
+          vec3 sRight = normalize(cross(vec3(0.0, 1.0, 0.0), sunDir) + vec3(0.0001, 0.0, 0.0));
+          vec3 sUp = cross(sunDir, sRight);
+          vec2 sunPlane = vec2(dot(rd - sunDir, sRight), dot(rd - sunDir, sUp));
+          float diagCoord = sunPlane.x * 0.82 + sunPlane.y * 0.57;
+          float softShaft = smoothstep(0.32, 0.88, fbm(vec2(diagCoord * 6.5, drift * 0.04)));
+          float rayEnv = pow(sunDot, 4.2) * exp(-length(sunPlane) * 2.4) * smoothstep(-0.28, 0.26, elev);
+          vec3 godRays = mix(uSunColor, uCrestColor, 0.35) * softShaft * rayEnv * min(uRayStrength, 0.22);
+
+          vec3 col = skyCol;
+
+          // Deep sculpted cumulus cloud sea slab with smooth horizon blend
+          if (elev < 0.24) {
+            float seaMix = smoothstep(0.24, -0.08, elev);
+            vec3 accCol = vec3(0.0);
+            float trans = 1.0;
+
+            vec2 sunStep = normalize(sunDir.xz + vec2(0.0001)) * 0.22;
+
+            for (int i = 0; i < 16; i++) {
+              float fi = float(i) / 15.0;
+              // Gently curved perspective projection across rolling cumulus deck
+              float planeY = max(-elev + 0.065 + fi * 0.28, 0.055);
+              float dist = clamp(1.12 / planeY, 1.2, 16.0);
+              vec2 sampleUv = rd.xz * dist * 0.16;
+
+              float dens = cloudField(sampleUv, drift * (0.88 + fi * 0.18));
+              // Sculpt dramatic pillowy cloud tops against deep dark violet valleys
+              float heightCut = fi * 0.62 + 0.12;
+              float sliceMask = smoothstep(heightCut - 0.16, heightCut + 0.22, dens);
+              float stepAlpha = sliceMask * (0.38 + 0.30 * (1.0 - fi));
+
+              if (stepAlpha > 0.01) {
+                float densSun = cloudField(sampleUv + sunStep, drift * (0.88 + fi * 0.18));
+                // Strong directional backlighting contrast: deep plum shadowed undersides + silver-gold crests
+                float sunSlope = clamp((dens - densSun) * 2.85 + 0.38, 0.0, 1.0);
+                float topGlow = (1.0 - fi) * dens;
+                float rimLight = pow(sunDot, 2.4) * smoothstep(0.32, 0.88, dens) * (0.45 + 0.55 * (1.0 - fi));
+
+                vec3 sliceCol = mix(uShadowColor, uMidColor, smoothstep(0.08, 0.58, sunSlope * 0.65 + topGlow * 0.45));
+                float goldCrest = smoothstep(0.56, 0.94, sunSlope * 0.58 + topGlow * 0.62);
+                sliceCol = mix(sliceCol, uCrestColor * 0.94, goldCrest * (0.48 + 0.52 * pow(sunDot, 1.2)));
+                sliceCol += uSunColor * rimLight * 0.42;
+
+                // Soft distance atmospheric blend toward twilight horizon mist (never washed flat)
+                float haze = smoothstep(7.5, 15.5, dist);
+                vec3 mistCol = mix(uMidColor * 1.1, uHorizonColor * 0.88, pow(sunDot, 1.8) * 0.65);
+                sliceCol = mix(sliceCol, mistCol, haze * 0.52);
+
+                float contrib = stepAlpha * trans;
+                accCol += sliceCol * contrib;
+                trans *= (1.0 - stepAlpha);
+                if (trans < 0.025) break;
+              }
+            }
+
+            // Deep violet-plum valley shadow base beneath cumulus troughs
+            vec3 valleyBase = mix(uShadowColor * 0.85, uMidColor * 0.72, pow(sunDot, 2.2) * 0.42);
+            vec3 cloudSea = accCol + valleyBase * trans;
+
+            // Smooth atmospheric blend right along the horizon so zero hard bowl line appears
+            col = mix(skyCol, cloudSea, seaMix);
+          }
+
+          col += godRays;
+
+          // During Beat 2 dive (uOpacity < 0.98), smoothly part lower cloud floor first
+          float divePart = mix(1.0, smoothstep(-0.34, 0.08, elev), clamp((1.0 - uOpacity) * 1.45, 0.0, 1.0));
+          float alpha = uOpacity * divePart;
+          gl_FragColor = vec4(max(col, 0.0), alpha);
+        }
+      `,
+      side: opts.side ?? THREE.DoubleSide,
+      transparent,
+      depthWrite: opts.depthWrite ?? !transparent,
+      fog: false, // custom GLSL shader omits Three fog uniforms/chunks
+    });
+
+    trackedMaterials.push(mat);
+    return mat;
+  };
+}
+
 export function createIntroEngine(canvas, options = {}) {
   if (!canvas) {
     throw new Error('createIntroEngine: canvas element is required');
@@ -435,7 +658,7 @@ export function createIntroEngine(canvas, options = {}) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap; // crisp hard/defined directional shadows near hero craft
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   renderer.setPixelRatio(dpr);
   renderer.setSize(width, height, false);
@@ -448,20 +671,20 @@ export function createIntroEngine(canvas, options = {}) {
   camera.position.set(0, 18, 42);
   camera.updateProjectionMatrix();
 
-  // Dynamic Lighting (no slow GI)
+  // Dynamic Lighting (no slow GI): crisp hard/defined directional sun shadows near hero craft
   const sunLight = new THREE.DirectionalLight(0xffcb8c, 3.0);
   sunLight.position.set(-48, 22, -62);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(2048, 2048);
   sunLight.shadow.camera.near = 2;
-  sunLight.shadow.camera.far = 170;
-  const sBounds = 40;
+  sunLight.shadow.camera.far = 160;
+  const sBounds = 34;
   sunLight.shadow.camera.left = -sBounds;
   sunLight.shadow.camera.right = sBounds;
   sunLight.shadow.camera.top = sBounds;
   sunLight.shadow.camera.bottom = -sBounds;
-  sunLight.shadow.bias = -0.0004;
-  sunLight.shadow.normalBias = 0.03;
+  sunLight.shadow.bias = -0.00035;
+  sunLight.shadow.normalBias = 0.025;
   scene.add(sunLight);
   scene.add(sunLight.target);
 
@@ -495,6 +718,8 @@ export function createIntroEngine(canvas, options = {}) {
   const particles = createParticlePool(scene, pbr.createSmokeSpriteTexture(), 260);
   const shockwaves = createShockwavePool(scene, 8);
   const defaultSunDir = sunLight.position.clone().normalize();
+  const volumetricCloudMats = [];
+  const sfx = createIntroSFX();
 
   const camTarget = new THREE.Vector3();
   const camPos = new THREE.Vector3();
@@ -511,7 +736,10 @@ export function createIntroEngine(canvas, options = {}) {
     accentLight,
     particles,
     shockwaves,
+    sfx,
+    createContactShadowTexture: pbr.createContactShadowTexture,
     createSSSCloudMaterial: createSSSCloudMaterialFactory(defaultSunDir),
+    createVolumetricCloudSeaMaterial: createVolumetricCloudSeaMaterialFactory(defaultSunDir, volumetricCloudMats),
     setCamera(pos, target, fov) {
       toVec3(pos, camPos);
       camera.position.copy(camPos);
@@ -555,22 +783,27 @@ export function createIntroEngine(canvas, options = {}) {
   // Scroll & Animation State
   let scrollProgress = 0;
   let targetProgress = 0;
+  let currentBeat = 0;
   let manualOverride = false;
+  let inProgrammaticScroll = false;
   let destroyed = false;
   let rafId = 0;
   let lastTs = performance.now();
   let elapsedTime = 0;
 
   function applyVisibilityCulling(p) {
-    if (actF1?.group) actF1.group.visible = p <= 0.545;
-    if (actJet?.group) actJet.group.visible = p >= 0.495 && p < 0.785;
+    if (actF1?.group) actF1.group.visible = p <= 0.515;
+    if (actJet?.group) actJet.group.visible = p >= 0.495 && p < 0.775;
   }
 
   function stepScene(p, dt, time) {
     applyVisibilityCulling(p);
-    if (p >= 0.78) {
+    if (p >= 0.775) {
       shockwaves.clear();
       particles.clear();
+    }
+    for (let i = 0; i < volumetricCloudMats.length; i++) {
+      volumetricCloudMats[i].uniforms.uTime.value = time;
     }
     if (actF1?.group?.visible && typeof actF1.update === 'function') {
       actF1.update(p, dt, time);
@@ -584,15 +817,16 @@ export function createIntroEngine(canvas, options = {}) {
     particles.update(dt);
     shockwaves.update(dt);
     gradePass.uniforms.uTime.value = time;
+    sfx.setActBed(p);
   }
 
   function renderOnce() {
     composer.render();
   }
 
-  // Smooth scroll-to-beat navigation via GSAP (no ScrollToPlugin needed)
+  // Smooth 0.3x slow cinematic scroll-to-beat navigation via GSAP (no ScrollToPlugin needed)
   let scrollTween = null;
-  function scrollToProgress(p, duration = 0.95) {
+  function scrollToProgress(p, duration = 2.8) {
     const clamped = clamp(p, 0, 1);
     const maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 0);
     if (maxScroll <= 0) {
@@ -609,8 +843,15 @@ export function createIntroEngine(canvas, options = {}) {
     scrollTween = gsap.to(proxy, {
       y: clamped * maxScroll,
       duration,
-      ease: 'power3.inOut',
-      onUpdate: () => window.scrollTo(0, proxy.y),
+      ease: 'power2.inOut',
+      onUpdate: () => {
+        inProgrammaticScroll = true;
+        window.scrollTo(0, proxy.y);
+        inProgrammaticScroll = false;
+      },
+      onComplete: () => {
+        scrollTween = null;
+      },
     });
   }
 
@@ -627,8 +868,11 @@ export function createIntroEngine(canvas, options = {}) {
     return best;
   }
 
-  function goToBeat(index, duration = 0.95) {
+  function goToBeat(index, duration = 2.8) {
     const clampedIdx = clamp(index, 0, ACT_BEATS.length - 1);
+    currentBeat = clampedIdx;
+    sfx.unlock();
+    sfx.playBeatCue(clampedIdx);
     scrollToProgress(ACT_BEATS[clampedIdx], duration);
   }
 
@@ -644,27 +888,50 @@ export function createIntroEngine(canvas, options = {}) {
       onUpdate: (self) => {
         if (!manualOverride) {
           targetProgress = self.progress;
+          // Keep currentBeat synced when user scrolls manually (never mid-tween so Spacebar never skips)
+          if (!scrollTween) {
+            currentBeat = findNearestBeatIndex(self.progress);
+          }
         }
       },
     });
   }
 
   const onUserScroll = () => {
+    if (inProgrammaticScroll) return;
     if (manualOverride) manualOverride = false;
   };
   window.addEventListener('scroll', onUserScroll, { passive: true });
 
-  // Keyboard beat navigation (ArrowRight/Left, Space, PageUp/PageDown)
+  const onFirstGesture = () => {
+    sfx.unlock();
+  };
+  window.addEventListener('pointerdown', onFirstGesture, { passive: true });
+
+  const muteBtn = document.getElementById('btnMute');
+  const onMuteClick = () => {
+    sfx.unlock();
+    sfx.toggleMute();
+  };
+  if (muteBtn) muteBtn.addEventListener('click', onMuteClick);
+
+  // Strict 1-beat Spacebar-only navigation (0.3x speed) + [M] mute toggle
   const onKeyDown = (e) => {
     const tag = e.target?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-    const cur = findNearestBeatIndex(scrollProgress);
+    if (e.key === 'm' || e.key === 'M') {
+      sfx.unlock();
+      sfx.toggleMute();
+      return;
+    }
     if (e.key === 'ArrowRight' || e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey)) {
       e.preventDefault();
-      goToBeat(cur + 1);
+      if (e.repeat) return;
+      goToBeat(currentBeat + 1);
     } else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || (e.key === ' ' && e.shiftKey)) {
       e.preventDefault();
-      goToBeat(cur - 1);
+      if (e.repeat) return;
+      goToBeat(currentBeat - 1);
     }
   };
   window.addEventListener('keydown', onKeyDown);
@@ -691,15 +958,22 @@ export function createIntroEngine(canvas, options = {}) {
   };
   canvas.addEventListener('webglcontextlost', onContextLost);
 
-  // Deterministic QA / programmatic scrub hook
+  // Deterministic QA / programmatic scrub hook (pauses rAF overrides while active)
   function setProgress(p, { syncScroll = false } = {}) {
     const clamped = clamp(Number(p) || 0, 0, 1);
+    if (scrollTween) {
+      scrollTween.kill();
+      scrollTween = null;
+    }
     manualOverride = true;
     scrollProgress = clamped;
     targetProgress = clamped;
+    currentBeat = findNearestBeatIndex(clamped);
     if (syncScroll) {
       const maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 0);
+      inProgrammaticScroll = true;
       window.scrollTo(0, clamped * maxScroll);
+      inProgrammaticScroll = false;
     }
     // Warm up a couple fixed steps so drift particles/shockwaves appear cleanly on static jump
     stepScene(clamped, 1 / 60, elapsedTime + clamped * 10.0);
@@ -721,7 +995,8 @@ export function createIntroEngine(canvas, options = {}) {
       lastTs = ts;
       return;
     }
-    const dt = Math.min((ts - lastTs) * 0.001, 0.05);
+    const rawDt = (ts - lastTs) * 0.001;
+    const dt = Number.isFinite(rawDt) ? clamp(rawDt, 0, 0.05) : 1 / 60;
     lastTs = ts;
     elapsedTime += dt;
 
@@ -734,8 +1009,10 @@ export function createIntroEngine(canvas, options = {}) {
   return {
     beats: ACT_BEATS,
     ctx,
+    sfx,
     setProgress,
     getProgress: () => scrollProgress,
+    getCurrentBeat: () => currentBeat,
     goToBeat,
     destroy() {
       destroyed = true;
@@ -743,12 +1020,15 @@ export function createIntroEngine(canvas, options = {}) {
       if (scrollTween) scrollTween.kill();
       if (st) st.kill();
       window.removeEventListener('scroll', onUserScroll);
+      window.removeEventListener('pointerdown', onFirstGesture);
+      if (muteBtn) muteBtn.removeEventListener('click', onMuteClick);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('resize', onResize);
       canvas.removeEventListener('webglcontextlost', onContextLost);
       if (window.__setIntroProgress === setProgress) {
         delete window.__setIntroProgress;
       }
+      sfx.dispose();
       composer.dispose();
       renderer.dispose();
     },

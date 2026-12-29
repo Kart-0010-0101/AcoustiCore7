@@ -1,54 +1,213 @@
 import * as THREE from 'three';
 
-const TIME_SLICES = 64;
 const FREQ_BINS = 128;
+const TIME_SLICES = 180;
 const MAX_FREQ_KHZ = 12.0;
-const MAX_TIME_S = 4.0;
-const MIN_DBV = -90.0;
-const MAX_DBV = 0.0;
+const MAX_TIME_S = 6.0;
+const ROW_RATE = TIME_SLICES / MAX_TIME_S; // 30 rows/s -> exact 6.0 s depth window
 
-const CAGE_W = 10.0; // X axis: Frequency 0..12 kHz
-const CAGE_H = 4.2;  // Y axis: Amplitude -90..0 dBV
-const CAGE_D = 7.6;  // Z axis: Time 0..-4 s
+const PLANE_W = 18.0;
+const PLANE_D = 20.0;
+const MAX_HEIGHT = 4.65;
+const BASE_Y = -1.65;
+const FREQ_WARP_EXP = 1.75; // pow(uv.x, 1.75): wide organic 50-600 Hz, crisp 2-10 kHz ridges
+
+const BG_HEX = '#07090d';
 
 const CAMERA_PRESETS = {
-  rightHigh: { theta: 0.72, phi: 0.92, radius: 16.5 },
-  top: { theta: 0.01, phi: 0.22, radius: 17.2 },
-  front: { theta: 0.0, phi: 1.32, radius: 16.2 }
+  rightHigh: { theta: 0.44, phi: 0.96, radius: 22.8, targetY: 0.15 },
+  low: { theta: 0.16, phi: 1.24, radius: 19.6, targetY: 0.45 },
+  top: { theta: 0.0, phi: 0.15, radius: 25.2, targetY: -0.6 },
 };
 
-function thermalColor(norm, out) {
-  const t = Math.max(0, Math.min(1, norm));
-  if (t < 0.25) {
-    const k = t / 0.25;
-    out[0] = 0.04 + 0.02 * k;
-    out[1] = 0.14 + 0.56 * k;
-    out[2] = 0.45 + 0.48 * k;
-  } else if (t < 0.5) {
-    const k = (t - 0.25) / 0.25;
-    out[0] = 0.06 + 0.07 * k;
-    out[1] = 0.70 + 0.18 * k;
-    out[2] = 0.93 - 0.51 * k;
-  } else if (t < 0.75) {
-    const k = (t - 0.5) / 0.25;
-    out[0] = 0.13 + 0.85 * k;
-    out[1] = 0.88 - 0.03 * k;
-    out[2] = 0.42 - 0.34 * k;
-  } else {
-    const k = (t - 0.75) / 0.25;
-    out[0] = 0.98 - 0.04 * k;
-    out[1] = 0.85 - 0.62 * k;
-    out[2] = 0.08 + 0.08 * k;
-  }
-}
+const WEIGHT_ENCODE = [0, 85, 170, 255];
 
-function makeTextSprite(text, color = '#94a3b8', scale = 0.55) {
+const VERTEX_SHADER = /* glsl */ `
+  uniform sampler2D uSpecTex;
+  uniform sampler2D uMaskTex;
+  uniform float uScrollFrac;
+  uniform float uMaxHeight;
+  uniform float uFreqWarp;
+  uniform float uInvBins;
+  uniform float uInvSlices;
+  uniform float uPlaneW;
+  uniform float uPlaneD;
+
+  varying vec2 vUv;
+  varying float vFreqUv;
+  varying float vTimeUv;
+  varying float vAmp;
+  varying float vMaskNorm;
+  varying float vGain;
+  varying float vHeightNorm;
+  varying vec3 vNormalW;
+  varying vec3 vWorldPos;
+
+  float getMaskGain(float m) {
+    // 0 (0x) -> 0.08 (flattened valley), 85 (1x) -> 1.0, 170 (2x) -> 1.18, 255 (4x) -> 1.38
+    float g01 = mix(0.08, 1.00, smoothstep(0.06, 0.27, m));
+    float g12 = mix(g01,  1.18, smoothstep(0.40, 0.60, m));
+    float g23 = mix(g12,  1.38, smoothstep(0.73, 0.93, m));
+    return g23;
+  }
+
+  float sampleSmoothAmp(float fUv, float tUv) {
+    float c = texture2D(uSpecTex, vec2(fUv, tUv)).r;
+    float l = texture2D(uSpecTex, vec2(clamp(fUv - uInvBins, 0.0, 1.0), tUv)).r;
+    float r = texture2D(uSpecTex, vec2(clamp(fUv + uInvBins, 0.0, 1.0), tUv)).r;
+    return c * 0.68 + (l + r) * 0.16;
+  }
+
+  float heightAt(vec2 uvCoord) {
+    float fUv = pow(clamp(uvCoord.x, 0.0, 1.0), uFreqWarp);
+    float tUv = clamp(uvCoord.y - uScrollFrac * uInvSlices, 0.0, 1.0);
+    float a = sampleSmoothAmp(fUv, tUv);
+    float m = texture2D(uMaskTex, vec2(fUv, 0.5)).r;
+    float g = getMaskGain(m);
+    // Gentle soft-knee curve keeps low motor waves lush without clipping peaks
+    return pow(clamp(a, 0.0, 1.0), 1.08) * g * uMaxHeight;
+  }
+
+  void main() {
+    float fUv = pow(clamp(uv.x, 0.0, 1.0), uFreqWarp);
+    float tUv = clamp(uv.y - uScrollFrac * uInvSlices, 0.0, 1.0);
+
+    float amp = sampleSmoothAmp(fUv, tUv);
+    float maskNorm = texture2D(uMaskTex, vec2(fUv, 0.5)).r;
+    float gain = getMaskGain(maskNorm);
+    float h = pow(clamp(amp, 0.0, 1.0), 1.08) * gain * uMaxHeight;
+
+    vec3 pos = position;
+    pos.y += h;
+
+    // Finite-difference normal on the GPU (zero CPU computeVertexNormals cost)
+    float epsX = uInvBins;
+    float epsZ = uInvSlices;
+    float hL = heightAt(vec2(clamp(uv.x - epsX, 0.0, 1.0), uv.y));
+    float hR = heightAt(vec2(clamp(uv.x + epsX, 0.0, 1.0), uv.y));
+    float hN = heightAt(vec2(uv.x, clamp(uv.y - epsZ, 0.0, 1.0))); // nearer (+Z)
+    float hF = heightAt(vec2(uv.x, clamp(uv.y + epsZ, 0.0, 1.0))); // farther (-Z)
+
+    float stepX = 2.0 * epsX * uPlaneW;
+    float stepZ = 2.0 * epsZ * uPlaneD;
+    vec3 localN = normalize(vec3(hL - hR, stepX * 0.55 + stepZ * 0.45, hF - hN));
+
+    vec4 worldPos = modelMatrix * vec4(pos, 1.0);
+    vUv = uv;
+    vFreqUv = fUv;
+    vTimeUv = tUv;
+    vAmp = amp;
+    vMaskNorm = maskNorm;
+    vGain = gain;
+    vHeightNorm = clamp(h / (uMaxHeight * 1.38), 0.0, 1.0);
+    vNormalW = normalize(mat3(modelMatrix) * localN);
+    vWorldPos = worldPos.xyz;
+
+    gl_Position = projectionMatrix * viewMatrix * worldPos;
+  }
+`;
+
+const FRAGMENT_SHADER = /* glsl */ `
+  uniform vec3 uBgColor;
+  uniform float uScrollFrac;
+  uniform float uInvSlices;
+
+  varying vec2 vUv;
+  varying float vFreqUv;
+  varying float vTimeUv;
+  varying float vAmp;
+  varying float vMaskNorm;
+  varying float vGain;
+  varying float vHeightNorm;
+  varying vec3 vNormalW;
+  varying vec3 vWorldPos;
+
+  // Chrome Music Lab perceptual thermal colormap:
+  // #07090d -> #260b3d -> #1c2668 -> #1358a8 -> #06b6d4 -> #10b981 -> #84cc16 -> #facc15 -> #f59e0b
+  vec3 thermalRamp(float t) {
+    vec3 c0 = vec3(0.027, 0.035, 0.051); // #07090d
+    vec3 c1 = vec3(0.149, 0.043, 0.239); // #260b3d deep plum
+    vec3 c2 = vec3(0.110, 0.149, 0.408); // #1c2668 indigo
+    vec3 c3 = vec3(0.075, 0.345, 0.659); // #1358a8 cobalt
+    vec3 c4 = vec3(0.024, 0.714, 0.831); // #06b6d4 cyan
+    vec3 c5 = vec3(0.063, 0.725, 0.506); // #10b981 emerald
+    vec3 c6 = vec3(0.518, 0.800, 0.086); // #84cc16 lime
+    vec3 c7 = vec3(0.980, 0.800, 0.082); // #facc15 molten yellow
+    vec3 c8 = vec3(0.961, 0.620, 0.043); // #f59e0b amber
+
+    vec3 col = mix(c0, c1, smoothstep(0.00, 0.12, t));
+    col = mix(col, c2, smoothstep(0.12, 0.25, t));
+    col = mix(col, c3, smoothstep(0.25, 0.39, t));
+    col = mix(col, c4, smoothstep(0.39, 0.53, t));
+    col = mix(col, c5, smoothstep(0.53, 0.67, t));
+    col = mix(col, c6, smoothstep(0.67, 0.80, t));
+    col = mix(col, c7, smoothstep(0.80, 0.92, t));
+    col = mix(col, c8, smoothstep(0.92, 1.00, t));
+    return col;
+  }
+
+  void main() {
+    float crit = smoothstep(0.75, 0.95, vMaskNorm);     // 4x critical band
+    float watch = smoothstep(0.45, 0.65, vMaskNorm) * (1.0 - crit); // 2x watch band
+    float activeMask = smoothstep(0.06, 0.27, vMaskNorm); // 0 when 0x ignored
+
+    // Perceptual energy mapped with mask weighting
+    float energy = clamp(pow(clamp(vAmp, 0.0, 1.0), 0.86) * (0.28 + 0.72 * activeMask), 0.0, 1.0);
+    energy = clamp(energy + watch * vAmp * 0.08 + crit * vAmp * 0.16, 0.0, 1.0);
+
+    vec3 col = thermalRamp(energy);
+
+    // Subtle crimson-amber hot rim on 4x critical peaks
+    vec3 critHot = mix(vec3(0.937, 0.267, 0.267), vec3(0.961, 0.620, 0.043), smoothstep(0.45, 0.92, vAmp));
+    col = mix(col, critHot, crit * smoothstep(0.28, 0.82, vAmp) * 0.42);
+
+    // Dim & desaturate 0x masked valleys so notches carve visibly out of the mountain
+    vec3 mutedValley = vec3(0.055, 0.067, 0.095) + vec3(0.06, 0.08, 0.11) * vAmp;
+    col = mix(mutedValley, col, activeMask);
+
+    // Velvet directional shading & subtle crest specular glint
+    vec3 N = normalize(vNormalW);
+    vec3 L = normalize(vec3(-0.35, 0.86, 0.55));
+    vec3 V = normalize(cameraPosition - vWorldPos);
+    vec3 H = normalize(L + V);
+
+    float diff = clamp(dot(N, L), 0.0, 1.0);
+    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.8);
+    float spec = pow(max(dot(N, H), 0.0), 26.0) * smoothstep(0.10, 0.55, vAmp) * activeMask;
+
+    col *= 0.64 + 0.54 * diff;
+    col += col * fresnel * 0.34 * smoothstep(0.08, 0.60, vHeightNorm);
+    col += vec3(0.98, 0.95, 0.88) * spec * 0.24;
+
+    // Delicate Chrome Music Lab horizontal wave-slice ribbons (zero chunky wireframe)
+    float slicePhase = (vUv.y - uScrollFrac * uInvSlices) * 45.0;
+    float ribbonLine = smoothstep(0.84, 0.97, abs(sin(slicePhase * 3.14159265)));
+    float ribbonStrength = ribbonLine * smoothstep(0.05, 0.52, vAmp) * mix(0.05, 0.24, activeMask);
+    col += mix(col, vec3(0.95, 0.98, 1.0), 0.45) * ribbonStrength;
+
+    // Live incoming front-edge wave crest glow (makes the 0 s silhouette pop)
+    float frontGlow = (1.0 - smoothstep(0.0, 0.022, vUv.y)) * smoothstep(0.04, 0.40, vAmp);
+    col += mix(vec3(0.024, 0.714, 0.831), vec3(0.98, 0.80, 0.14), clamp(vAmp * 1.15, 0.0, 1.0)) * frontGlow * 0.55 * activeMask;
+    col += critHot * frontGlow * crit * 0.35;
+
+    // Smooth organic fade into #07090d horizon & subtle side feathering
+    float horizonFade = 1.0 - smoothstep(0.56, 0.985, vUv.y);
+    float sideFade = smoothstep(0.0, 0.022, vUv.x) * smoothstep(0.0, 0.022, 1.0 - vUv.x);
+    float visibilityFade = horizonFade * mix(0.45, 1.0, sideFade);
+
+    col = mix(uBgColor, col, visibilityFade);
+
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+function makeTextSprite(text, color = '#94a3b8', scale = 0.5) {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   canvas.width = 256;
   canvas.height = 64;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.font = '500 28px "Space Grotesk"';
+  ctx.font = '500 26px "Space Grotesk"';
   ctx.fillStyle = color;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -58,10 +217,54 @@ function makeTextSprite(text, color = '#94a3b8', scale = 0.55) {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
 
-  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
+  const mat = new THREE.SpriteMaterial({
+    map: tex,
+    transparent: true,
+    depthWrite: false,
+    opacity: 0.88,
+  });
   const sprite = new THREE.Sprite(mat);
-  sprite.scale.set(scale * 2.4, scale * 0.6, 1);
+  sprite.scale.set(scale * 2.5, scale * 0.62, 1);
   return sprite;
+}
+
+function makeDataTexture(data, width, height) {
+  const tex = new THREE.DataTexture(data, width, height, THREE.RedFormat, THREE.UnsignedByteType);
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearFilter;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.generateMipmaps = false;
+  tex.unpackAlignment = 1;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function seedAmbientWaves(specData) {
+  // Pre-seed 60 gentle ambient wave slices (fading smoothly out to slice ~84)
+  // so the mountain looks alive on the very first rendered frame.
+  specData.fill(0);
+  for (let row = 0; row < 86; row++) {
+    const t = row * 0.14;
+    const env = row < 60
+      ? 0.78 + 0.22 * Math.cos((row / 60) * Math.PI * 0.5)
+      : Math.max(0, 1 - (row - 60) / 26) * 0.78;
+    const off = row * FREQ_BINS;
+
+    for (let i = 0; i < FREQ_BINS; i++) {
+      const f = i / (FREQ_BINS - 1);
+      // Warm low motor harmonic wave + 2x + 3x + distant gentle bearing ridge
+      const g1 = Math.exp(-Math.pow((f - 0.032) / 0.022, 2)) * (0.56 + 0.16 * Math.sin(t * 1.1));
+      const g2 = Math.exp(-Math.pow((f - 0.085) / 0.028, 2)) * (0.34 + 0.12 * Math.sin(t * 0.8 + 1.1));
+      const g3 = Math.exp(-Math.pow((f - 0.23) / 0.036, 2)) * (0.48 + 0.18 * Math.sin(t * 1.45 + 0.6));
+      const g4 = Math.exp(-Math.pow((f - 0.46) / 0.042, 2)) * (0.28 + 0.11 * Math.cos(t * 1.2 + 2.0));
+      const g5 = Math.exp(-Math.pow((f - 0.70) / 0.055, 2)) * (0.14 + 0.07 * Math.sin(t * 1.9 + 0.3));
+      const ripple = 0.045 + 0.025 * Math.sin(f * 36.0 - t * 2.2) + 0.015 * Math.cos(f * 18.0 + t * 1.3);
+
+      const v = Math.max(0, Math.min(1, (g1 + g2 + g3 + g4 + g5 + ripple) * env));
+      specData[off + i] = Math.round(v * 255);
+    }
+  }
 }
 
 export function createSpectrogram3D(container) {
@@ -69,34 +272,40 @@ export function createSpectrogram3D(container) {
     throw new Error('createSpectrogram3D requires a container element');
   }
 
-  // Ensure container positioning for floating HUD and tooltip
-  const compPos = getComputedStyle(container).position;
-  if (compPos === 'static') container.style.position = 'relative';
+  if (getComputedStyle(container).position === 'static') {
+    container.style.position = 'relative';
+  }
 
-  // Scene & Renderer
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#07090d');
+  scene.background = new THREE.Color(BG_HEX);
 
   const initW = Math.max(container.clientWidth || 640, 200);
   const initH = Math.max(container.clientHeight || 360, 160);
 
-  const camera = new THREE.PerspectiveCamera(40, initW / initH, 0.1, 120);
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  const camera = new THREE.PerspectiveCamera(38, initW / initH, 0.1, 160);
+  const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    powerPreference: 'high-performance',
+  });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(initW, initH);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.setClearColor(BG_HEX, 1);
   renderer.domElement.style.display = 'block';
   renderer.domElement.style.width = '100%';
   renderer.domElement.style.height = '100%';
+  renderer.domElement.style.touchAction = 'none';
+  renderer.domElement.style.cursor = 'grab';
   container.appendChild(renderer.domElement);
 
-  // Orbit state
-  const target = new THREE.Vector3(0, 0.35, 0);
+  // Smooth damped orbit camera state
+  const target = new THREE.Vector3(0, CAMERA_PRESETS.rightHigh.targetY, 0.6);
   const orbit = { ...CAMERA_PRESETS.rightHigh };
   const goalOrbit = { ...CAMERA_PRESETS.rightHigh };
 
   function applyCamera() {
     const sinPhi = Math.sin(orbit.phi);
+    target.y = orbit.targetY;
     camera.position.set(
       target.x + orbit.radius * sinPhi * Math.sin(orbit.theta),
       target.y + orbit.radius * Math.cos(orbit.phi),
@@ -106,325 +315,337 @@ export function createSpectrogram3D(container) {
   }
   applyCamera();
 
-  // Lighting
-  const hemi = new THREE.HemisphereLight('#c7d9ed', '#0a0f18', 1.15);
-  scene.add(hemi);
-  const dir = new THREE.DirectionalLight('#ffffff', 0.9);
-  dir.position.set(8, 14, 10);
-  scene.add(dir);
+  // Rolling 128 x 180 spectrum texture + 128 x 1 mask texture
+  const specData = new Uint8Array(FREQ_BINS * TIME_SLICES);
+  const maskData = new Uint8Array(FREQ_BINS);
+  maskData.fill(WEIGHT_ENCODE[1]); // Default 1x normal across all bins
+  seedAmbientWaves(specData);
 
-  // Dynamic Surface Geometry (64 time slices x 128 frequency bins)
-  const history = new Float32Array(TIME_SLICES * FREQ_BINS);
-  const geom = new THREE.PlaneGeometry(CAGE_W, CAGE_D, FREQ_BINS - 1, TIME_SLICES - 1);
+  const specTex = makeDataTexture(specData, FREQ_BINS, TIME_SLICES);
+  const maskTex = makeDataTexture(maskData, FREQ_BINS, 1);
+
+  // Interpolation buffers (15 Hz FPGA -> silky 60 fps lerp, 60 fps Mic -> crisp direct)
+  const prevRow = new Float32Array(FREQ_BINS);
+  const targetRow = new Float32Array(FREQ_BINS);
+  const displayRow = new Float32Array(FREQ_BINS);
+  for (let i = 0; i < FREQ_BINS; i++) {
+    prevRow[i] = specData[i];
+    targetRow[i] = specData[i];
+    displayRow[i] = specData[i];
+  }
+
+  let hasLivePush = false;
+  let lastPushMs = 0;
+  let avgPushMs = 66.7; // Assumes ~15 Hz FPGA initially; adapts instantly to 60 fps Mic
+  let interpElapsed = 0;
+  let scrollAccum = 0;
+  let specTexDirty = false;
+  let maskTexDirty = false;
+
+  // High-res GPU-displaced spectrogram plane
+  const geom = new THREE.PlaneGeometry(PLANE_W, PLANE_D, FREQ_BINS - 1, TIME_SLICES - 1);
   geom.rotateX(-Math.PI / 2);
+  // Expand bounds for GPU vertex displacement so frustumCulled = true never clips peaks
+  geom.boundingBox = new THREE.Box3(
+    new THREE.Vector3(-PLANE_W / 2 - 0.5, -0.5, -PLANE_D / 2 - 0.5),
+    new THREE.Vector3(PLANE_W / 2 + 0.5, MAX_HEIGHT * 1.45 + 0.5, PLANE_D / 2 + 0.5)
+  );
+  geom.boundingSphere = new THREE.Sphere(
+    new THREE.Vector3(0, MAX_HEIGHT * 0.7, 0),
+    Math.hypot(PLANE_W / 2 + 0.5, MAX_HEIGHT * 0.75 + 0.5, PLANE_D / 2 + 0.5)
+  );
 
-  const posAttr = geom.attributes.position;
-  const colArray = new Float32Array(posAttr.count * 3);
-  const colorAttr = new THREE.BufferAttribute(colArray, 3);
-  geom.setAttribute('color', colorAttr);
+  const uniforms = {
+    uSpecTex: { value: specTex },
+    uMaskTex: { value: maskTex },
+    uScrollFrac: { value: 0 },
+    uMaxHeight: { value: MAX_HEIGHT },
+    uFreqWarp: { value: FREQ_WARP_EXP },
+    uInvBins: { value: 1 / (FREQ_BINS - 1) },
+    uInvSlices: { value: 1 / (TIME_SLICES - 1) },
+    uPlaneW: { value: PLANE_W },
+    uPlaneD: { value: PLANE_D },
+    uBgColor: { value: new THREE.Vector3(7 / 255, 9 / 255, 13 / 255) },
+  };
 
-  const surfaceMat = new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.42,
-    metalness: 0.12,
-    side: THREE.DoubleSide
+  const surfaceMat = new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader: VERTEX_SHADER,
+    fragmentShader: FRAGMENT_SHADER,
+    side: THREE.DoubleSide,
   });
 
   const surfaceMesh = new THREE.Mesh(geom, surfaceMat);
+  surfaceMesh.position.y = BASE_Y;
   surfaceMesh.frustumCulled = true;
-  surfaceMesh.position.y = -CAGE_H / 2;
   scene.add(surfaceMesh);
 
-  // Subtle floor base plane
-  const floorGeo = new THREE.PlaneGeometry(CAGE_W, CAGE_D);
-  floorGeo.rotateX(-Math.PI / 2);
-  const floorMat = new THREE.MeshBasicMaterial({ color: '#0c1118', transparent: true, opacity: 0.9 });
-  const floorMesh = new THREE.Mesh(floorGeo, floorMat);
-  floorMesh.position.y = -CAGE_H / 2 - 0.02;
-  floorMesh.frustumCulled = true;
-  scene.add(floorMesh);
+  // Optional minimal axis overlay (HIDDEN by default -> borderless clean viewport!)
+  const axisGroup = new THREE.Group();
+  axisGroup.visible = false;
 
-  // Wireframe Axis Cage + Tick Labels
-  const cageGroup = new THREE.Group();
-  const boxGeo = new THREE.BoxGeometry(CAGE_W, CAGE_H, CAGE_D);
-  const edgesGeo = new THREE.EdgesGeometry(boxGeo);
-  const edgesMat = new THREE.LineBasicMaterial({ color: '#334155', transparent: true, opacity: 0.72 });
-  const cageLines = new THREE.LineSegments(edgesGeo, edgesMat);
-  cageGroup.add(cageLines);
+  const x0 = -PLANE_W / 2;
+  const x1 = PLANE_W / 2;
+  const zNear = PLANE_D / 2;
+  const zFar = -PLANE_D / 2;
+  const y0 = BASE_Y;
+  const yTop = BASE_Y + MAX_HEIGHT;
 
-  // Inner grid lines (floor + back walls)
-  const gridVerts = [];
-  const xTicks = 6;
-  const zTicks = 4;
-  const yTicks = 3;
-  const y0 = -CAGE_H / 2;
-  const x0 = -CAGE_W / 2;
-  const z0 = -CAGE_D / 2;
+  const axisVerts = [
+    // Front frequency baseline
+    x0, y0, zNear, x1, y0, zNear,
+    // Right time baseline
+    x1, y0, zNear, x1, y0, zFar,
+    // Front-left dB vertical stem
+    x0, y0, zNear, x0, yTop, zNear,
+  ];
 
-  for (let i = 1; i < xTicks; i++) {
-    const x = x0 + (CAGE_W * i) / xTicks;
-    gridVerts.push(x, y0, -CAGE_D / 2, x, y0, CAGE_D / 2);
-    gridVerts.push(x, y0, z0, x, CAGE_H / 2, z0);
-  }
-  for (let j = 1; j < zTicks; j++) {
-    const z = z0 + (CAGE_D * j) / zTicks;
-    gridVerts.push(-CAGE_W / 2, y0, z, CAGE_W / 2, y0, z);
-    gridVerts.push(x0, y0, z, x0, CAGE_H / 2, z);
-  }
-  for (let k = 1; k < yTicks; k++) {
-    const y = y0 + (CAGE_H * k) / yTicks;
-    gridVerts.push(x0, y, z0, CAGE_W / 2, y, z0);
-    gridVerts.push(x0, y, z0, x0, y, CAGE_D / 2);
-  }
-  const innerGridGeo = new THREE.BufferGeometry();
-  innerGridGeo.setAttribute('position', new THREE.Float32BufferAttribute(gridVerts, 3));
-  const innerGridMat = new THREE.LineBasicMaterial({ color: '#1e293b', transparent: true, opacity: 0.55 });
-  const innerGrid = new THREE.LineSegments(innerGridGeo, innerGridMat);
-  cageGroup.add(innerGrid);
-
-  // Frequency axis ticks (0..12 kHz along front bottom edge)
-  [0, 3, 6, 9, 12].forEach((khz) => {
-    const x = x0 + (khz / MAX_FREQ_KHZ) * CAGE_W;
-    const sp = makeTextSprite(`${khz} kHz`, '#94a3b8', 0.42);
-    sp.position.set(x, y0 - 0.36, CAGE_D / 2 + 0.38);
-    cageGroup.add(sp);
+  // Subtle log-warped frequency tick marks matching pow(uv.x, 1.75)
+  const freqTicks = [
+    { khz: 0.1, label: '0.1' },
+    { khz: 0.5, label: '0.5' },
+    { khz: 1, label: '1' },
+    { khz: 2, label: '2' },
+    { khz: 4, label: '4' },
+    { khz: 6, label: '6' },
+    { khz: 9, label: '9' },
+    { khz: 12, label: '12 kHz' },
+  ];
+  freqTicks.forEach(({ khz, label }) => {
+    const u = Math.pow(khz / MAX_FREQ_KHZ, 1 / FREQ_WARP_EXP);
+    const x = x0 + u * PLANE_W;
+    axisVerts.push(x, y0, zNear, x, y0, zNear + 0.35);
+    const sp = makeTextSprite(label, '#94a3b8', 0.44);
+    sp.position.set(x, y0 - 0.12, zNear + 0.95);
+    axisGroup.add(sp);
   });
-  const freqTitle = makeTextSprite('Frequency (kHz)', '#cbd5e1', 0.46);
-  freqTitle.position.set(0, y0 - 0.78, CAGE_D / 2 + 0.65);
-  cageGroup.add(freqTitle);
 
-  // Time axis ticks (0..-4 s along right bottom edge)
-  [0, 1, 2, 3, 4].forEach((sec) => {
-    const z = CAGE_D / 2 - (sec / MAX_TIME_S) * CAGE_D;
-    const sp = makeTextSprite(sec === 0 ? '0 s' : `-${sec} s`, '#94a3b8', 0.42);
-    sp.position.set(CAGE_W / 2 + 0.55, y0 - 0.25, z);
-    cageGroup.add(sp);
+  // Time ticks: 0 to -6 s along right edge
+  [0, 2, 4, 6].forEach((sec) => {
+    const z = zNear - (sec / MAX_TIME_S) * PLANE_D;
+    axisVerts.push(x1, y0, z, x1 + 0.38, y0, z);
+    const sp = makeTextSprite(sec === 0 ? '0 s' : `-${sec} s`, '#94a3b8', 0.44);
+    sp.position.set(x1 + 1.08, y0, z);
+    axisGroup.add(sp);
   });
-  const timeTitle = makeTextSprite('Time (s)', '#cbd5e1', 0.46);
-  timeTitle.position.set(CAGE_W / 2 + 1.15, y0 - 0.58, 0);
-  cageGroup.add(timeTitle);
 
-  // Amplitude axis ticks (0 to -90 dBV along front-left vertical edge)
+  // Amplitude ticks (dB) along front-left vertical stem
   [
-    { db: 0, label: '0 dBV' },
-    { db: -30, label: '-30 dBV' },
-    { db: -60, label: '-60 dBV' },
-    { db: -90, label: '-90 dBV' }
-  ].forEach(({ db, label }) => {
-    const norm = (db - MIN_DBV) / (MAX_DBV - MIN_DBV);
-    const y = y0 + norm * CAGE_H;
-    const sp = makeTextSprite(label, '#94a3b8', 0.4);
-    sp.position.set(x0 - 0.68, y, CAGE_D / 2 + 0.12);
-    cageGroup.add(sp);
+    { norm: 1.0, label: '0 dB' },
+    { norm: 0.66, label: '-24 dB' },
+    { norm: 0.33, label: '-48 dB' },
+    { norm: 0.0, label: '-72 dB' },
+  ].forEach(({ norm, label }) => {
+    const y = y0 + norm * MAX_HEIGHT;
+    axisVerts.push(x0 - 0.32, y, zNear, x0, y, zNear);
+    const sp = makeTextSprite(label, '#94a3b8', 0.42);
+    sp.position.set(x0 - 1.12, y, zNear);
+    axisGroup.add(sp);
   });
 
-  scene.add(cageGroup);
+  const axisGeo = new THREE.BufferGeometry();
+  axisGeo.setAttribute('position', new THREE.Float32BufferAttribute(axisVerts, 3));
+  const axisMat = new THREE.LineBasicMaterial({
+    color: '#64748b',
+    transparent: true,
+    opacity: 0.55,
+  });
+  axisGroup.add(new THREE.LineSegments(axisGeo, axisMat));
+  scene.add(axisGroup);
 
-  // Hover highlight dot
-  const markerGeo = new THREE.SphereGeometry(0.11, 12, 12);
-  const markerMat = new THREE.MeshBasicMaterial({ color: '#38bdf8' });
-  const hoverMarker = new THREE.Mesh(markerGeo, markerMat);
-  hoverMarker.visible = false;
-  scene.add(hoverMarker);
-
-  // Floating top-right compact control strip
+  // Subtle top-right HUD pills (Right high / Low / Top / Axis)
   const hud = document.createElement('div');
   hud.style.cssText = [
-    'position:absolute', 'top:10px', 'right:10px', 'z-index:10',
-    'display:flex', 'align-items:center', 'gap:4px',
-    'background:rgba(15,19,26,0.88)', 'border:1px solid rgba(255,255,255,0.1)',
-    'border-radius:6px', 'padding:4px 6px',
-    'font-family:"Space Grotesk"', 'font-size:11px', 'color:#cbd5e1',
-    'backdrop-filter:blur(6px)'
+    'position:absolute',
+    'top:10px',
+    'right:10px',
+    'z-index:10',
+    'display:flex',
+    'align-items:center',
+    'gap:4px',
+    'background:rgba(11,15,22,0.72)',
+    'border:1px solid rgba(255,255,255,0.10)',
+    'border-radius:2px',
+    'padding:3px',
+    'font-family:"Space Grotesk"',
+    'font-size:11px',
+    'font-weight:500',
+    'backdrop-filter:blur(6px)',
   ].join(';');
 
-  const btnStyle = [
-    'background:transparent', 'border:1px solid rgba(255,255,255,0.08)',
-    'color:#cbd5e1', 'border-radius:4px', 'padding:3px 7px',
-    'font-family:"Space Grotesk"', 'font-size:11px', 'cursor:pointer',
-    'transition:background 120ms, color 120ms'
+  const basePillCss = [
+    'background:transparent',
+    'border:1px solid transparent',
+    'color:#94a3b8',
+    'border-radius:1px',
+    'padding:3px 8px',
+    'line-height:1.15',
+    'font-family:"Space Grotesk"',
+    'font-size:11px',
+    'font-weight:500',
+    'cursor:pointer',
+    'white-space:nowrap',
+    'transition:background 120ms, color 120ms, border-color 120ms',
   ].join(';');
 
-  const hudLabel = document.createElement('span');
-  hudLabel.textContent = 'Camera:';
-  hudLabel.style.cssText = 'color:#64748b;padding:0 3px 0 2px;';
-  hud.appendChild(hudLabel);
+  function setPillActive(btn, active) {
+    btn.style.background = active ? 'rgba(56,189,248,0.16)' : 'transparent';
+    btn.style.color = active ? '#38bdf8' : '#94a3b8';
+    btn.style.borderColor = active ? 'rgba(56,189,248,0.42)' : 'transparent';
+  }
 
   const presetButtons = [];
   [
     { key: 'rightHigh', label: 'Right high' },
+    { key: 'low', label: 'Low' },
     { key: 'top', label: 'Top' },
-    { key: 'front', label: 'Front' }
   ].forEach(({ key, label }, idx) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = label;
-    btn.style.cssText = btnStyle;
-    if (idx === 0) {
-      btn.style.background = 'rgba(56,189,248,0.18)';
-      btn.style.color = '#38bdf8';
-      btn.style.borderColor = 'rgba(56,189,248,0.45)';
-    }
+    btn.style.cssText = basePillCss;
+    setPillActive(btn, idx === 0);
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       Object.assign(goalOrbit, CAMERA_PRESETS[key]);
-      presetButtons.forEach((b) => {
-        b.style.background = 'transparent';
-        b.style.color = '#cbd5e1';
-        b.style.borderColor = 'rgba(255,255,255,0.08)';
-      });
-      btn.style.background = 'rgba(56,189,248,0.18)';
-      btn.style.color = '#38bdf8';
-      btn.style.borderColor = 'rgba(56,189,248,0.45)';
+      presetButtons.forEach((b) => setPillActive(b, b === btn));
     });
     presetButtons.push(btn);
     hud.appendChild(btn);
   });
 
-  let showGrid = true;
-  const gridBtn = document.createElement('button');
-  gridBtn.type = 'button';
-  gridBtn.textContent = 'Grid';
-  gridBtn.style.cssText = btnStyle + ';margin-left:3px;color:#38bdf8;border-color:rgba(56,189,248,0.4);background:rgba(56,189,248,0.12);';
-  gridBtn.addEventListener('click', (e) => {
+  const divider = document.createElement('span');
+  divider.style.cssText = 'width:1px;height:14px;background:rgba(255,255,255,0.12);margin:0 2px;';
+  hud.appendChild(divider);
+
+  let showAxis = false;
+  const axisBtn = document.createElement('button');
+  axisBtn.type = 'button';
+  axisBtn.textContent = 'Axis';
+  axisBtn.setAttribute('aria-pressed', 'false');
+  axisBtn.style.cssText = basePillCss;
+  axisBtn.addEventListener('click', (e) => {
     e.stopPropagation();
-    showGrid = !showGrid;
-    cageGroup.visible = showGrid;
-    gridBtn.style.color = showGrid ? '#38bdf8' : '#64748b';
-    gridBtn.style.background = showGrid ? 'rgba(56,189,248,0.12)' : 'transparent';
-    gridBtn.style.borderColor = showGrid ? 'rgba(56,189,248,0.4)' : 'rgba(255,255,255,0.08)';
+    showAxis = !showAxis;
+    axisGroup.visible = showAxis;
+    axisBtn.setAttribute('aria-pressed', String(showAxis));
+    setPillActive(axisBtn, showAxis);
   });
-  hud.appendChild(gridBtn);
+  hud.appendChild(axisBtn);
   container.appendChild(hud);
 
-  // Hover tooltip
-  const tooltip = document.createElement('div');
-  tooltip.style.cssText = [
-    'position:absolute', 'pointer-events:none', 'display:none', 'z-index:11',
-    'background:rgba(10,14,20,0.92)', 'border:1px solid rgba(56,189,248,0.45)',
-    'color:#f4f6f9', 'border-radius:4px', 'padding:4px 8px',
-    'font-family:"Space Grotesk"', 'font-variant-numeric:tabular-nums',
-    'font-size:11px', 'white-space:nowrap'
-  ].join(';');
-  container.appendChild(tooltip);
-
-  // Sync vertex heights & colors from rolling history buffer
-  const tmpRgb = [0, 0, 0];
-  let dirtySurface = true;
-
-  function updateSurface() {
-    const pos = posAttr.array;
-    for (let t = 0; t < TIME_SLICES; t++) {
-      for (let f = 0; f < FREQ_BINS; f++) {
-        const vIdx = t * FREQ_BINS + f;
-        const val = history[vIdx]; // 0..1
-        pos[vIdx * 3 + 1] = val * (CAGE_H - 0.12);
-        thermalColor(val, tmpRgb);
-        colArray[vIdx * 3] = tmpRgb[0];
-        colArray[vIdx * 3 + 1] = tmpRgb[1];
-        colArray[vIdx * 3 + 2] = tmpRgb[2];
-      }
-    }
-    posAttr.needsUpdate = true;
-    colorAttr.needsUpdate = true;
-    geom.computeVertexNormals();
-    dirtySurface = false;
-  }
-
-  // Initial subtle baseline seed so the 3D view looks crisp before first live packet
-  updateSurface();
-
-  // Pointer Orbit & Wheel Zoom & Raycast Hover
+  // Pointer drag orbit + wheel zoom
   let isDragging = false;
   let lastX = 0;
   let lastY = 0;
-  const raycaster = new THREE.Raycaster();
-  const ndc = new THREE.Vector2();
 
   function onPointerDown(e) {
     isDragging = true;
     lastX = e.clientX;
     lastY = e.clientY;
-    tooltip.style.display = 'none';
-    hoverMarker.visible = false;
+    renderer.domElement.style.cursor = 'grabbing';
   }
 
   function onPointerMove(e) {
-    if (isDragging) {
-      const dx = e.clientX - lastX;
-      const dy = e.clientY - lastY;
-      lastX = e.clientX;
-      lastY = e.clientY;
-      goalOrbit.theta -= dx * 0.008;
-      goalOrbit.phi = Math.max(0.18, Math.min(1.48, goalOrbit.phi - dy * 0.007));
-      return;
-    }
-    if (!visible) return;
-    const rect = renderer.domElement.getBoundingClientRect();
-    ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-    raycaster.setFromCamera(ndc, camera);
-    const hits = raycaster.intersectObject(surfaceMesh, false);
-    if (hits.length > 0) {
-      const p = hits[0].point;
-      const freqNorm = Math.max(0, Math.min(1, (p.x + CAGE_W / 2) / CAGE_W));
-      const timeNorm = Math.max(0, Math.min(1, (CAGE_D / 2 - p.z) / CAGE_D));
-      const ampNorm = Math.max(0, Math.min(1, (p.y - surfaceMesh.position.y) / (CAGE_H - 0.12)));
-      const khz = freqNorm * MAX_FREQ_KHZ;
-      const sec = -timeNorm * MAX_TIME_S;
-      const dbv = MIN_DBV + ampNorm * (MAX_DBV - MIN_DBV);
-
-      tooltip.textContent = `(${khz.toFixed(3)} kHz, ${sec.toFixed(2)} s): ${dbv.toFixed(1)} dBV`;
-      tooltip.style.display = 'block';
-      tooltip.style.left = `${Math.min(rect.width - 170, Math.max(8, e.clientX - rect.left + 12))}px`;
-      tooltip.style.top = `${Math.max(8, e.clientY - rect.top - 28)}px`;
-      hoverMarker.position.copy(p);
-      hoverMarker.visible = true;
-    } else {
-      tooltip.style.display = 'none';
-      hoverMarker.visible = false;
-    }
+    if (!isDragging) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    goalOrbit.theta -= dx * 0.0075;
+    goalOrbit.phi = Math.max(0.14, Math.min(1.48, goalOrbit.phi - dy * 0.0065));
   }
 
   function onPointerUp() {
     isDragging = false;
-  }
-
-  function onPointerLeave() {
-    isDragging = false;
-    tooltip.style.display = 'none';
-    hoverMarker.visible = false;
+    renderer.domElement.style.cursor = 'grab';
   }
 
   function onWheel(e) {
     e.preventDefault();
-    goalOrbit.radius = Math.max(8.5, Math.min(28.0, goalOrbit.radius + e.deltaY * 0.01));
+    goalOrbit.radius = Math.max(9.5, Math.min(34.0, goalOrbit.radius + e.deltaY * 0.012));
   }
 
   renderer.domElement.addEventListener('pointerdown', onPointerDown);
   window.addEventListener('pointermove', onPointerMove);
   window.addEventListener('pointerup', onPointerUp);
-  renderer.domElement.addEventListener('pointerleave', onPointerLeave);
+  window.addEventListener('pointercancel', onPointerUp);
   renderer.domElement.addEventListener('wheel', onWheel, { passive: false });
 
-  // Render loop (strictly paused when visible === false -> 0% GPU on 2D tab)
+  // Shift rolling buffer down by 1 time slice (row 0 = newest at front z=+10)
+  function shiftHistoryRow(rowSource) {
+    specData.copyWithin(FREQ_BINS, 0, (TIME_SLICES - 1) * FREQ_BINS);
+    for (let i = 0; i < FREQ_BINS; i++) {
+      specData[i] = Math.max(0, Math.min(255, Math.round(rowSource[i])));
+    }
+    specTexDirty = true;
+  }
+
+  // Render loop (paused cleanly when setVisible(false))
   let visible = false;
   let rafId = 0;
   let disposed = false;
+  let lastFrameMs = 0;
 
-  function renderFrame() {
+  function renderFrame(now) {
     if (disposed || !visible) {
       rafId = 0;
       return;
     }
-    orbit.theta += (goalOrbit.theta - orbit.theta) * 0.12;
-    orbit.phi += (goalOrbit.phi - orbit.phi) * 0.12;
-    orbit.radius += (goalOrbit.radius - orbit.radius) * 0.12;
+
+    const dt = lastFrameMs > 0 ? Math.min(0.06, Math.max(0.001, (now - lastFrameMs) / 1000)) : 1 / 60;
+    lastFrameMs = now;
+
+    // Smooth camera orbit easing
+    const camLerp = 1 - Math.exp(-dt * 9.0);
+    orbit.theta += (goalOrbit.theta - orbit.theta) * camLerp;
+    orbit.phi += (goalOrbit.phi - orbit.phi) * camLerp;
+    orbit.radius += (goalOrbit.radius - orbit.radius) * camLerp;
+    orbit.targetY += (goalOrbit.targetY - orbit.targetY) * camLerp;
     applyCamera();
 
-    if (dirtySurface) {
-      updateSurface();
+    // Silky 60 fps interpolation for 15 Hz FPGA frames; direct crisp tracking for 60 fps Mic
+    if (hasLivePush) {
+      const highRateMic = avgPushMs < 26.0;
+      if (highRateMic) {
+        for (let i = 0; i < FREQ_BINS; i++) {
+          displayRow[i] = targetRow[i];
+          specData[i] = Math.max(0, Math.min(255, Math.round(displayRow[i])));
+        }
+        specTexDirty = true;
+        uniforms.uScrollFrac.value = 0;
+      } else {
+        interpElapsed += dt;
+        const span = Math.max(0.025, avgPushMs / 1000);
+        const alpha = Math.min(1, interpElapsed / span);
+        for (let i = 0; i < FREQ_BINS; i++) {
+          const val = prevRow[i] + (targetRow[i] - prevRow[i]) * alpha;
+          displayRow[i] = val;
+          specData[i] = Math.max(0, Math.min(255, Math.round(val)));
+        }
+        specTexDirty = true;
+
+        scrollAccum += dt * ROW_RATE;
+        let shifts = 0;
+        while (scrollAccum >= 1 && shifts < 3) {
+          scrollAccum -= 1;
+          shiftHistoryRow(displayRow);
+          shifts++;
+        }
+        if (scrollAccum > 1) scrollAccum = 0;
+        uniforms.uScrollFrac.value = scrollAccum;
+      }
     }
+
+    if (specTexDirty) {
+      specTex.needsUpdate = true;
+      specTexDirty = false;
+    }
+    if (maskTexDirty) {
+      maskTex.needsUpdate = true;
+      maskTexDirty = false;
+    }
+
     renderer.render(scene, camera);
     rafId = requestAnimationFrame(renderFrame);
   }
@@ -436,18 +657,57 @@ export function createSpectrogram3D(container) {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
-    if (visible) renderer.render(scene, camera);
+    if (visible) {
+      if (specTexDirty) {
+        specTex.needsUpdate = true;
+        specTexDirty = false;
+      }
+      if (maskTexDirty) {
+        maskTex.needsUpdate = true;
+        maskTexDirty = false;
+      }
+      renderer.render(scene, camera);
+    }
   }
 
   function pushSpectrum(uint8Array128) {
-    if (!uint8Array128 || uint8Array128.length === 0) return;
-    // Shift older rows backward (row 0 = newest at front z=+CAGE_D/2)
-    history.copyWithin(FREQ_BINS, 0, (TIME_SLICES - 1) * FREQ_BINS);
-    const len = Math.min(FREQ_BINS, uint8Array128.length);
-    for (let i = 0; i < len; i++) {
-      history[i] = uint8Array128[i] / 255;
+    if (disposed || !uint8Array128 || uint8Array128.length === 0) return;
+
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (lastPushMs > 0) {
+      const dtMs = Math.max(8, Math.min(250, now - lastPushMs));
+      avgPushMs = avgPushMs * 0.72 + dtMs * 0.28;
     }
-    dirtySurface = true;
+    lastPushMs = now;
+
+    const len = Math.min(FREQ_BINS, uint8Array128.length);
+    for (let i = 0; i < FREQ_BINS; i++) {
+      prevRow[i] = hasLivePush ? displayRow[i] : uint8Array128[Math.min(i, len - 1)];
+      targetRow[i] = i < len ? uint8Array128[i] : 0;
+    }
+    interpElapsed = 0;
+
+    // Immediately shift rows when hidden (pre-seeding) or on 60 fps Mic direct feed
+    if (!visible || !rafId || avgPushMs < 26.0 || !hasLivePush) {
+      for (let i = 0; i < FREQ_BINS; i++) {
+        displayRow[i] = targetRow[i];
+      }
+      shiftHistoryRow(displayRow);
+      uniforms.uScrollFrac.value = 0;
+      scrollAccum = 0;
+    }
+    hasLivePush = true;
+  }
+
+  function setMask(uint8Array128) {
+    if (disposed || !uint8Array128 || uint8Array128.length === 0) return;
+    const len = Math.min(FREQ_BINS, uint8Array128.length);
+    for (let i = 0; i < FREQ_BINS; i++) {
+      const w = i < len ? (uint8Array128[i] & 3) : 1;
+      maskData[i] = WEIGHT_ENCODE[w];
+    }
+    maskTexDirty = true;
+    maskTex.needsUpdate = true;
   }
 
   function setVisible(bool) {
@@ -456,16 +716,16 @@ export function createSpectrogram3D(container) {
     visible = next;
     hud.style.display = visible ? 'flex' : 'none';
     if (!visible) {
-      tooltip.style.display = 'none';
-      hoverMarker.visible = false;
       if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = 0;
       }
+      lastFrameMs = 0;
       return;
     }
     resize();
     if (!rafId && !disposed) {
+      lastFrameMs = 0;
       rafId = requestAnimationFrame(renderFrame);
     }
   }
@@ -473,25 +733,23 @@ export function createSpectrogram3D(container) {
   function dispose() {
     disposed = true;
     visible = false;
-    if (rafId) cancelAnimationFrame(rafId);
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
     renderer.domElement.removeEventListener('pointerdown', onPointerDown);
     window.removeEventListener('pointermove', onPointerMove);
     window.removeEventListener('pointerup', onPointerUp);
-    renderer.domElement.removeEventListener('pointerleave', onPointerLeave);
+    window.removeEventListener('pointercancel', onPointerUp);
     renderer.domElement.removeEventListener('wheel', onWheel);
 
     geom.dispose();
     surfaceMat.dispose();
-    floorGeo.dispose();
-    floorMat.dispose();
-    boxGeo.dispose();
-    edgesGeo.dispose();
-    edgesMat.dispose();
-    innerGridGeo.dispose();
-    innerGridMat.dispose();
-    markerGeo.dispose();
-    markerMat.dispose();
-    cageGroup.traverse((obj) => {
+    specTex.dispose();
+    maskTex.dispose();
+    axisGeo.dispose();
+    axisMat.dispose();
+    axisGroup.traverse((obj) => {
       if (obj.isSprite) {
         if (obj.material.map) obj.material.map.dispose();
         obj.material.dispose();
@@ -499,17 +757,16 @@ export function createSpectrogram3D(container) {
     });
     renderer.dispose();
     hud.remove();
-    tooltip.remove();
     renderer.domElement.remove();
   }
 
-  // Start hidden by default so 2D tab pays 0% GPU until setVisible(true)
   hud.style.display = 'none';
 
   return {
     pushSpectrum,
+    setMask,
     resize,
     setVisible,
-    dispose
+    dispose,
   };
 }

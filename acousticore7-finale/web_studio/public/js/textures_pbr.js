@@ -822,3 +822,34 @@ export function createAnimatedWaterNormal(options = {}) {
     wrap: THREE.RepeatWrapping,
   });
 }
+
+/**
+ * Soft radial alpha ambient-occlusion blob texture for grounding shadows
+ * underneath wheels, chassis, and aircraft landing gear.
+ */
+export function createContactShadowTexture() {
+  const canvas = getOrBuild('contact_shadow', () => {
+    const size = 256;
+    const c = makeCanvas(size, size);
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, size, size);
+
+    const cx = size * 0.5;
+    const g = ctx.createRadialGradient(cx, cx, size * 0.04, cx, cx, size * 0.49);
+    g.addColorStop(0.0, 'rgba(0,0,0,0.82)');
+    g.addColorStop(0.32, 'rgba(0,0,0,0.58)');
+    g.addColorStop(0.64, 'rgba(0,0,0,0.22)');
+    g.addColorStop(0.86, 'rgba(0,0,0,0.05)');
+    g.addColorStop(1.0, 'rgba(0,0,0,0.0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+    return c;
+  });
+
+  return makeTex(canvas, {
+    repeatX: 1,
+    repeatY: 1,
+    srgb: true,
+    wrap: THREE.ClampToEdgeWrapping,
+  });
+}
