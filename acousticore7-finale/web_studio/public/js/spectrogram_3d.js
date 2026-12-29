@@ -290,7 +290,7 @@ function seedAmbientWaves(specData) {
   }
 }
 
-export function createSpectrogram3D(container) {
+export function createSpectrogram3D(container, opts = {}) {
   if (!container) {
     throw new Error('createSpectrogram3D requires a container element');
   }
@@ -605,12 +605,73 @@ export function createSpectrogram3D(container) {
   hud.appendChild(axisBtn);
   container.appendChild(hud);
 
-  // Pointer drag orbit + wheel zoom
+  // Subtle bottom-left Shift+Drag mask hint chip
+  const shiftHint = document.createElement('div');
+  shiftHint.className = 'spec3d-shift-hint';
+  shiftHint.textContent = 'SHIFT + DRAG TO MASK · DRAG TO ORBIT';
+  shiftHint.style.cssText = [
+    'position:absolute',
+    'bottom:10px',
+    'left:10px',
+    'z-index:10',
+    'display:none',
+    'padding:3px 7px',
+    'background:rgba(7,9,13,0.82)',
+    'border:1px solid #263142',
+    "font-family:'Silkscreen','Space Grotesk',monospace",
+    'font-size:7.5px',
+    'letter-spacing:0.03em',
+    'color:#94a3b8',
+    'pointer-events:none',
+  ].join(';');
+  container.appendChild(shiftHint);
+
+  // Raycaster for Shift+Drag frequency-band mask painting directly on the 3D plane
+  const raycaster = new THREE.Raycaster();
+  const pointerNdc = new THREE.Vector2();
+  const maskPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -BASE_Y);
+  const hitPt = new THREE.Vector3();
+
+  function clientPosToBin(clientX, clientY) {
+    const r = renderer.domElement.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return -1;
+    pointerNdc.x = ((clientX - r.left) / r.width) * 2 - 1;
+    pointerNdc.y = -((clientY - r.top) / r.height) * 2 + 1;
+    raycaster.setFromCamera(pointerNdc, camera);
+    const hit = raycaster.ray.intersectPlane(maskPlane, hitPt);
+    const u = hit
+      ? Math.max(0, Math.min(1, (hit.x + PLANE_W / 2) / PLANE_W))
+      : Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+    const fUv = Math.pow(u, FREQ_WARP_EXP);
+    return Math.max(1, Math.min(FREQ_BINS - 1, Math.floor(fUv * (FREQ_BINS - 1))));
+  }
+
+  // Pointer drag orbit + Shift+Drag mask paint + wheel zoom
   let isDragging = false;
+  let isMaskPainting = false;
+  let lastPaintBin = -1;
   let lastX = 0;
   let lastY = 0;
 
+  function onKeyChange(e) {
+    if (e.key === 'Shift' && !isDragging && !isMaskPainting) {
+      renderer.domElement.style.cursor = e.type === 'keydown' ? 'crosshair' : 'grab';
+    }
+  }
+
   function onPointerDown(e) {
+    if (e.shiftKey && typeof opts.onPaintMask === 'function') {
+      isMaskPainting = true;
+      const b = clientPosToBin(e.clientX, e.clientY);
+      if (b >= 1) {
+        lastPaintBin = b;
+        opts.onPaintMask(b, b);
+      }
+      renderer.domElement.style.cursor = 'crosshair';
+      try { renderer.domElement.setPointerCapture(e.pointerId); } catch (_) {}
+      e.preventDefault();
+      return;
+    }
     isDragging = true;
     lastX = e.clientX;
     lastY = e.clientY;
@@ -618,7 +679,18 @@ export function createSpectrogram3D(container) {
   }
 
   function onPointerMove(e) {
-    if (!isDragging) return;
+    if (isMaskPainting && typeof opts.onPaintMask === 'function') {
+      const b = clientPosToBin(e.clientX, e.clientY);
+      if (b >= 1) {
+        opts.onPaintMask(lastPaintBin >= 1 ? lastPaintBin : b, b);
+        lastPaintBin = b;
+      }
+      return;
+    }
+    if (!isDragging) {
+      renderer.domElement.style.cursor = e.shiftKey ? 'crosshair' : 'grab';
+      return;
+    }
     const dx = e.clientX - lastX;
     const dy = e.clientY - lastY;
     lastX = e.clientX;
@@ -627,9 +699,14 @@ export function createSpectrogram3D(container) {
     goalOrbit.phi = Math.max(0.14, Math.min(1.48, goalOrbit.phi - dy * 0.0065));
   }
 
-  function onPointerUp() {
+  function onPointerUp(e) {
+    if (isMaskPainting) {
+      isMaskPainting = false;
+      lastPaintBin = -1;
+      if (typeof opts.onPaintEnd === 'function') opts.onPaintEnd();
+    }
     isDragging = false;
-    renderer.domElement.style.cursor = 'grab';
+    renderer.domElement.style.cursor = (e && e.shiftKey) ? 'crosshair' : 'grab';
   }
 
   function onWheel(e) {
@@ -641,6 +718,8 @@ export function createSpectrogram3D(container) {
   window.addEventListener('pointermove', onPointerMove);
   window.addEventListener('pointerup', onPointerUp);
   window.addEventListener('pointercancel', onPointerUp);
+  window.addEventListener('keydown', onKeyChange);
+  window.addEventListener('keyup', onKeyChange);
   renderer.domElement.addEventListener('wheel', onWheel, { passive: false });
 
   // Shift rolling buffer down by 1 time slice (row 0 = newest at front z=+10)
@@ -774,8 +853,9 @@ export function createSpectrogram3D(container) {
     hasLivePush = true;
   }
 
-  function setMask(uint8Array128) {
+  function setMask(uint8Array128, maskOpts = {}) {
     if (disposed || !uint8Array128 || uint8Array128.length === 0) return;
+    const staged = Boolean(maskOpts && maskOpts.staged);
     const len = Math.min(FREQ_BINS, uint8Array128.length);
     let nZero = 0;
     let nBoost = 0;
@@ -794,12 +874,18 @@ export function createSpectrogram3D(container) {
     if (nBoost > 0) parts.push(`${nBoost}B 2X BOOST`);
     if (nCrit > 0) parts.push(`${nCrit}B 4X CRIT`);
     if (parts.length > 0) {
-      const topCol = nZero > 0 ? '#ef4444' : (nCrit > 0 ? '#fb7185' : '#ff9f1c');
-      maskBadge.style.borderTopColor = topCol;
-      maskBadge.style.color = nZero > 0 ? '#fecaca' : (nCrit > 0 ? '#ffe4e6' : '#fff4df');
-      maskBadge.textContent = `MASK LAYER: ${parts.join(' · ')}`;
+      if (staged) {
+        maskBadge.style.borderTopColor = '#ff9f1c';
+        maskBadge.style.color = '#fff4df';
+        maskBadge.textContent = `STAGED MASK: ${parts.join(' · ')} · HIT APPLY`;
+      } else {
+        const topCol = nZero > 0 ? '#ef4444' : (nCrit > 0 ? '#fb7185' : '#ff9f1c');
+        maskBadge.style.borderTopColor = topCol;
+        maskBadge.style.color = nZero > 0 ? '#fecaca' : (nCrit > 0 ? '#ffe4e6' : '#fff4df');
+        maskBadge.textContent = `MASK LAYER: ${parts.join(' · ')}`;
+        if (hasLivePush) uniforms.uCommitFlash.value = 1.0;
+      }
       maskBadge.style.display = visible ? 'inline-flex' : 'none';
-      if (hasLivePush) uniforms.uCommitFlash.value = 1.0;
     } else {
       maskBadge.textContent = '';
       maskBadge.style.display = 'none';
@@ -813,6 +899,7 @@ export function createSpectrogram3D(container) {
     if (next === visible) return;
     visible = next;
     hud.style.display = visible ? 'flex' : 'none';
+    shiftHint.style.display = visible ? 'block' : 'none';
     maskBadge.style.display = visible && maskBadge.textContent ? 'inline-flex' : 'none';
     if (!visible) {
       if (rafId) {
@@ -840,6 +927,8 @@ export function createSpectrogram3D(container) {
     window.removeEventListener('pointermove', onPointerMove);
     window.removeEventListener('pointerup', onPointerUp);
     window.removeEventListener('pointercancel', onPointerUp);
+    window.removeEventListener('keydown', onKeyChange);
+    window.removeEventListener('keyup', onKeyChange);
     renderer.domElement.removeEventListener('wheel', onWheel);
 
     geom.dispose();
@@ -856,6 +945,7 @@ export function createSpectrogram3D(container) {
     });
     renderer.dispose();
     hud.remove();
+    shiftHint.remove();
     maskBadge.remove();
     renderer.domElement.remove();
   }

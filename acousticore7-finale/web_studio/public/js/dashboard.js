@@ -14,9 +14,11 @@
   const peak = new Float32Array(BARS);
   const simHistory = [];
 
-  let brush = 1;
+  let brush = 0;
   let dragging = false;
   let lastDragIdx = -1;
+  let dragStartIdx = -1;
+  let lastPaintAnchor = -1;
   let hoverIdx = -1;
   let maskDirty = false;
   let expectedCrc = 0xa5;
@@ -118,9 +120,9 @@
     return pkt;
   }
 
-  function syncMaskTo3D() {
+  function syncMaskTo3D(preview = false) {
     if (spec3d && typeof spec3d.setMask === 'function') {
-      spec3d.setMask(appliedMaskW);
+      spec3d.setMask(preview ? draftMaskW : appliedMaskW, { staged: preview });
     }
   }
 
@@ -173,6 +175,23 @@
       }
       const start = i;
       while (i + 1 < BARS && arr[i + 1] === w) i++;
+      bands.push({ start, end: i, w });
+      i++;
+    }
+    return bands;
+  }
+
+  function getDiffBands(draftArr, appliedArr) {
+    const bands = [];
+    let i = 1;
+    while (i < BARS) {
+      if (draftArr[i] === appliedArr[i]) {
+        i++;
+        continue;
+      }
+      const w = draftArr[i];
+      const start = i;
+      while (i + 1 < BARS && draftArr[i + 1] === w && draftArr[i + 1] !== appliedArr[i + 1]) i++;
       bands.push({ start, end: i, w });
       i++;
     }
@@ -685,13 +704,16 @@
   }
 
   function paintRange(a, b) {
-    const lo = Math.min(a, b);
-    const hi = Math.max(a, b);
+    const lo = Math.max(1, Math.min(a, b));
+    const hi = Math.min(BARS - 1, Math.max(a, b));
+    if (lo > hi) return;
     for (let i = lo; i <= hi; i++) draftMaskW[i] = brush;
+    lastPaintAnchor = b;
     activePreset = '';
     maskDirty = true;
     syncPresetHighlight();
     setApplyBtnState('dirty', 'Apply Mask *');
+    if (activeView === '3d') syncMaskTo3D(true);
     if (!paintAnnounced) {
       paintAnnounced = true;
       sayMascot('MASK EDITED! APPLY?', 'amber');
@@ -703,19 +725,32 @@
     specCanvas.setPointerCapture(e.pointerId);
     dragging = true;
     const idx = clientXToBar(e.clientX);
+    const startIdx = (e.shiftKey && lastPaintAnchor >= 1) ? lastPaintAnchor : idx;
+    dragStartIdx = startIdx;
     lastDragIdx = idx;
     hoverIdx = idx;
-    paintRange(idx, idx);
+    paintRange(startIdx, idx);
+    const lo = Math.min(startIdx, idx);
+    const hi = Math.max(startIdx, idx);
+    const hzLo = Math.round(lo * 93.75).toLocaleString('en-US');
+    const hzHi = Math.round((hi + 1) * 93.75).toLocaleString('en-US');
+    el('hoverInfo').textContent = `MASKING ${hzLo}-${hzHi} HZ · ${W_NAMES[brush]} -> HIT APPLY`;
   });
 
   specCanvas.addEventListener('pointermove', (e) => {
     const idx = clientXToBar(e.clientX);
     hoverIdx = idx;
-    const hz = Math.round((idx + 0.5) * 93.75);
-    el('hoverInfo').textContent = `${hz} HZ · BINS ${idx * 4}-${idx * 4 + 3} · ${W_NAMES[draftMaskW[idx]]}`;
     if (dragging) {
       paintRange(lastDragIdx < 0 ? idx : lastDragIdx, idx);
       lastDragIdx = idx;
+      const lo = Math.max(1, Math.min(dragStartIdx >= 0 ? dragStartIdx : idx, idx));
+      const hi = Math.max(lo, Math.max(dragStartIdx >= 0 ? dragStartIdx : idx, idx));
+      const hzLo = Math.round(lo * 93.75).toLocaleString('en-US');
+      const hzHi = Math.round((hi + 1) * 93.75).toLocaleString('en-US');
+      el('hoverInfo').textContent = `MASKING ${hzLo}-${hzHi} HZ · ${W_NAMES[brush]} -> HIT APPLY`;
+    } else {
+      const hz = Math.round((idx + 0.5) * 93.75);
+      el('hoverInfo').textContent = `${hz} HZ · BINS ${idx * 4}-${idx * 4 + 3} · ${W_NAMES[draftMaskW[idx]]}`;
     }
   });
 
@@ -723,13 +758,14 @@
     dragging = false;
     paintAnnounced = false;
     lastDragIdx = -1;
+    dragStartIdx = -1;
   };
   specCanvas.addEventListener('pointerup', endDrag);
   specCanvas.addEventListener('pointercancel', endDrag);
   specCanvas.addEventListener('pointerleave', () => {
     if (!dragging) {
       hoverIdx = -1;
-      el('hoverInfo').textContent = 'DRAG BARS TO PAINT 512 × 2b MASK';
+      el('hoverInfo').textContent = 'DRAG TO MASK (0X) · SHIFT+DRAG IN 3D';
     }
   });
 
@@ -763,8 +799,11 @@
           throw new Error('Missing createSpectrogram3D export');
         }
         statusEl.hidden = true;
-        spec3d = mod.createSpectrogram3D(el('spec3dMount'));
-        syncMaskTo3D();
+        spec3d = mod.createSpectrogram3D(el('spec3dMount'), {
+          onPaintMask: (a, b) => paintRange(a, b),
+          onPaintEnd: () => { paintAnnounced = false; },
+        });
+        syncMaskTo3D(maskDirty);
         // Pre-seed rolling waterfall so the 3D mountain looks rich on first frame
         for (let i = 0; i < simHistory.length; i++) {
           spec3d.pushSpectrum(simHistory[i]);
@@ -791,7 +830,7 @@
     }
 
     if (spec3d && activeView === '3d') {
-      syncMaskTo3D();
+      syncMaskTo3D(maskDirty);
       spec3d.setVisible(true);
       spec3d.resize();
     }
@@ -1107,29 +1146,44 @@
       }
     });
 
-    // 1b. Staged draft preview bands (dashed amber outline when maskDirty)
+    // 1b. Staged draft diff bands (every bin where draftMaskW != appliedMaskW, incl. 1x unmask)
     if (maskDirty) {
-      getContiguousBands(draftMaskW).forEach((b) => {
-        let differs = false;
-        for (let k = b.start; k <= b.end; k++) {
-          if (draftMaskW[k] !== appliedMaskW[k]) {
-            differs = true;
-            break;
-          }
-        }
-        if (!differs) return;
+      getDiffBands(draftMaskW, appliedMaskW).forEach((b) => {
         const x = padL + b.start * bw;
         const wPx = Math.max(bw, (b.end - b.start + 1) * bw);
-        sCtx.fillStyle = 'rgba(255,159,28,0.12)';
+        const fillCol = b.w === 0 ? 'rgba(239,68,68,0.22)' : (b.w === 2 ? 'rgba(255,159,28,0.20)' : (b.w === 3 ? 'rgba(251,113,133,0.24)' : 'rgba(56,189,248,0.16)'));
+        const borderCol = b.w === 0 ? '#ff9f1c' : (b.w === 2 ? '#ffb74d' : (b.w === 3 ? '#fb7185' : '#38bdf8'));
+        const pFull = b.w === 0 ? '0X · APPLY' : (b.w === 2 ? '2X · APPLY' : (b.w === 3 ? '4X · APPLY' : '1X UNMASK'));
+        const pShort = b.w === 0 ? '0X*' : (b.w === 2 ? '2X*' : (b.w === 3 ? '4X*' : '1X*'));
+
+        sCtx.fillStyle = fillCol;
         sCtx.fillRect(x, padT, wPx, ph);
+
+        if (b.w === 0) {
+          sCtx.save();
+          sCtx.beginPath();
+          sCtx.rect(x, padT, wPx, ph);
+          sCtx.clip();
+          sCtx.strokeStyle = 'rgba(239,68,68,0.36)';
+          sCtx.lineWidth = Math.max(1, 1.3 * dpr);
+          const step = 10 * dpr;
+          sCtx.beginPath();
+          for (let hx = x - ph; hx < x + wPx + ph; hx += step) {
+            sCtx.moveTo(hx, padT + ph);
+            sCtx.lineTo(hx + ph, padT);
+          }
+          sCtx.stroke();
+          sCtx.restore();
+        }
+
         sCtx.save();
         sCtx.setLineDash([4 * dpr, 4 * dpr]);
-        sCtx.strokeStyle = '#ff9f1c';
+        sCtx.strokeStyle = borderCol;
         sCtx.lineWidth = Math.max(1.2, 1.8 * dpr);
         sCtx.strokeRect(x + 1, padT + 1, Math.max(1, wPx - 2), ph - 2);
         sCtx.restore();
 
-        const pLabel = wPx >= 94 * dpr ? 'PENDING · APPLY' : (wPx >= 46 * dpr ? 'PENDING' : '');
+        const pLabel = wPx >= 76 * dpr ? pFull : (wPx >= 24 * dpr ? pShort : '');
         if (pLabel) {
           sCtx.font = `700 ${8.5 * dpr}px 'Silkscreen', 'Space Grotesk', monospace`;
           const tw = sCtx.measureText(pLabel).width;
@@ -1137,12 +1191,12 @@
           const phTag = 15 * dpr;
           const pxTag = Math.min(Math.max(padL + 2 * dpr, x + (wPx - pwTag) / 2), padL + pw - pwTag - 2 * dpr);
           const pyTag = padT + 27 * dpr;
-          sCtx.fillStyle = '#1b1408';
+          sCtx.fillStyle = '#0c1017';
           sCtx.fillRect(pxTag, pyTag, pwTag, phTag);
-          sCtx.strokeStyle = '#ff9f1c';
+          sCtx.strokeStyle = borderCol;
           sCtx.lineWidth = Math.max(1, dpr);
           sCtx.strokeRect(pxTag + 0.5, pyTag + 0.5, pwTag - 1, phTag - 1);
-          sCtx.fillStyle = '#ffb74d';
+          sCtx.fillStyle = borderCol;
           sCtx.textAlign = 'center';
           sCtx.fillText(pLabel, pxTag + pwTag / 2, pyTag + 10.5 * dpr);
         }
