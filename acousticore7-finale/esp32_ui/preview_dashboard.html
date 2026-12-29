@@ -24,7 +24,10 @@
   --t2: #94a3b8;
   --t3: #64748b;
   --acc: #38bdf8;
-  --warn: #f59e0b;
+  --amber: #ff9f1c;
+  --amber-hi: #ffb74d;
+  --amber-dim: rgba(255, 159, 28, 0.16);
+  --warn: #ff9f1c;
   --err: #ef4444;
   --ok: #22c55e;
   --cap-slate: #64748b;
@@ -142,7 +145,7 @@ kbd {
   padding: 0 12px;
   background: var(--surf);
   border: 2px solid var(--hud-border);
-  border-top: 2px solid var(--cap-slate);
+  border-top: 2px solid var(--amber);
   border-radius: 0;
   box-shadow: var(--card-shadow);
   display: flex;
@@ -163,7 +166,8 @@ kbd {
 .top-chip-dot {
   width: 8px;
   height: 8px;
-  box-shadow: 0 0 0 1px #04060a, 0 0 6px rgba(56, 189, 248, 0.5);
+  background: var(--amber);
+  box-shadow: 0 0 0 1px #04060a, 0 0 8px rgba(255, 159, 28, 0.6);
 }
 
 .brand-meta {
@@ -182,7 +186,7 @@ kbd {
 .input-lbl {
   font-size: 8px;
   letter-spacing: 0.06em;
-  color: var(--acc);
+  color: var(--amber);
   white-space: nowrap;
 }
 
@@ -244,7 +248,7 @@ kbd {
 
 .nav-link:hover {
   background: var(--surf3);
-  color: #ffffff;
+  color: var(--amber-hi);
 }
 
 .nav-link:active {
@@ -308,8 +312,12 @@ kbd {
   transition: border-color 140ms var(--ease), background-color 140ms var(--ease), box-shadow 140ms var(--ease);
 }
 
+.stat-card.stat-cyan {
+  border-top-color: var(--acc);
+}
+
 .stat-card.stat-amber {
-  border-top-color: var(--warn);
+  border-top-color: var(--amber);
 }
 
 .stat-card.fault {
@@ -504,22 +512,22 @@ kbd {
 .btn-primary {
   height: 30px;
   padding: 0 11px 3px;
-  background: #1f2b3d;
-  color: var(--t1);
+  background: #271e12;
+  color: #fff4df;
   box-shadow:
     0 -2px 0 0 #04060a,
     0 2px 0 0 #04060a,
     -2px 0 0 0 #04060a,
     2px 0 0 0 #04060a,
     0 4px 0 0 #020305,
-    inset 0 2px 0 0 rgba(56, 189, 248, 0.72),
-    inset 0 -4px 0 0 #0a1019,
-    inset 1px 0 0 0 rgba(56, 189, 248, 0.28),
-    inset -1px 0 0 0 rgba(56, 189, 248, 0.18);
+    inset 0 2px 0 0 rgba(255, 159, 28, 0.88),
+    inset 0 -4px 0 0 #140d04,
+    inset 1px 0 0 0 rgba(255, 159, 28, 0.34),
+    inset -1px 0 0 0 rgba(255, 159, 28, 0.22);
 }
 
 .btn-primary:hover {
-  background: #27374e;
+  background: #362815;
   color: #ffffff;
 }
 
@@ -531,8 +539,8 @@ kbd {
     -2px 0 0 0 #04060a,
     2px 0 0 0 #04060a,
     0 2px 0 0 #020305,
-    inset 0 2px 0 0 rgba(56, 189, 248, 0.55),
-    inset 0 -2px 0 0 #0a1019;
+    inset 0 2px 0 0 rgba(255, 159, 28, 0.7),
+    inset 0 -2px 0 0 #140d04;
 }
 
 .seg {
@@ -1154,6 +1162,11 @@ kbd {
   color: #ffffff;
 }
 
+.key-btn:hover .kbd {
+  color: var(--amber-hi);
+  border-color: var(--amber);
+}
+
 .key-btn:active {
   transform: translateY(2px);
   box-shadow: var(--btn-shadow-active);
@@ -1357,7 +1370,7 @@ kbd {
     <div class="stat-sub" id="metaState">Press Learn [A] on healthy motor</div>
   </section>
 
-  <section class="stat-card" id="cardSpeed">
+  <section class="stat-card stat-cyan" id="cardSpeed">
     <div class="stat-top">
       <span class="stat-label px-font">SHAFT SPEED</span>
       <span class="stat-right hud-mini px-font" id="valHz">0 HZ</span>
@@ -1366,7 +1379,7 @@ kbd {
     <div class="stat-sub" id="metaHarm">1x 0 Hz · 2x 0 Hz · 3x 0 Hz</div>
   </section>
 
-  <section class="stat-card" id="cardDist">
+  <section class="stat-card stat-amber" id="cardDist">
     <div class="stat-top">
       <span class="stat-label px-font">DISTANCE</span>
       <span class="stat-right hud-mini px-font" id="valPersist">LOCK.F8 · 0/8</span>
@@ -2009,7 +2022,7 @@ kbd {
       blk.className = 'p-blk' + (lit ? (pCount >= 8 ? ' on-err' : (idx >= 4 ? ' on-warn' : ' on-cyan')) : '');
     });
 
-    el('cardDist').className = 'stat-card' + (pCount >= 8 ? ' fault' : '');
+    el('cardDist').className = 'stat-card stat-amber' + (pCount >= 8 ? ' fault' : '');
     el('valAngle').textContent = (st.angle > 0 ? '+' : '') + st.angle + ' deg';
     el('valLag').textContent = 'LAG ' + (st.lag > 0 ? '+' : '') + st.lag;
     el('steerBadge').textContent = 'BEAM ' + (STEER_LBL[st.steer] || '0°');

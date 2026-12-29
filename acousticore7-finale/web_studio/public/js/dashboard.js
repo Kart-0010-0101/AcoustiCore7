@@ -444,7 +444,7 @@
       blk.className = 'p-blk' + (lit ? (pCount >= 8 ? ' on-err' : (idx >= 4 ? ' on-warn' : ' on-cyan')) : '');
     });
 
-    el('cardDist').className = 'stat-card' + (pCount >= 8 ? ' fault' : '');
+    el('cardDist').className = 'stat-card stat-amber' + (pCount >= 8 ? ' fault' : '');
     el('valAngle').textContent = (st.angle > 0 ? '+' : '') + st.angle + ' deg';
     el('valLag').textContent = 'LAG ' + (st.lag > 0 ? '+' : '') + st.lag;
     el('steerBadge').textContent = 'BEAM ' + (STEER_LBL[st.steer] || '0°');

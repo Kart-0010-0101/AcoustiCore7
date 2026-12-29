@@ -17,7 +17,10 @@
   --t2: #94a3b8;
   --t3: #64748b;
   --acc: #38bdf8;
-  --warn: #f59e0b;
+  --amber: #ff9f1c;
+  --amber-hi: #ffb74d;
+  --amber-dim: rgba(255, 159, 28, 0.16);
+  --warn: #ff9f1c;
   --err: #ef4444;
   --ok: #22c55e;
   --cap-slate: #64748b;
@@ -135,7 +138,7 @@ kbd {
   padding: 0 12px;
   background: var(--surf);
   border: 2px solid var(--hud-border);
-  border-top: 2px solid var(--cap-slate);
+  border-top: 2px solid var(--amber);
   border-radius: 0;
   box-shadow: var(--card-shadow);
   display: flex;
@@ -156,7 +159,8 @@ kbd {
 .top-chip-dot {
   width: 8px;
   height: 8px;
-  box-shadow: 0 0 0 1px #04060a, 0 0 6px rgba(56, 189, 248, 0.5);
+  background: var(--amber);
+  box-shadow: 0 0 0 1px #04060a, 0 0 8px rgba(255, 159, 28, 0.6);
 }
 
 .brand-meta {
@@ -175,7 +179,7 @@ kbd {
 .input-lbl {
   font-size: 8px;
   letter-spacing: 0.06em;
-  color: var(--acc);
+  color: var(--amber);
   white-space: nowrap;
 }
 
@@ -237,7 +241,23 @@ kbd {
 
 .nav-link:hover {
   background: var(--surf3);
-  color: #ffffff;
+  color: var(--amber-hi);
+}
+
+.nav-link.nav-amber {
+  box-shadow:
+    0 -1px 0 0 #04060a,
+    0 1px 0 0 #04060a,
+    -1px 0 0 0 #04060a,
+    1px 0 0 0 #04060a,
+    0 3px 0 0 #020305,
+    inset 0 2px 0 0 var(--amber),
+    inset 0 -3px 0 0 #140d04;
+}
+
+.nav-link.nav-amber:hover {
+  background: #271e12;
+  color: #fff4df;
 }
 
 .nav-link:active {
@@ -301,8 +321,12 @@ kbd {
   transition: border-color 140ms var(--ease), background-color 140ms var(--ease), box-shadow 140ms var(--ease);
 }
 
+.stat-card.stat-cyan {
+  border-top-color: var(--acc);
+}
+
 .stat-card.stat-amber {
-  border-top-color: var(--warn);
+  border-top-color: var(--amber);
 }
 
 .stat-card.fault {
@@ -493,26 +517,26 @@ kbd {
   box-shadow: var(--btn-shadow-sm-active);
 }
 
-/* Restrained slate-graphite primary bevel with subtle cyan edge accent */
+/* Signal Amber primary bevel CTA (matches golden-hour /intro & MVP rim light) */
 .btn-primary {
   height: 30px;
   padding: 0 11px 3px;
-  background: #1f2b3d;
-  color: var(--t1);
+  background: #271e12;
+  color: #fff4df;
   box-shadow:
     0 -2px 0 0 #04060a,
     0 2px 0 0 #04060a,
     -2px 0 0 0 #04060a,
     2px 0 0 0 #04060a,
     0 4px 0 0 #020305,
-    inset 0 2px 0 0 rgba(56, 189, 248, 0.72),
-    inset 0 -4px 0 0 #0a1019,
-    inset 1px 0 0 0 rgba(56, 189, 248, 0.28),
-    inset -1px 0 0 0 rgba(56, 189, 248, 0.18);
+    inset 0 2px 0 0 rgba(255, 159, 28, 0.88),
+    inset 0 -4px 0 0 #140d04,
+    inset 1px 0 0 0 rgba(255, 159, 28, 0.34),
+    inset -1px 0 0 0 rgba(255, 159, 28, 0.22);
 }
 
 .btn-primary:hover {
-  background: #27374e;
+  background: #362815;
   color: #ffffff;
 }
 
@@ -524,8 +548,8 @@ kbd {
     -2px 0 0 0 #04060a,
     2px 0 0 0 #04060a,
     0 2px 0 0 #020305,
-    inset 0 2px 0 0 rgba(56, 189, 248, 0.55),
-    inset 0 -2px 0 0 #0a1019;
+    inset 0 2px 0 0 rgba(255, 159, 28, 0.7),
+    inset 0 -2px 0 0 #140d04;
 }
 
 .seg {
@@ -1145,6 +1169,11 @@ kbd {
 .key-btn:hover {
   background: var(--surf3);
   color: #ffffff;
+}
+
+.key-btn:hover .kbd {
+  color: var(--amber-hi);
+  border-color: var(--amber);
 }
 
 .key-btn:active {

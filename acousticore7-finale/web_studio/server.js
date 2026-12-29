@@ -24,9 +24,28 @@ const MIME_TYPES = {
   '.woff2': 'font/woff2',
   '.woff': 'font/woff',
   '.ttf': 'font/ttf',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
   '.map': 'application/json; charset=utf-8',
   '.wasm': 'application/wasm',
 };
+
+const REPORTS_MEDIA_DIR = path.join(PUBLIC_DIR, 'assets', 'reports');
+const REPORT_CANDIDATES = {
+  theory: ['theory_wiring.png', 'theory_wiring.jpg', 'theory_wiring.jpeg', 'theory_wiring.webp'],
+  prototype: ['prototype_breadboard.png', 'prototype_breadboard.jpg', 'prototype_breadboard.jpeg', 'prototype_breadboard.webp', 'prototype_breadboard.mp4', 'prototype_breadboard.webm'],
+  mvp: ['mvp_hardware.jpg', 'mvp_hardware.png', 'mvp_hardware.jpeg', 'mvp_hardware.webp', 'mvp_hardware.mp4'],
+};
+
+function findReportMedia(key) {
+  for (const name of REPORT_CANDIDATES[key]) {
+    const full = path.join(REPORTS_MEDIA_DIR, name);
+    if (fs.existsSync(full) && fs.statSync(full).isFile()) {
+      return `/assets/reports/${name}`;
+    }
+  }
+  return null;
+}
 
 function safeJoin(base, relPath) {
   const clean = path.normalize(relPath).replace(/^(\.\.[/\\])+/, '');
@@ -70,6 +89,22 @@ const server = http.createServer((req, res) => {
   }
   if (urlPath === '/intro' || urlPath === '/intro.html') {
     return serveFile(res, path.join(PUBLIC_DIR, 'intro.html'));
+  }
+  if (urlPath === '/reports' || urlPath === '/reports.html') {
+    return serveFile(res, path.join(PUBLIC_DIR, 'reports.html'));
+  }
+  if (urlPath === '/api/reports-media') {
+    const payload = {
+      theory: findReportMedia('theory'),
+      prototype: findReportMedia('prototype'),
+      mvp: findReportMedia('mvp'),
+    };
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-cache',
+    });
+    res.end(JSON.stringify(payload));
+    return;
   }
   if (urlPath.startsWith('/vendor/three/')) {
     return serveFile(res, safeJoin(path.join(NODE_MODULES, 'three'), urlPath.slice('/vendor/three/'.length)));
@@ -180,5 +215,6 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log(`AcoustiCore-7 Web Studio listening at http://localhost:${PORT}`);
   console.log(`  Dashboard : http://localhost:${PORT}/`);
   console.log(`  3D Intro  : http://localhost:${PORT}/intro`);
+  console.log(`  Reports   : http://localhost:${PORT}/reports`);
   console.log(`  WS Proxy  : ws://localhost:${PORT}/ws -> ${ESP32_WS_URL}`);
 });

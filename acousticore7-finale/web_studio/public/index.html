@@ -39,6 +39,13 @@
           <button class="seg-btn active" type="button" data-src="fpga" title="FPGA Live: Artix-7 WebSocket stream"><span class="src-dot"></span>FPGA Live</button>
         </div>
       </div>
+      <a class="nav-link nav-amber" href="/reports">
+        <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true">
+          <rect x="2" y="2" width="12" height="12"/>
+          <path d="M5 6h6M5 9h6M5 12h3"/>
+        </svg>
+        <span>Reports</span>
+      </a>
       <a class="nav-link" href="/intro">
         <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true">
           <path d="M8 1.5l6 3.5v6L8 14.5 2 11V5l6-3.5z"/>
@@ -67,7 +74,7 @@
     <div class="stat-sub" id="metaState">Press Learn [A] on healthy motor</div>
   </section>
 
-  <section class="stat-card" id="cardSpeed">
+  <section class="stat-card stat-cyan" id="cardSpeed">
     <div class="stat-top">
       <span class="stat-label px-font">SHAFT SPEED</span>
       <span class="stat-right hud-mini px-font" id="valHz">0 HZ</span>
@@ -76,7 +83,7 @@
     <div class="stat-sub" id="metaHarm">1x 0 Hz · 2x 0 Hz · 3x 0 Hz</div>
   </section>
 
-  <section class="stat-card" id="cardDist">
+  <section class="stat-card stat-amber" id="cardDist">
     <div class="stat-top">
       <span class="stat-label px-font">DISTANCE</span>
       <span class="stat-right hud-mini px-font" id="valPersist">LOCK.F8 · 0/8</span>

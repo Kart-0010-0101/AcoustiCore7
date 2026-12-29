@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AcoustiCore-7 · Hardware Reports</title>
+<link rel="stylesheet" href="/vendor/fonts/index.css">
+<link rel="stylesheet" href="/vendor/fonts/500.css">
+<link rel="stylesheet" href="/vendor/fonts/600.css">
+<link rel="stylesheet" href="/vendor/fonts/700.css">
+<link rel="stylesheet" href="/vendor/fonts-pixel/index.css">
+<link rel="stylesheet" href="/vendor/fonts-pixel/700.css">
+<link rel="stylesheet" href="/css/reports.css">
+</head>
+<body>
+<div class="shell">
+  <!-- Row 1: Compact Command Bar (50px, span 12) -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="px-dot top-chip-dot" aria-hidden="true"></span>
+      <span class="brand-meta px-font">XC7A15T · HARDWARE REPORTS</span>
+      <span class="hud-tag ok px-font">GATE 4 VERIFIED</span>
+    </div>
+
+    <nav class="nav-right" aria-label="Studio navigation">
+      <a class="nav-link" href="/">
+        <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true">
+          <path d="M2 12V4h12v8H2z"/>
+          <path d="M5 9l2-2 2 2 2-3"/>
+        </svg>
+        <span>Workbench</span>
+      </a>
+      <a class="nav-link" href="/intro">
+        <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true">
+          <path d="M8 1.5l6 3.5v6L8 14.5 2 11V5l6-3.5z"/>
+          <path d="M8 8l6-3M8 8v6.5M8 8L2 5"/>
+        </svg>
+        <span>3D Intro</span>
+      </a>
+      <a class="nav-link nav-amber active" href="/reports" aria-current="page">
+        <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true">
+          <rect x="2" y="2" width="12" height="12"/>
+          <path d="M5 6h6M5 9h6M5 12h3"/>
+        </svg>
+        <span>Reports</span>
+      </a>
+    </nav>
+  </header>
+
+  <!-- Row 2: 3-Stage Hardware Evolution Grid (3 equal span-4 cards) -->
+  <main class="stage-grid">
+    <!-- Theory & Pinout -->
+    <article class="stage-card stage-cyan" data-slot="theory">
+      <header class="card-head">
+        <span class="panel-title px-font">THEORY &amp; PINOUT</span>
+        <span class="slot-badge px-font" id="badge-theory">SLOT EMPTY</span>
+      </header>
+
+      <div class="media-well blueprint-grid" id="well-theory" role="button" tabindex="0" aria-label="Theory and pinout diagram slot">
+        <div class="placeholder" id="ph-theory">
+          <div class="ph-icon ph-icon-cyan" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+              <rect x="3" y="3" width="18" height="18"/>
+              <path d="M7 8h4M7 12h10M7 16h6"/>
+              <circle cx="16.5" cy="8" r="1.5"/>
+            </svg>
+          </div>
+          <div class="ph-title px-font">AWAITING THEORY DIAGRAM</div>
+          <div class="ph-path px-font">assets/reports/theory_wiring.png</div>
+        </div>
+      </div>
+
+      <footer class="card-specs">
+        <div class="spec-row"><span class="spec-k">Header</span><span class="spec-v">J16 2x10 PMOD · Col 1-4</span></div>
+        <div class="spec-row"><span class="spec-k">Array</span><span class="spec-v">4x INMP441 · 10 cm ULA</span></div>
+        <div class="spec-row"><span class="spec-k">Power</span><span class="spec-v">3.3 V · 5.6 mA total</span></div>
+      </footer>
+    </article>
+
+    <!-- Breadboard Prototype -->
+    <article class="stage-card stage-amber" data-slot="prototype">
+      <header class="card-head">
+        <span class="panel-title px-font">BREADBOARD PROTOTYPE</span>
+        <span class="slot-badge px-font" id="badge-prototype">SLOT EMPTY</span>
+      </header>
+
+      <div class="media-well amber-grid" id="well-prototype" role="button" tabindex="0" aria-label="Breadboard prototype image or video slot">
+        <div class="placeholder" id="ph-prototype">
+          <div class="ph-icon ph-icon-amber" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+              <rect x="2" y="5" width="20" height="14"/>
+              <path d="M6 9h2M10 9h2M14 9h2M18 9h0M6 15h2M10 15h2M14 15h2M18 15h0"/>
+              <path d="M7 9v6M15 9v6"/>
+            </svg>
+          </div>
+          <div class="ph-title px-font">AWAITING BREADBOARD FRAME</div>
+          <div class="ph-path px-font">assets/reports/prototype_breadboard.png</div>
+        </div>
+      </div>
+
+      <footer class="card-specs">
+        <div class="spec-row"><span class="spec-k">I2S Capture</span><span class="spec-v">0 LSB error (Gate 1)</span></div>
+        <div class="spec-row"><span class="spec-k">Spatial DAS</span><span class="spec-v">77.6 dB 4-mic rejection</span></div>
+        <div class="spec-row"><span class="spec-k">Notch Mask</span><span class="spec-v">99.5% 500 Hz drop</span></div>
+      </footer>
+    </article>
+
+    <!-- Final Enclosed MVP -->
+    <article class="stage-card stage-ok" data-slot="mvp">
+      <header class="card-head">
+        <span class="panel-title px-font">FINAL ENCLOSED MVP</span>
+        <span class="slot-badge px-font" id="badge-mvp">SLOT EMPTY</span>
+      </header>
+
+      <div class="media-well ok-grid" id="well-mvp" role="button" tabindex="0" aria-label="Final enclosed MVP photo slot">
+        <div class="placeholder" id="ph-mvp">
+          <div class="ph-icon ph-icon-ok" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+              <path d="M4 8l8-4 8 4v8l-8 4-8-4V8z"/>
+              <path d="M4 8l8 4 8-4M12 12v8"/>
+            </svg>
+          </div>
+          <div class="ph-title px-font">AWAITING FINAL MVP PHOTO</div>
+          <div class="ph-path px-font">assets/reports/mvp_hardware.jpg</div>
+        </div>
+      </div>
+
+      <footer class="card-specs">
+        <div class="spec-row"><span class="spec-k">Mic Pod</span><span class="spec-v">FR4 perfboard + cloth grill</span></div>
+        <div class="spec-row"><span class="spec-k">Demo Rig</span><span class="spec-v">3-motor · 5 V switch box</span></div>
+        <div class="spec-row"><span class="spec-k">Subsystems</span><span class="spec-v">±40° TDOA · 2 s SRAM · 2M SPIm</span></div>
+      </footer>
+    </article>
+  </main>
+
+  <!-- Row 3: Routed XC7A15T Evidence Strip (span 12) -->
+  <section class="evidence-panel" aria-label="Vivado XC7A15T routed metrics">
+    <div class="ev-head">
+      <span class="panel-title px-font">VIVADO XC7A15T-FTG256-1 · ROUTED EVIDENCE</span>
+      <span class="ev-sub px-font">BITSTREAM: acousticore7_gate4_ws_xc7a15t.bit · LIVE JTAG ONLY</span>
+    </div>
+
+    <div class="kpi-row">
+      <div class="kpi-card kpi-ok">
+        <span class="kpi-lbl px-font">TIMING</span>
+        <span class="kpi-val">+0.523 ns WNS</span>
+        <span class="kpi-sub">WHS +0.023 ns · 0 / 23,845 fail</span>
+      </div>
+      <div class="kpi-card kpi-cyan">
+        <span class="kpi-lbl px-font">CDC &amp; HYGIENE</span>
+        <span class="kpi-val">25 / 25 SAFE</span>
+        <span class="kpi-sub">0 latches · 0 critical errors</span>
+      </div>
+      <div class="kpi-card kpi-amber">
+        <span class="kpi-lbl px-font">SILICON BUDGET</span>
+        <span class="kpi-val">68.18% LUTs</span>
+        <span class="kpi-sub">13 / 45 DSP · 6.5 / 25 BRAM</span>
+      </div>
+      <div class="kpi-card kpi-ok">
+        <span class="kpi-lbl px-font">GATES PASSED</span>
+        <span class="kpi-val">4 / 4 PASS</span>
+        <span class="kpi-sub">G1 -&gt; G2 -&gt; G3 -&gt; G4 verified</span>
+      </div>
+    </div>
+
+    <div class="util-grid">
+      <div class="util-cell util-amber">
+        <div class="util-top"><span>Slice LUTs</span><span class="util-pct">7,091 / 10,400 · 68.18%</span></div>
+        <div class="util-track"><div class="util-fill fill-amber" style="width: 68.18%"></div></div>
+      </div>
+      <div class="util-cell util-cyan">
+        <div class="util-top"><span>Flip-Flops</span><span class="util-pct">8,008 / 20,800 · 38.50%</span></div>
+        <div class="util-track"><div class="util-fill fill-cyan" style="width: 38.50%"></div></div>
+      </div>
+      <div class="util-cell util-ok">
+        <div class="util-top"><span>Block RAM</span><span class="util-pct">6.5 / 25 · 26.00%</span></div>
+        <div class="util-track"><div class="util-fill fill-ok" style="width: 26.00%"></div></div>
+      </div>
+      <div class="util-cell util-cyan">
+        <div class="util-top"><span>DSP48E1</span><span class="util-pct">13 / 45 · 28.89%</span></div>
+        <div class="util-track"><div class="util-fill fill-cyan" style="width: 28.89%"></div></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Click-to-Lightbox Modal for loaded images/videos -->
+<div class="lightbox" id="lightbox" hidden aria-modal="true" role="dialog" aria-label="Media preview">
+  <div class="lightbox-inner">
+    <div class="lightbox-head">
+      <span class="panel-title px-font" id="lbTitle">PREVIEW</span>
+      <button class="btn-close px-font" id="lbClose" type="button">CLOSE [ESC]</button>
+    </div>
+    <div class="lightbox-body" id="lbBody"></div>
+  </div>
+</div>
+
+<script src="/js/reports.js"></script>
+</body>
+</html>
