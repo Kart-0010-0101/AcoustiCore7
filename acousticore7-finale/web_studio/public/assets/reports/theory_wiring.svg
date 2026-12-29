@@ -1,93 +1,93 @@
-<svg viewBox="0 0 1040 1340" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+﻿<svg viewBox="0 0 1040 1340" width="1040" height="1340" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
 <rect x="0" y="0" width="1040" height="1340" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
 <rect x="0" y="0" width="1040" height="58" rx="10" fill="#0f172a"/>
 <rect x="0" y="44" width="1040" height="14" fill="#0f172a"/>
 <text x="22" y="26" font-size="16" font-weight="800" fill="#ffffff">FIGURE D: COMPLETE EXTERNAL BENCH WIRING DIAGRAM (VERIFIED PCB SILKSCREEN)</text>
-<text x="22" y="46" font-family="Consolas, monospace" font-size="11.2" fill="#38bdf8">Anmaya 20-Pin J16 (Col1=3V3, Col2=GND, Col3=P5/P4, Col4=N4/P3) -&gt; 4x INMP441 · USB-C 3-Switch Motor Rig · Sec 8.3 (AD9744 DNP)</text>
+<text x="22" y="46" font-family="Consolas, monospace" font-size="11.2" fill="#38bdf8">Anmaya 20-Pin J16 (Col1=3V3, Col2=GND, Col3=P5/P4, Col4=N4/P3) -&gt; 4x INMP441 Â· USB-C 3-Switch Motor Rig Â· Sec 8.3 (AD9744 DNP)</text>
 <rect x="20" y="70" width="1000" height="162" rx="8" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
-<text x="34" y="90" font-size="12.8" font-weight="800" fill="#0f172a">1. ANMAYA COMPACT BOARD: J16 20-PIN PMOD HEADER (2x10 · EXACT PCB SILKSCREEN ORDER LEFT -&gt; RIGHT)</text>
+<text x="34" y="90" font-size="12.8" font-weight="800" fill="#0f172a">1. ANMAYA COMPACT BOARD: J16 20-PIN PMOD HEADER (2x10 Â· EXACT PCB SILKSCREEN ORDER LEFT -&gt; RIGHT)</text>
 <text x="34" y="106" font-family="Consolas, monospace" font-size="9.8" fill="#475569">Verified on zoomed Board.pdf silkscreen (Col1=3V3 x2, Col2=GND x2, Col3..10=16 FPGA I/Os). Confirm Col1/Col2 w/ multimeter before power-on!</text>
 <rect x="36" y="114" width="91" height="44" rx="5" fill="#dc2626" stroke="#0f172a" stroke-width="1.8"/>
 <text x="81.5" y="129" font-family="Consolas, monospace" font-size="10.2" font-weight="800" fill="#ffffff" text-anchor="middle">3.3V</text>
-<text x="81.5" y="143" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#fef08a" text-anchor="middle">COL 1 · VDD</text>
+<text x="81.5" y="143" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#fef08a" text-anchor="middle">COL 1 Â· VDD</text>
 <rect x="36" y="164" width="91" height="44" rx="5" fill="#b91c1c" stroke="#0f172a" stroke-width="0.9"/>
 <text x="81.5" y="179" font-family="Consolas, monospace" font-size="10.2" font-weight="800" fill="#ffffff" text-anchor="middle">3.3V</text>
-<text x="81.5" y="193" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#fecaca" text-anchor="middle">COL 1 · SPARE</text>
+<text x="81.5" y="193" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#fecaca" text-anchor="middle">COL 1 Â· SPARE</text>
 <circle cx="50" cy="158" r="3.2" fill="#fff" stroke="#0f172a" stroke-width="1"/>
 <rect x="133" y="114" width="91" height="44" rx="5" fill="#1e293b" stroke="#0f172a" stroke-width="1.8"/>
 <text x="178.5" y="129" font-family="Consolas, monospace" font-size="10.2" font-weight="800" fill="#ffffff" text-anchor="middle">GND</text>
-<text x="178.5" y="143" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#fef08a" text-anchor="middle">COL 2 · GND</text>
+<text x="178.5" y="143" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#fef08a" text-anchor="middle">COL 2 Â· GND</text>
 <rect x="133" y="164" width="91" height="44" rx="5" fill="#0f172a" stroke="#0f172a" stroke-width="0.9"/>
 <text x="178.5" y="179" font-family="Consolas, monospace" font-size="10.2" font-weight="800" fill="#ffffff" text-anchor="middle">GND</text>
-<text x="178.5" y="193" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#fecaca" text-anchor="middle">COL 2 · SPARE</text>
+<text x="178.5" y="193" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#fecaca" text-anchor="middle">COL 2 Â· SPARE</text>
 <circle cx="147" cy="158" r="3.2" fill="#fff" stroke="#0f172a" stroke-width="1"/>
 <rect x="230" y="114" width="91" height="44" rx="5" fill="#0284c7" stroke="#0f172a" stroke-width="1.8"/>
 <text x="275.5" y="129" font-family="Consolas, monospace" font-size="10.2" font-weight="800" fill="#ffffff" text-anchor="middle">IO_15 (P5)</text>
-<text x="275.5" y="143" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#fef08a" text-anchor="middle">COL 3 · SD1</text>
+<text x="275.5" y="143" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#fef08a" text-anchor="middle">COL 3 Â· SD1</text>
 <rect x="230" y="164" width="91" height="44" rx="5" fill="#0369a1" stroke="#0f172a" stroke-width="1.8"/>
 <text x="275.5" y="179" font-family="Consolas, monospace" font-size="10.2" font-weight="800" fill="#ffffff" text-anchor="middle">IO_14 (P4)</text>
-<text x="275.5" y="193" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#fef08a" text-anchor="middle">COL 3 · SD0</text>
+<text x="275.5" y="193" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#fef08a" text-anchor="middle">COL 3 Â· SD0</text>
 <circle cx="318" cy="136" r="3.2" fill="#fff" stroke="#0f172a" stroke-width="1"/>
 <circle cx="275.5" cy="208" r="3.2" fill="#fff" stroke="#0f172a" stroke-width="1"/>
 <rect x="327" y="114" width="91" height="44" rx="5" fill="#059669" stroke="#0f172a" stroke-width="1.8"/>
 <text x="372.5" y="129" font-family="Consolas, monospace" font-size="10.2" font-weight="800" fill="#ffffff" text-anchor="middle">IO_13 (N4)</text>
-<text x="372.5" y="143" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#fef08a" text-anchor="middle">COL 4 · WS</text>
+<text x="372.5" y="143" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#fef08a" text-anchor="middle">COL 4 Â· WS</text>
 <rect x="327" y="164" width="91" height="44" rx="5" fill="#d97706" stroke="#0f172a" stroke-width="1.8"/>
 <text x="372.5" y="179" font-family="Consolas, monospace" font-size="10.2" font-weight="800" fill="#ffffff" text-anchor="middle">IO_12 (P3)</text>
-<text x="372.5" y="193" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#fef08a" text-anchor="middle">COL 4 · SCK</text>
+<text x="372.5" y="193" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#fef08a" text-anchor="middle">COL 4 Â· SCK</text>
 <circle cx="415" cy="136" r="3.2" fill="#fff" stroke="#0f172a" stroke-width="1"/>
 <circle cx="372.5" cy="208" r="3.2" fill="#fff" stroke="#0f172a" stroke-width="1"/>
 <rect x="424" y="114" width="91" height="44" rx="5" fill="#ea580c" stroke="#0f172a" stroke-width="1.8"/>
 <text x="469.5" y="129" font-family="Consolas, monospace" font-size="10.2" font-weight="800" fill="#ffffff" text-anchor="middle">IO_11 (N3)</text>
-<text x="469.5" y="143" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#fef08a" text-anchor="middle">COL 5 · RC*</text>
+<text x="469.5" y="143" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#fef08a" text-anchor="middle">COL 5 Â· RC*</text>
 <rect x="424" y="164" width="91" height="44" rx="5" fill="#e2e8f0" stroke="#0f172a" stroke-width="0.9"/>
 <text x="469.5" y="179" font-family="Consolas, monospace" font-size="10.2" font-weight="800" fill="#334155" text-anchor="middle">IO_10 (R2)</text>
-<text x="469.5" y="193" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#64748b" text-anchor="middle">COL 5 · SPARE</text>
+<text x="469.5" y="193" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#64748b" text-anchor="middle">COL 5 Â· SPARE</text>
 <rect x="521" y="114" width="91" height="44" rx="5" fill="#e2e8f0" stroke="#0f172a" stroke-width="0.9"/>
 <text x="566.5" y="129" font-family="Consolas, monospace" font-size="10.2" font-weight="800" fill="#334155" text-anchor="middle">IO_9 (N2)</text>
-<text x="566.5" y="143" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#64748b" text-anchor="middle">COL 6 · SPARE</text>
+<text x="566.5" y="143" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#64748b" text-anchor="middle">COL 6 Â· SPARE</text>
 <rect x="521" y="164" width="91" height="44" rx="5" fill="#e2e8f0" stroke="#0f172a" stroke-width="0.9"/>
 <text x="566.5" y="179" font-family="Consolas, monospace" font-size="10.2" font-weight="800" fill="#334155" text-anchor="middle">IO_8 (N1)</text>
-<text x="566.5" y="193" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#64748b" text-anchor="middle">COL 6 · SPARE</text>
+<text x="566.5" y="193" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#64748b" text-anchor="middle">COL 6 Â· SPARE</text>
 <rect x="618" y="114" width="91" height="44" rx="5" fill="#e2e8f0" stroke="#0f172a" stroke-width="0.9"/>
 <text x="663.5" y="129" font-family="Consolas, monospace" font-size="10.2" font-weight="800" fill="#334155" text-anchor="middle">IO_7 (R1)</text>
-<text x="663.5" y="143" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#64748b" text-anchor="middle">COL 7 · SPARE</text>
+<text x="663.5" y="143" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#64748b" text-anchor="middle">COL 7 Â· SPARE</text>
 <rect x="618" y="164" width="91" height="44" rx="5" fill="#e2e8f0" stroke="#0f172a" stroke-width="0.9"/>
 <text x="663.5" y="179" font-family="Consolas, monospace" font-size="10.2" font-weight="800" fill="#334155" text-anchor="middle">IO_6 (P1)</text>
-<text x="663.5" y="193" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#64748b" text-anchor="middle">COL 7 · SPARE</text>
+<text x="663.5" y="193" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#64748b" text-anchor="middle">COL 7 Â· SPARE</text>
 <rect x="715" y="114" width="91" height="44" rx="5" fill="#7c3aed" stroke="#0f172a" stroke-width="1.8"/>
 <text x="760.5" y="129" font-family="Consolas, monospace" font-size="10.2" font-weight="800" fill="#ffffff" text-anchor="middle">IO_5 (M2)</text>
-<text x="760.5" y="143" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#fef08a" text-anchor="middle">COL 8 · UART*</text>
+<text x="760.5" y="143" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#fef08a" text-anchor="middle">COL 8 Â· UART*</text>
 <rect x="715" y="164" width="91" height="44" rx="5" fill="#7c3aed" stroke="#0f172a" stroke-width="1.8"/>
 <text x="760.5" y="179" font-family="Consolas, monospace" font-size="10.2" font-weight="800" fill="#ffffff" text-anchor="middle">IO_4 (M1)</text>
-<text x="760.5" y="193" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#fef08a" text-anchor="middle">COL 8 · UART*</text>
+<text x="760.5" y="193" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#fef08a" text-anchor="middle">COL 8 Â· UART*</text>
 <rect x="812" y="114" width="91" height="44" rx="5" fill="#e2e8f0" stroke="#0f172a" stroke-width="0.9"/>
 <text x="857.5" y="129" font-family="Consolas, monospace" font-size="10.2" font-weight="800" fill="#334155" text-anchor="middle">IO_3 (T4)</text>
-<text x="857.5" y="143" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#64748b" text-anchor="middle">COL 9 · SPARE</text>
+<text x="857.5" y="143" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#64748b" text-anchor="middle">COL 9 Â· SPARE</text>
 <rect x="812" y="164" width="91" height="44" rx="5" fill="#e2e8f0" stroke="#0f172a" stroke-width="0.9"/>
 <text x="857.5" y="179" font-family="Consolas, monospace" font-size="10.2" font-weight="800" fill="#334155" text-anchor="middle">IO_2 (T3)</text>
-<text x="857.5" y="193" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#64748b" text-anchor="middle">COL 9 · SPARE</text>
+<text x="857.5" y="193" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#64748b" text-anchor="middle">COL 9 Â· SPARE</text>
 <rect x="909" y="114" width="91" height="44" rx="5" fill="#e2e8f0" stroke="#0f172a" stroke-width="0.9"/>
 <text x="954.5" y="129" font-family="Consolas, monospace" font-size="10.2" font-weight="800" fill="#334155" text-anchor="middle">IO_1 (R3)</text>
-<text x="954.5" y="143" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#64748b" text-anchor="middle">COL 10 · SPARE</text>
+<text x="954.5" y="143" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#64748b" text-anchor="middle">COL 10 Â· SPARE</text>
 <rect x="909" y="164" width="91" height="44" rx="5" fill="#e2e8f0" stroke="#0f172a" stroke-width="0.9"/>
 <text x="954.5" y="179" font-family="Consolas, monospace" font-size="10.2" font-weight="800" fill="#334155" text-anchor="middle">IO_0 (T2)</text>
-<text x="954.5" y="193" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#64748b" text-anchor="middle">COL 10 · SPARE</text>
-<text x="434" y="224" font-family="Consolas, monospace" font-size="8.3" font-weight="700" fill="#0f172a"><tspan fill="#dc2626">■3.3V</tspan> <tspan fill="#1e293b">■GND</tspan> <tspan fill="#d97706">■SCK(P3)</tspan> <tspan fill="#059669">■WS(N4)</tspan> <tspan fill="#0369a1">■SD0(P4)</tspan> <tspan fill="#0284c7">■SD1(P5)</tspan> <tspan fill="#ea580c">■RC*(N3)</tspan> <tspan fill="#7c3aed">■UART*(M1/M2)</tspan></text>
+<text x="954.5" y="193" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#64748b" text-anchor="middle">COL 10 Â· SPARE</text>
+<text x="434" y="224" font-family="Consolas, monospace" font-size="8.3" font-weight="700" fill="#0f172a"><tspan fill="#dc2626">â– 3.3V</tspan> <tspan fill="#1e293b">â– GND</tspan> <tspan fill="#d97706">â– SCK(P3)</tspan> <tspan fill="#059669">â– WS(N4)</tspan> <tspan fill="#0369a1">â– SD0(P4)</tspan> <tspan fill="#0284c7">â– SD1(P5)</tspan> <tspan fill="#ea580c">â– RC*(N3)</tspan> <tspan fill="#7c3aed">â– UART*(M1/M2)</tspan></text>
 <rect x="20" y="244" width="1000" height="448" rx="10" fill="#ecfdf5" stroke="#047857" stroke-width="2.5"/>
-<text x="34" y="678" font-family="Consolas, monospace" font-size="11.2" font-weight="800" fill="#065f46">2. RIGID 10 cm FR4 PERFBOARD BAR (12 x 3 cm, Inside Cloth-Front Mount-Board Pod) · Female Sockets = Hot-Swap Mics · 3.33 cm Exact!</text>
+<text x="34" y="678" font-family="Consolas, monospace" font-size="11.2" font-weight="800" fill="#065f46">2. RIGID 10 cm FR4 PERFBOARD BAR (12 x 3 cm, Inside Cloth-Front Mount-Board Pod) Â· Female Sockets = Hot-Swap Mics Â· 3.33 cm Exact!</text>
 <line x1="46" y1="264" x2="996" y2="264" stroke="#dc2626" stroke-width="2.6"/>
 <line x1="96" y1="286" x2="996" y2="286" stroke="#1e293b" stroke-width="2.6"/>
 <line x1="166" y1="308" x2="996" y2="308" stroke="#d97706" stroke-width="2.6"/>
 <line x1="202" y1="330" x2="996" y2="330" stroke="#059669" stroke-width="2.6"/>
 <line x1="236" y1="352" x2="526" y2="352" stroke="#0369a1" stroke-width="2.6"/>
 <line x1="316" y1="374" x2="996" y2="374" stroke="#0284c7" stroke-width="2.6"/>
-<text x="996" y="260" font-family="Consolas, monospace" font-size="9.4" font-weight="800" fill="#dc2626" text-anchor="end">3.3V RAIL (Col 1 · Red)</text>
-<text x="996" y="282" font-family="Consolas, monospace" font-size="9.4" font-weight="800" fill="#1e293b" text-anchor="end">GND RAIL (Col 2 · Black)</text>
-<text x="996" y="304" font-family="Consolas, monospace" font-size="9.4" font-weight="800" fill="#d97706" text-anchor="end">I2S_SCK = 3.072 MHz (P3 · Yellow)</text>
-<text x="996" y="326" font-family="Consolas, monospace" font-size="9.4" font-weight="800" fill="#059669" text-anchor="end">I2S_WS = 48.0 kHz (N4 · Green)</text>
-<text x="996" y="370" font-family="Consolas, monospace" font-size="9.4" font-weight="800" fill="#0284c7" text-anchor="end">I2S_SD1 (M2 Left + M3 Right · P5 · Cyan)</text>
-<text x="534" y="348" font-family="Consolas, monospace" font-size="9.2" font-weight="800" fill="#0369a1" text-anchor="start">I2S_SD0 (M0 Left + M1 Right · P4 · Blue)</text>
+<text x="996" y="260" font-family="Consolas, monospace" font-size="9.4" font-weight="800" fill="#dc2626" text-anchor="end">3.3V RAIL (Col 1 Â· Red)</text>
+<text x="996" y="282" font-family="Consolas, monospace" font-size="9.4" font-weight="800" fill="#1e293b" text-anchor="end">GND RAIL (Col 2 Â· Black)</text>
+<text x="996" y="304" font-family="Consolas, monospace" font-size="9.4" font-weight="800" fill="#d97706" text-anchor="end">I2S_SCK = 3.072 MHz (P3 Â· Yellow)</text>
+<text x="996" y="326" font-family="Consolas, monospace" font-size="9.4" font-weight="800" fill="#059669" text-anchor="end">I2S_WS = 48.0 kHz (N4 Â· Green)</text>
+<text x="996" y="370" font-family="Consolas, monospace" font-size="9.4" font-weight="800" fill="#0284c7" text-anchor="end">I2S_SD1 (M2 Left + M3 Right Â· P5 Â· Cyan)</text>
+<text x="534" y="348" font-family="Consolas, monospace" font-size="9.2" font-weight="800" fill="#0369a1" text-anchor="start">I2S_SD0 (M0 Left + M1 Right Â· P4 Â· Blue)</text>
 <path d="M50 158 L46 158 L46 264" fill="none" stroke="#dc2626" stroke-width="2.5"/>
 <circle cx="46" cy="264" r="4.0" fill="#dc2626" stroke="#ffffff" stroke-width="0.9"/>
 <path d="M147 158 L142 158 L142 286" fill="none" stroke="#1e293b" stroke-width="2.5"/>
@@ -119,8 +119,8 @@
 <rect x="52" y="424" width="212" height="174" rx="8" fill="#1e1b4b" stroke="#38bdf8" stroke-width="2.2"/>
 <rect x="118" y="514" width="80" height="42" rx="5" fill="#d97706" stroke="#fde68a" stroke-width="1.8"/>
 <circle cx="158" cy="535" r="10" fill="#0f172a" stroke="#fef3c7" stroke-width="2"/>
-<text x="158.0" y="574" font-family="Consolas, monospace" font-size="12.5" font-weight="800" fill="#fbbf24" text-anchor="middle">M0 · 0.00 cm</text>
-<text x="158.0" y="589" font-family="Consolas, monospace" font-size="9.8" font-weight="700" fill="#e2e8f0" text-anchor="middle">INMP441 · LEFT (L/R=GND)</text>
+<text x="158.0" y="574" font-family="Consolas, monospace" font-size="12.5" font-weight="800" fill="#fbbf24" text-anchor="middle">M0 Â· 0.00 cm</text>
+<text x="158.0" y="589" font-family="Consolas, monospace" font-size="9.8" font-weight="700" fill="#e2e8f0" text-anchor="middle">INMP441 Â· LEFT (L/R=GND)</text>
 <line x1="70" y1="424" x2="70" y2="264" stroke="#dc2626" stroke-width="2.1"/>
 <circle cx="70" cy="264" r="3.5" fill="#dc2626"/>
 <rect x="56" y="430" width="28" height="22" rx="3" fill="#dc2626"/>
@@ -154,8 +154,8 @@
 <rect x="294" y="424" width="212" height="174" rx="8" fill="#1e1b4b" stroke="#38bdf8" stroke-width="2.2"/>
 <rect x="360" y="514" width="80" height="42" rx="5" fill="#d97706" stroke="#fde68a" stroke-width="1.8"/>
 <circle cx="400" cy="535" r="10" fill="#0f172a" stroke="#fef3c7" stroke-width="2"/>
-<text x="400.0" y="574" font-family="Consolas, monospace" font-size="12.5" font-weight="800" fill="#fbbf24" text-anchor="middle">M1 · 3.33 cm</text>
-<text x="400.0" y="589" font-family="Consolas, monospace" font-size="9.8" font-weight="700" fill="#fca5a5" text-anchor="middle">INMP441 · RIGHT (L/R=3.3V)</text>
+<text x="400.0" y="574" font-family="Consolas, monospace" font-size="12.5" font-weight="800" fill="#fbbf24" text-anchor="middle">M1 Â· 3.33 cm</text>
+<text x="400.0" y="589" font-family="Consolas, monospace" font-size="9.8" font-weight="700" fill="#fca5a5" text-anchor="middle">INMP441 Â· RIGHT (L/R=3.3V)</text>
 <line x1="312" y1="424" x2="312" y2="264" stroke="#dc2626" stroke-width="2.1"/>
 <circle cx="312" cy="264" r="3.5" fill="#dc2626"/>
 <rect x="298" y="430" width="28" height="22" rx="3" fill="#dc2626"/>
@@ -189,8 +189,8 @@
 <rect x="536" y="424" width="212" height="174" rx="8" fill="#1e1b4b" stroke="#38bdf8" stroke-width="2.2"/>
 <rect x="602" y="514" width="80" height="42" rx="5" fill="#d97706" stroke="#fde68a" stroke-width="1.8"/>
 <circle cx="642" cy="535" r="10" fill="#0f172a" stroke="#fef3c7" stroke-width="2"/>
-<text x="642.0" y="574" font-family="Consolas, monospace" font-size="12.5" font-weight="800" fill="#fbbf24" text-anchor="middle">M2 · 6.67 cm</text>
-<text x="642.0" y="589" font-family="Consolas, monospace" font-size="9.8" font-weight="700" fill="#e2e8f0" text-anchor="middle">INMP441 · LEFT (L/R=GND)</text>
+<text x="642.0" y="574" font-family="Consolas, monospace" font-size="12.5" font-weight="800" fill="#fbbf24" text-anchor="middle">M2 Â· 6.67 cm</text>
+<text x="642.0" y="589" font-family="Consolas, monospace" font-size="9.8" font-weight="700" fill="#e2e8f0" text-anchor="middle">INMP441 Â· LEFT (L/R=GND)</text>
 <line x1="554" y1="424" x2="554" y2="264" stroke="#dc2626" stroke-width="2.1"/>
 <circle cx="554" cy="264" r="3.5" fill="#dc2626"/>
 <rect x="540" y="430" width="28" height="22" rx="3" fill="#dc2626"/>
@@ -224,8 +224,8 @@
 <rect x="778" y="424" width="212" height="174" rx="8" fill="#1e1b4b" stroke="#38bdf8" stroke-width="2.2"/>
 <rect x="844" y="514" width="80" height="42" rx="5" fill="#d97706" stroke="#fde68a" stroke-width="1.8"/>
 <circle cx="884" cy="535" r="10" fill="#0f172a" stroke="#fef3c7" stroke-width="2"/>
-<text x="884.0" y="574" font-family="Consolas, monospace" font-size="12.5" font-weight="800" fill="#fbbf24" text-anchor="middle">M3 · 10.00 cm</text>
-<text x="884.0" y="589" font-family="Consolas, monospace" font-size="9.8" font-weight="700" fill="#fca5a5" text-anchor="middle">INMP441 · RIGHT (L/R=3.3V)</text>
+<text x="884.0" y="574" font-family="Consolas, monospace" font-size="12.5" font-weight="800" fill="#fbbf24" text-anchor="middle">M3 Â· 10.00 cm</text>
+<text x="884.0" y="589" font-family="Consolas, monospace" font-size="9.8" font-weight="700" fill="#fca5a5" text-anchor="middle">INMP441 Â· RIGHT (L/R=3.3V)</text>
 <line x1="796" y1="424" x2="796" y2="264" stroke="#dc2626" stroke-width="2.1"/>
 <circle cx="796" cy="264" r="3.5" fill="#dc2626"/>
 <rect x="782" y="430" width="28" height="22" rx="3" fill="#dc2626"/>
@@ -266,7 +266,7 @@
 <line x1="884" y1="606" x2="884" y2="618" stroke="#047857" stroke-width="2"/>
 <text x="884" y="630" font-family="Consolas, monospace" font-size="9.6" font-weight="800" fill="#065f46" text-anchor="middle">10.00 cm</text>
 <rect x="34" y="638" width="972" height="22" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.3"/>
-<text x="520" y="653" font-family="Consolas, monospace" font-size="9.0" font-weight="800" fill="#78350f" text-anchor="middle">PASSIVES: R1=100k (SD0-&gt;GND) · R2=100k (SD1-&gt;GND) · Zero external 0.1 uF caps needed (already SMD onboard each INMP441 PCB!)</text>
+<text x="520" y="653" font-family="Consolas, monospace" font-size="9.0" font-weight="800" fill="#78350f" text-anchor="middle">PASSIVES: R1=100k (SD0-&gt;GND) Â· R2=100k (SD1-&gt;GND) Â· Zero external 0.1 uF caps needed (already SMD onboard each INMP441 PCB!)</text>
 <rect x="20" y="706" width="548" height="360" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2" stroke-dasharray="7 4"/>
 <text x="34" y="728" font-size="12.5" font-weight="800" fill="#991b1b">3. ISOLATED 5V 3-SWITCH REMOTE &amp; 3 MOTORS (NO SHARED GND!)</text>
 <text x="34" y="744" font-family="Consolas, monospace" font-size="9.2" fill="#7f1d1d">USB-A -&gt; 2-Wire USB-C (No C-to-C!) -&gt; 3x 3A Toggles -&gt; 130-Size (2mm) Motors</text>
@@ -291,8 +291,8 @@
 <text x="269" y="798" font-family="Consolas, monospace" font-size="9.2" font-weight="800" fill="#991b1b" text-anchor="middle">SW1: MOT A (3A)</text>
 <line x1="326" y1="794" x2="352" y2="794" stroke="#dc2626" stroke-width="2.2"/>
 <rect x="352" y="768" width="174" height="62" rx="7" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-<text x="439" y="789" font-family="Consolas, monospace" font-size="10.2" font-weight="800" fill="#38bdf8" text-anchor="middle">MOTOR A (-40° LEFT)</text>
-<text x="439" y="804" font-family="Consolas, monospace" font-size="8.3" fill="#e2e8f0" text-anchor="middle">130-Size 2mm · Healthy Block</text>
+<text x="439" y="789" font-family="Consolas, monospace" font-size="10.2" font-weight="800" fill="#38bdf8" text-anchor="middle">MOTOR A (-40Â° LEFT)</text>
+<text x="439" y="804" font-family="Consolas, monospace" font-size="8.3" fill="#e2e8f0" text-anchor="middle">130-Size 2mm Â· Healthy Block</text>
 <text x="439" y="819" font-family="Consolas, monospace" font-size="8.4" font-weight="700" fill="#fca5a5" text-anchor="middle">[+5V In]     [- GND Out]</text>
 <line x1="526" y1="808" x2="540" y2="808" stroke="#1e293b" stroke-width="2.2"/>
 <circle cx="540" cy="808" r="3.4" fill="#1e293b"/>
@@ -303,7 +303,7 @@
 <line x1="326" y1="882" x2="352" y2="882" stroke="#dc2626" stroke-width="2.2"/>
 <rect x="352" y="856" width="174" height="62" rx="7" fill="#0f172a" stroke="#ef4444" stroke-width="2"/>
 <text x="439" y="877" font-family="Consolas, monospace" font-size="10.2" font-weight="800" fill="#ef4444" text-anchor="middle">FAULTY MOTOR (MOVABLE)</text>
-<text x="439" y="892" font-family="Consolas, monospace" font-size="8.3" fill="#e2e8f0" text-anchor="middle">130-Size 2mm · Clip + Rub Tab</text>
+<text x="439" y="892" font-family="Consolas, monospace" font-size="8.3" fill="#e2e8f0" text-anchor="middle">130-Size 2mm Â· Clip + Rub Tab</text>
 <text x="439" y="907" font-family="Consolas, monospace" font-size="8.4" font-weight="700" fill="#fca5a5" text-anchor="middle">[+5V In]     [- GND Out]</text>
 <line x1="526" y1="896" x2="540" y2="896" stroke="#1e293b" stroke-width="2.2"/>
 <circle cx="540" cy="896" r="3.4" fill="#1e293b"/>
@@ -313,8 +313,8 @@
 <text x="269" y="974" font-family="Consolas, monospace" font-size="9.2" font-weight="800" fill="#991b1b" text-anchor="middle">SW3: MOT B (3A)</text>
 <line x1="326" y1="970" x2="352" y2="970" stroke="#dc2626" stroke-width="2.2"/>
 <rect x="352" y="944" width="174" height="62" rx="7" fill="#0f172a" stroke="#a855f7" stroke-width="2"/>
-<text x="439" y="965" font-family="Consolas, monospace" font-size="10.2" font-weight="800" fill="#a855f7" text-anchor="middle">MOTOR B (+40° RIGHT)</text>
-<text x="439" y="980" font-family="Consolas, monospace" font-size="8.3" fill="#e2e8f0" text-anchor="middle">130-Size 2mm · Healthy Block</text>
+<text x="439" y="965" font-family="Consolas, monospace" font-size="10.2" font-weight="800" fill="#a855f7" text-anchor="middle">MOTOR B (+40Â° RIGHT)</text>
+<text x="439" y="980" font-family="Consolas, monospace" font-size="8.3" fill="#e2e8f0" text-anchor="middle">130-Size 2mm Â· Healthy Block</text>
 <text x="439" y="995" font-family="Consolas, monospace" font-size="8.4" font-weight="700" fill="#fca5a5" text-anchor="middle">[+5V In]     [- GND Out]</text>
 <line x1="526" y1="984" x2="540" y2="984" stroke="#1e293b" stroke-width="2.2"/>
 <circle cx="540" cy="984" r="3.4" fill="#1e293b"/>
@@ -322,26 +322,26 @@
 <circle cx="339" cy="882" r="3.2" fill="#d97706"/>
 <text x="34" y="1055" font-family="Consolas, monospace" font-size="8.5" font-weight="800" fill="#991b1b">Parallel 5V wiring! Spare 4th motor packed. Felt pads block table echo. 3x USB-C cables total.</text>
 <rect x="582" y="706" width="438" height="174" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
-<text x="596" y="728" font-size="12.2" font-weight="800" fill="#1e3a8a">4. §8.3 FALLBACK (U24 AD9744 DNP · NO MCP4725!)</text>
+<text x="596" y="728" font-size="12.2" font-weight="800" fill="#1e3a8a">4. Â§8.3 FALLBACK (U24 AD9744 DNP Â· NO MCP4725!)</text>
 <text x="596" y="744" font-family="Consolas, monospace" font-size="9.3" fill="#065f46">PRIMARY: Internal Verilog DDS inside Input_MUX (0 wires, SPIm free!)</text>
 <rect x="596" y="756" width="184" height="86" rx="6" fill="#0f172a" stroke="#ea580c" stroke-width="1.8"/>
 <text x="688" y="775" font-family="Consolas, monospace" font-size="9.8" font-weight="800" fill="#fb923c" text-anchor="middle">OPT. ANALOG RC DAC</text>
 <text x="688" y="791" font-family="Consolas, monospace" font-size="8.9" fill="#e2e8f0" text-anchor="middle">J16 Col 5 IO_11 (N3)</text>
-<text x="688" y="806" font-family="Consolas, monospace" font-size="9.0" font-weight="800" fill="#34d399" text-anchor="middle">1 kΩ + 10 nF -&gt; GND</text>
-<text x="688" y="821" font-family="Consolas, monospace" font-size="8.5" fill="#fef08a" text-anchor="middle">fc ≈ 16 kHz (passes 2.8k!)</text>
+<text x="688" y="806" font-family="Consolas, monospace" font-size="9.0" font-weight="800" fill="#34d399" text-anchor="middle">1 kÎ© + 10 nF -&gt; GND</text>
+<text x="688" y="821" font-family="Consolas, monospace" font-size="8.5" fill="#fef08a" text-anchor="middle">fc â‰ˆ 16 kHz (passes 2.8k!)</text>
 <text x="688" y="835" font-family="Consolas, monospace" font-size="8.2" fill="#94a3b8" text-anchor="middle">(0.1uF was 1.6kHz: WRONG!)</text>
 <rect x="838" y="756" width="168" height="86" rx="6" fill="#0f172a" stroke="#059669" stroke-width="1.8"/>
 <text x="922" y="775" font-family="Consolas, monospace" font-size="10.2" font-weight="800" fill="#34d399" text-anchor="middle">J8: ADC SCREW TERM</text>
 <text x="922" y="792" font-family="Consolas, monospace" font-size="9.4" fill="#fef08a" text-anchor="middle">Pin 3: ADC_CH0 (Input)</text>
 <text x="922" y="808" font-family="Consolas, monospace" font-size="9.0" fill="#94a3b8" text-anchor="middle">Pin 4: ADC_CH1 (RV2)</text>
-<text x="922" y="826" font-family="Consolas, monospace" font-size="8.8" fill="#38bdf8" text-anchor="middle">MCP3202 (CS=H14 · SPIm)</text>
+<text x="922" y="826" font-family="Consolas, monospace" font-size="8.8" fill="#38bdf8" text-anchor="middle">MCP3202 (CS=H14 Â· SPIm)</text>
 <line x1="780" y1="798" x2="838" y2="798" stroke="#2563eb" stroke-width="3" stroke-dasharray="6 3"/>
 <polygon points="838,798 828,792 828,804" fill="#2563eb"/>
 <text x="809" y="790" font-family="Consolas, monospace" font-size="8.5" font-weight="800" fill="#1d4ed8" text-anchor="middle">1 Wire</text>
 <text x="596" y="864" font-family="Consolas, monospace" font-size="8.7" font-weight="700" fill="#b91c1c">Note: Pause ESP32 SPIm (F14) bursts if polling MCP3202 ADC (H14)!</text>
 <rect x="582" y="892" width="438" height="174" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
 <text x="596" y="914" font-size="12.2" font-weight="800" fill="#4c1d95">5. ESP32-C3 (J13) &amp; BOARD POWER (J1 / J9 / J2)</text>
-<text x="596" y="930" font-family="Consolas, monospace" font-size="9.3" fill="#5b21b6">Link: Hardwired SPIm (G11/G12/G14 + F14) · Backup UART: J16 M1/M2-&gt;J13</text>
+<text x="596" y="930" font-family="Consolas, monospace" font-size="9.3" fill="#5b21b6">Link: Hardwired SPIm (G11/G12/G14 + F14) Â· Backup UART: J16 M1/M2-&gt;J13</text>
 <rect x="596" y="942" width="63" height="50" rx="5" fill="#475569" stroke="#1e1b4b"/>
 <text x="627.5" y="957" font-family="Consolas, monospace" font-size="9.2" font-weight="800" fill="#fef08a" text-anchor="middle">Pin 1</text>
 <text x="627.5" y="971" font-family="Consolas, monospace" font-size="8.8" font-weight="700" fill="#fff" text-anchor="middle">ESP_IO3</text>
@@ -372,10 +372,10 @@
 <text x="606" y="1047" font-family="Consolas, monospace" font-size="8.4" fill="#7f1d1d">Organizer 12V adapter -> 4 PWR LEDs lit -> THEN plug USB J1/J9!</text>
 <rect x="20" y="1084" width="1000" height="236" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
 <text x="34" y="1110" font-size="13.0" font-weight="800" fill="#38bdf8">6. MANDATORY MENTOR-APPROVAL &amp; PRE-POWER-ON CHECKLIST (Compact_Board_Training.pptx!)</text>
-<text x="34" y="1136" font-family="Consolas, monospace" font-size="9.9" fill="#f8fafc"><tspan font-weight="800" fill="#34d399">☐ CHECK 1 (Mentor 5-Step):</tspan> Show mentor THIS page BEFORE connecting any wire! Connect w/ board OFF &amp; unplugged; multimeter 3V3-GND no-beep -> recheck!</text>
-<text x="34" y="1165" font-family="Consolas, monospace" font-size="9.9" fill="#f8fafc"><tspan font-weight="800" fill="#34d399">☐ CHECK 2 (Power -> USB):</tspan> Plug 12V into J2 -> switch ON -> confirm ALL 4 PWR LEDs (5V0/3V3/1V8/1V0) -> ONLY THEN plug USB into J1 (lower) / J9 (upper)!</text>
-<text x="34" y="1194" font-family="Consolas, monospace" font-size="9.9" fill="#f8fafc"><tspan font-weight="800" fill="#34d399">☐ CHECK 3 (Mic Bar &amp; L/R):</tspan> M0/M2 L/R->GND, M1/M3 L/R->3.3V; 100k pull-downs on SD0/SD1 (no external 0.1uF caps); cable &lt;= 20 cm (~5.6 mA total @ 3.3V).</text>
-<text x="34" y="1223" font-family="Consolas, monospace" font-size="9.9" fill="#f8fafc"><tspan font-weight="800" fill="#34d399">☐ CHECK 4 (Motor Isolation):</tspan> Motor 5V GND NOT tied to FPGA GND! Use USB-A charger/bank + USB-A-to-C cable ONLY on 2-wire USB-C socket (never C-to-C PD!).</text>
-<text x="34" y="1252" font-family="Consolas, monospace" font-size="9.9" fill="#f8fafc"><tspan font-weight="800" fill="#34d399">☐ CHECK 5 (Boot &amp; Flash):</tspan> NEVER flip SW17/36/37 powered ON! 0-0-1 works for Flash &amp; JTAG (MX25L3233F @ 0x0, BTN2 reload, D2 DONE; never unplug flashing).</text>
-<text x="34" y="1281" font-family="Consolas, monospace" font-size="9.9" fill="#f8fafc"><tspan font-weight="800" fill="#34d399">☐ CHECK 6 (Pin &amp; Bus Safety):</tspan> Tie lcd_rw(H3)=0, ub_n(P8)=0, lb_n(T7)=0; K5=2048Hz buzzer; H14=ADC CS, B11=uSD CS; NEVER select ADC(H14) &amp; ESP(F14) together!</text>
+<text x="34" y="1136" font-family="Consolas, monospace" font-size="9.9" fill="#f8fafc"><tspan font-weight="800" fill="#34d399">â˜ CHECK 1 (Mentor 5-Step):</tspan> Show mentor THIS page BEFORE connecting any wire! Connect w/ board OFF &amp; unplugged; multimeter 3V3-GND no-beep -> recheck!</text>
+<text x="34" y="1165" font-family="Consolas, monospace" font-size="9.9" fill="#f8fafc"><tspan font-weight="800" fill="#34d399">â˜ CHECK 2 (Power -> USB):</tspan> Plug 12V into J2 -> switch ON -> confirm ALL 4 PWR LEDs (5V0/3V3/1V8/1V0) -> ONLY THEN plug USB into J1 (lower) / J9 (upper)!</text>
+<text x="34" y="1194" font-family="Consolas, monospace" font-size="9.9" fill="#f8fafc"><tspan font-weight="800" fill="#34d399">â˜ CHECK 3 (Mic Bar &amp; L/R):</tspan> M0/M2 L/R->GND, M1/M3 L/R->3.3V; 100k pull-downs on SD0/SD1 (no external 0.1uF caps); cable &lt;= 20 cm (~5.6 mA total @ 3.3V).</text>
+<text x="34" y="1223" font-family="Consolas, monospace" font-size="9.9" fill="#f8fafc"><tspan font-weight="800" fill="#34d399">â˜ CHECK 4 (Motor Isolation):</tspan> Motor 5V GND NOT tied to FPGA GND! Use USB-A charger/bank + USB-A-to-C cable ONLY on 2-wire USB-C socket (never C-to-C PD!).</text>
+<text x="34" y="1252" font-family="Consolas, monospace" font-size="9.9" fill="#f8fafc"><tspan font-weight="800" fill="#34d399">â˜ CHECK 5 (Boot &amp; Flash):</tspan> NEVER flip SW17/36/37 powered ON! 0-0-1 works for Flash &amp; JTAG (MX25L3233F @ 0x0, BTN2 reload, D2 DONE; never unplug flashing).</text>
+<text x="34" y="1281" font-family="Consolas, monospace" font-size="9.9" fill="#f8fafc"><tspan font-weight="800" fill="#34d399">â˜ CHECK 6 (Pin &amp; Bus Safety):</tspan> Tie lcd_rw(H3)=0, ub_n(P8)=0, lb_n(T7)=0; K5=2048Hz buzzer; H14=ADC CS, B11=uSD CS; NEVER select ADC(H14) &amp; ESP(F14) together!</text>
 </svg>
