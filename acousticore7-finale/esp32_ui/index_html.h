@@ -1074,7 +1074,54 @@ kbd {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
+
+.mascot-bubble {
+  position: relative;
+  max-width: 244px;
+  padding: 5px 9px;
+  background: var(--well);
+  border: 2px solid var(--hud-border);
+  border-top: 2px solid var(--acc);
+  box-shadow: 0 3px 0 #04060a;
+  font-size: 7.5px;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  color: #e0f2fe;
+  white-space: nowrap;
+  flex: none;
+  transition: transform 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease);
+}
+
+.mascot-bubble::before,
+.mascot-bubble::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  transform: translateY(-50%);
+}
+
+.mascot-bubble::before {
+  right: -7px;
+  border-width: 5px 0 5px 7px;
+  border-color: transparent transparent transparent var(--hud-border);
+}
+
+.mascot-bubble::after {
+  right: -4px;
+  border-width: 3px 0 3px 5px;
+  border-color: transparent transparent transparent var(--well);
+}
+
+.mascot-bubble.tone-cyan { border-top-color: var(--acc); color: #e0f2fe; }
+.mascot-bubble.tone-amber { border-top-color: var(--amber); color: #fff4df; }
+.mascot-bubble.tone-ok { border-top-color: var(--ok); color: #dcfce7; }
+.mascot-bubble.tone-err { border-top-color: var(--err); color: #fecaca; }
+.mascot-bubble.pop { transform: scale(1.06) translateY(-1px); }
 
 /* Frameless Transparent Larger 56x56 Waving Dwarf-Engineer Pixel Mascot */
 #mascotCanvas {
@@ -1460,8 +1507,8 @@ kbd {
       <div class="head-left">
         <span class="panel-title px-font">SPECTRUM</span>
         <div class="seg" role="tablist" aria-label="Spectrum view">
-          <button class="seg-btn active" id="tab3d" type="button" role="tab" aria-selected="true" data-view="3d">3D Waves</button>
-          <button class="seg-btn" id="tab2d" type="button" role="tab" aria-selected="false" data-view="2d">2D Mask EQ</button>
+          <button class="seg-btn active" id="tab2d" type="button" role="tab" aria-selected="true" data-view="2d">2D Mask EQ</button>
+          <button class="seg-btn" id="tab3d" type="button" role="tab" aria-selected="false" data-view="3d">3D Waves</button>
         </div>
         <div class="seg seg-src" role="group" aria-label="Spectrum input source" id="sourceSwitch">
           <button class="seg-btn" id="srcSim" type="button" data-src="sim" title="Demo: stored simulated signal"><span class="src-dot"></span>Demo</button>
@@ -1483,10 +1530,10 @@ kbd {
     </div>
 
     <div class="analyzer-stage canvas-wrap">
-      <div class="spec-layer spec-3d-layer" id="spec3dMount">
+      <div class="spec-layer spec-3d-layer" id="spec3dMount" hidden>
         <div class="spec-3d-fallback px-font" id="spec3dStatus">INIT GPU 3D WAVES</div>
       </div>
-      <div class="spec-layer" id="spec2dWrap" hidden>
+      <div class="spec-layer" id="spec2dWrap">
         <canvas id="specCanvas"></canvas>
         <div class="hover-readout px-font" id="hoverInfo">DRAG BARS TO PAINT 512 × 2B MASK</div>
       </div>
@@ -1566,6 +1613,7 @@ kbd {
       <div class="panel-head console-head">
         <span class="panel-title px-font">CONSOLE</span>
         <div class="console-head-right">
+          <div class="mascot-bubble px-font tone-cyan" id="mascotBubble" role="status" aria-live="polite">2D EQ READY! TRY PRESET</div>
           <canvas id="mascotCanvas" width="32" height="32" aria-label="Core-7 pixel acoustic engineer mascot"></canvas>
           <span class="panel-meta hud-mini px-font">SPI.2M</span>
         </div>
@@ -1644,7 +1692,10 @@ kbd {
   let maskDirty = false;
   let expectedCrc = 0xa5;
   let fpgaCrc = 0xa5;
-  let activeView = '3d'; // Default active tab: Chrome Music Lab 3D Waves
+  let activeView = '2d'; // Default active tab: 2D Mask EQ
+  let prevFault = false;
+  let paintAnnounced = false;
+  let mascotPopTimer = null;
   let spec3d = null;
   let spec3dLoading = false;
 
@@ -1780,6 +1831,21 @@ kbd {
     if (w === 2) return 1.15;
     if (w === 3) return 1.3;
     return 1.0;
+  }
+
+  function sayMascot(text, tone = 'cyan') {
+    const bubble = el('mascotBubble');
+    if (!bubble) return;
+    bubble.textContent = text;
+    bubble.classList.remove('tone-cyan', 'tone-amber', 'tone-ok', 'tone-err', 'pop');
+    bubble.classList.add('tone-' + tone);
+    if (mascotPopTimer) clearTimeout(mascotPopTimer);
+    void bubble.offsetWidth;
+    bubble.classList.add('pop');
+    mascotPopTimer = setTimeout(() => {
+      bubble.classList.remove('pop');
+      mascotPopTimer = null;
+    }, 180);
   }
 
   // =========================================================================
@@ -1977,10 +2043,13 @@ kbd {
       } else {
         stepSim();
       }
+      if (!fromAutoFallback) sayMascot('DEMO SIGNAL LIVE!', 'amber');
     } else if (nextSrc === 'mic') {
       startMic();
+      sayMascot('MIC CAPTURE LIVE!', 'cyan');
     } else {
       connectWS();
+      sayMascot('SYNCING ARTIX-7...', 'ok');
     }
     updateHeader();
   }
@@ -2171,6 +2240,12 @@ kbd {
       el(`b${i}Fill`).style.width = v + '%';
     });
 
+    // Live fault rising-edge alert bubble
+    if (!prevFault && st.fault) {
+      sayMascot('FAULT DETECTED!', 'err');
+    }
+    prevFault = st.fault;
+
     // Frameless waving dwarf-engineer sprite mode (no box/label)
     let mascotMode = 'healthy';
     if (st.fault) mascotMode = 'fault';
@@ -2271,6 +2346,10 @@ kbd {
     maskDirty = true;
     syncPresetHighlight();
     setApplyBtnState('dirty', 'Apply Mask *');
+    if (!paintAnnounced) {
+      paintAnnounced = true;
+      sayMascot('MASK EDITED! APPLY?', 'amber');
+    }
     updateUI();
   }
 
@@ -2296,6 +2375,7 @@ kbd {
 
   const endDrag = () => {
     dragging = false;
+    paintAnnounced = false;
     lastDragIdx = -1;
   };
   specCanvas.addEventListener('pointerup', endDrag);
@@ -2371,8 +2451,14 @@ kbd {
     }
   }
 
-  el('tab3d').addEventListener('click', () => setView('3d'));
-  el('tab2d').addEventListener('click', () => setView('2d'));
+  el('tab2d').addEventListener('click', () => {
+    setView('2d');
+    sayMascot('2D MASK EDITOR!', 'cyan');
+  });
+  el('tab3d').addEventListener('click', () => {
+    setView('3d');
+    sayMascot('3D WAVE WATERFALL!', 'cyan');
+  });
 
   document.querySelectorAll('[data-src]').forEach((btn) => {
     btn.addEventListener('click', () => setSource(btn.dataset.src, false));
@@ -2406,6 +2492,7 @@ kbd {
       maskDirty = true;
       syncPresetHighlight();
       setApplyBtnState('dirty', 'Apply Mask *');
+      sayMascot('STAGED! HIT APPLY', 'amber');
       updateUI();
     });
   });
@@ -2425,14 +2512,17 @@ kbd {
       else if (sourceMode === 'mic' && micAnalyser) stepMic();
       else updateUI();
       setApplyBtnState('applied', `Applied · ${hex}`);
+      sayMascot('MASK COMMITTED!', 'ok');
     } else if (ws && ws.readyState === 1) {
       sendBinary(pkt);
       updateUI();
       setApplyBtnState('applied', `Applied · ${hex}`);
+      sayMascot('MASK COMMITTED!', 'ok');
     } else {
       fpgaCrc = crc;
       updateUI();
       setApplyBtnState('applied', 'OFFLINE · LOCAL');
+      sayMascot('LOCAL PREVIEW SET!', 'amber');
     }
   }
 
@@ -2447,6 +2537,7 @@ kbd {
     syncPresetHighlight();
     setApplyBtnState('idle', 'Apply Mask');
     syncMaskTo3D();
+    sayMascot('MASK RESET TO 1X!', 'cyan');
     if (sourceMode !== 'fpga') {
       fpgaCrc = 0xa5;
       st.customMask = false;
@@ -2460,6 +2551,13 @@ kbd {
   }
 
   function sendAction(a) {
+    if (a === 1) sayMascot('LEARNING 64 FRAMES...', 'amber');
+    else if (a === 2) sayMascot('ALARM CLEARED!', 'ok');
+    else if (a === 3) sayMascot('BASELINE WIPED!', 'amber');
+    else if (a === 4) sayMascot('DUMPING 2S TO SD!', 'cyan');
+    else if (a === 5) sayMascot('SENSITIVITY +25%!', 'amber');
+    else if (a === 6) sayMascot('THRESHOLD +25%!', 'cyan');
+
     if (sourceMode !== 'fpga') {
       if (a === 1) {
         st.learn = true;
@@ -2471,6 +2569,7 @@ kbd {
           if (st.learn) {
             st.learn = false;
             st.baseValid = true;
+            sayMascot('BASELINE LOCKED!', 'ok');
             updateUI();
           }
         }, 1200);
@@ -2499,6 +2598,7 @@ kbd {
   const btnDspSplit = el('btnDspSplit');
   if (btnDspSplit) {
     btnDspSplit.addEventListener('click', async () => {
+      sayMascot('SPLITTING NOISE!', 'cyan');
       try {
         const mod = await import('/js/dsp_split_modal.js');
         if (typeof mod.openDspSplitModal === 'function') {
@@ -2523,6 +2623,7 @@ kbd {
     btn.addEventListener('click', () => {
       const s = Number(btn.dataset.steer);
       st.steer = s;
+      sayMascot('BEAM STEERED ' + (STEER_LBL[s] || '0°'), 'cyan');
       if (sourceMode === 'fpga') sendBinary(buildShortCmd(0x02, s));
       updateUI();
     });
@@ -2819,8 +2920,9 @@ kbd {
   }
 
   updateHeader();
-  // Default active tab = 3D Waves immediately on load
-  setView('3d');
+  // Default active tab = 2D Mask EQ immediately on load
+  setView('2d');
+  sayMascot('2D EQ READY! TRY PRESET', 'cyan');
   if (sourceMode === 'fpga') connectWS();
   requestAnimationFrame(frame);
 })();

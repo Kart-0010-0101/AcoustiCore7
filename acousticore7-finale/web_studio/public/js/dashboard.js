@@ -20,7 +20,10 @@
   let maskDirty = false;
   let expectedCrc = 0xa5;
   let fpgaCrc = 0xa5;
-  let activeView = '3d'; // Default active tab: Chrome Music Lab 3D Waves
+  let activeView = '2d'; // Default active tab: 2D Mask EQ
+  let prevFault = false;
+  let paintAnnounced = false;
+  let mascotPopTimer = null;
   let spec3d = null;
   let spec3dLoading = false;
 
@@ -156,6 +159,21 @@
     if (w === 2) return 1.15;
     if (w === 3) return 1.3;
     return 1.0;
+  }
+
+  function sayMascot(text, tone = 'cyan') {
+    const bubble = el('mascotBubble');
+    if (!bubble) return;
+    bubble.textContent = text;
+    bubble.classList.remove('tone-cyan', 'tone-amber', 'tone-ok', 'tone-err', 'pop');
+    bubble.classList.add('tone-' + tone);
+    if (mascotPopTimer) clearTimeout(mascotPopTimer);
+    void bubble.offsetWidth;
+    bubble.classList.add('pop');
+    mascotPopTimer = setTimeout(() => {
+      bubble.classList.remove('pop');
+      mascotPopTimer = null;
+    }, 180);
   }
 
   // =========================================================================
@@ -353,12 +371,15 @@
       } else {
         stepSim();
       }
+      if (!fromAutoFallback) sayMascot('DEMO SIGNAL LIVE!', 'amber');
     } else if (nextSrc === 'mic') {
       startMic();
+      sayMascot('MIC CAPTURE LIVE!', 'cyan');
     } else {
       connectWS();
+      sayMascot('SYNCING ARTIX-7...', 'ok');
     }
-  updateHeader();
+    updateHeader();
   }
 
   function pushToHistoryAnd3D() {
@@ -547,6 +568,12 @@
       el(`b${i}Fill`).style.width = v + '%';
     });
 
+    // Live fault rising-edge alert bubble
+    if (!prevFault && st.fault) {
+      sayMascot('FAULT DETECTED!', 'err');
+    }
+    prevFault = st.fault;
+
     // Frameless waving dwarf-engineer sprite mode (no box/label)
     let mascotMode = 'healthy';
     if (st.fault) mascotMode = 'fault';
@@ -647,6 +674,10 @@
     maskDirty = true;
     syncPresetHighlight();
     setApplyBtnState('dirty', 'Apply Mask *');
+    if (!paintAnnounced) {
+      paintAnnounced = true;
+      sayMascot('MASK EDITED! APPLY?', 'amber');
+    }
     updateUI();
   }
 
@@ -672,6 +703,7 @@
 
   const endDrag = () => {
     dragging = false;
+    paintAnnounced = false;
     lastDragIdx = -1;
   };
   specCanvas.addEventListener('pointerup', endDrag);
@@ -747,8 +779,14 @@
     }
   }
 
-  el('tab3d').addEventListener('click', () => setView('3d'));
-  el('tab2d').addEventListener('click', () => setView('2d'));
+  el('tab2d').addEventListener('click', () => {
+    setView('2d');
+    sayMascot('2D MASK EDITOR!', 'cyan');
+  });
+  el('tab3d').addEventListener('click', () => {
+    setView('3d');
+    sayMascot('3D WAVE WATERFALL!', 'cyan');
+  });
 
   document.querySelectorAll('[data-src]').forEach((btn) => {
     btn.addEventListener('click', () => setSource(btn.dataset.src, false));
@@ -782,6 +820,7 @@
       maskDirty = true;
       syncPresetHighlight();
       setApplyBtnState('dirty', 'Apply Mask *');
+      sayMascot('STAGED! HIT APPLY', 'amber');
       updateUI();
     });
   });
@@ -801,14 +840,17 @@
       else if (sourceMode === 'mic' && micAnalyser) stepMic();
       else updateUI();
       setApplyBtnState('applied', `Applied · ${hex}`);
+      sayMascot('MASK COMMITTED!', 'ok');
     } else if (ws && ws.readyState === 1) {
       sendBinary(pkt);
       updateUI();
       setApplyBtnState('applied', `Applied · ${hex}`);
+      sayMascot('MASK COMMITTED!', 'ok');
     } else {
       fpgaCrc = crc;
       updateUI();
       setApplyBtnState('applied', 'OFFLINE · LOCAL');
+      sayMascot('LOCAL PREVIEW SET!', 'amber');
     }
   }
 
@@ -823,6 +865,7 @@
     syncPresetHighlight();
     setApplyBtnState('idle', 'Apply Mask');
     syncMaskTo3D();
+    sayMascot('MASK RESET TO 1X!', 'cyan');
     if (sourceMode !== 'fpga') {
       fpgaCrc = 0xa5;
       st.customMask = false;
@@ -836,6 +879,13 @@
   }
 
   function sendAction(a) {
+    if (a === 1) sayMascot('LEARNING 64 FRAMES...', 'amber');
+    else if (a === 2) sayMascot('ALARM CLEARED!', 'ok');
+    else if (a === 3) sayMascot('BASELINE WIPED!', 'amber');
+    else if (a === 4) sayMascot('DUMPING 2S TO SD!', 'cyan');
+    else if (a === 5) sayMascot('SENSITIVITY +25%!', 'amber');
+    else if (a === 6) sayMascot('THRESHOLD +25%!', 'cyan');
+
     if (sourceMode !== 'fpga') {
       if (a === 1) {
         st.learn = true;
@@ -847,6 +897,7 @@
           if (st.learn) {
             st.learn = false;
             st.baseValid = true;
+            sayMascot('BASELINE LOCKED!', 'ok');
             updateUI();
           }
         }, 1200);
@@ -875,6 +926,7 @@
   const btnDspSplit = el('btnDspSplit');
   if (btnDspSplit) {
     btnDspSplit.addEventListener('click', async () => {
+      sayMascot('SPLITTING NOISE!', 'cyan');
       try {
         const mod = await import('/js/dsp_split_modal.js');
         if (typeof mod.openDspSplitModal === 'function') {
@@ -899,6 +951,7 @@
     btn.addEventListener('click', () => {
       const s = Number(btn.dataset.steer);
       st.steer = s;
+      sayMascot('BEAM STEERED ' + (STEER_LBL[s] || '0°'), 'cyan');
       if (sourceMode === 'fpga') sendBinary(buildShortCmd(0x02, s));
       updateUI();
     });
@@ -1196,8 +1249,9 @@
 
   syncPresetHighlight();
   updateHeader();
-  // Default active tab = 3D Waves immediately on load
-  setView('3d');
+  // Default active tab = 2D Mask EQ immediately on load
+  setView('2d');
+  sayMascot('2D EQ READY! TRY PRESET', 'cyan');
   if (sourceMode === 'fpga') connectWS();
   requestAnimationFrame(frame);
 })();

@@ -1078,6 +1078,57 @@ kbd {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
+}
+
+/* Retro pixel speech bubble pointing at the waving dwarf mascot */
+.mascot-bubble {
+  position: relative;
+  max-width: 244px;
+  padding: 5px 9px;
+  background: var(--well);
+  border: 2px solid var(--hud-border);
+  border-top: 2px solid var(--acc);
+  box-shadow: 0 3px 0 #04060a;
+  font-size: 7.5px;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  color: #e0f2fe;
+  white-space: nowrap;
+  flex: none;
+  transition: transform 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease);
+}
+
+.mascot-bubble::before,
+.mascot-bubble::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  transform: translateY(-50%);
+}
+
+.mascot-bubble::before {
+  right: -7px;
+  border-width: 5px 0 5px 7px;
+  border-color: transparent transparent transparent var(--hud-border);
+}
+
+.mascot-bubble::after {
+  right: -4px;
+  border-width: 3px 0 3px 5px;
+  border-color: transparent transparent transparent var(--well);
+}
+
+.mascot-bubble.tone-cyan { border-top-color: var(--acc); color: #e0f2fe; }
+.mascot-bubble.tone-amber { border-top-color: var(--amber); color: #fff4df; }
+.mascot-bubble.tone-ok { border-top-color: var(--ok); color: #dcfce7; }
+.mascot-bubble.tone-err { border-top-color: var(--err); color: #fecaca; }
+
+.mascot-bubble.pop {
+  transform: scale(1.06) translateY(-1px);
 }
 
 /* Frameless Transparent Larger 56x56 Waving Dwarf-Engineer Pixel Mascot */

@@ -118,8 +118,8 @@
       <div class="head-left">
         <span class="panel-title px-font">SPECTRUM</span>
         <div class="seg" role="tablist" aria-label="Spectrum view">
-          <button class="seg-btn active" id="tab3d" type="button" role="tab" aria-selected="true" data-view="3d">3D Waves</button>
-          <button class="seg-btn" id="tab2d" type="button" role="tab" aria-selected="false" data-view="2d">2D Mask EQ</button>
+          <button class="seg-btn active" id="tab2d" type="button" role="tab" aria-selected="true" data-view="2d">2D Mask EQ</button>
+          <button class="seg-btn" id="tab3d" type="button" role="tab" aria-selected="false" data-view="3d">3D Waves</button>
         </div>
         <div class="seg seg-src" role="group" aria-label="Spectrum input source" id="sourceSwitch">
           <button class="seg-btn" id="srcSim" type="button" data-src="sim" title="Demo: stored simulated signal"><span class="src-dot"></span>Demo</button>
@@ -141,10 +141,10 @@
     </div>
 
     <div class="analyzer-stage canvas-wrap">
-      <div class="spec-layer spec-3d-layer" id="spec3dMount">
+      <div class="spec-layer spec-3d-layer" id="spec3dMount" hidden>
         <div class="spec-3d-fallback px-font" id="spec3dStatus">INIT GPU 3D WAVES</div>
       </div>
-      <div class="spec-layer" id="spec2dWrap" hidden>
+      <div class="spec-layer" id="spec2dWrap">
         <canvas id="specCanvas"></canvas>
         <div class="hover-readout px-font" id="hoverInfo">DRAG BARS TO PAINT 512 × 2B MASK</div>
       </div>
@@ -224,6 +224,7 @@
       <div class="panel-head console-head">
         <span class="panel-title px-font">CONSOLE</span>
         <div class="console-head-right">
+          <div class="mascot-bubble px-font tone-cyan" id="mascotBubble" role="status" aria-live="polite">2D EQ READY! TRY PRESET</div>
           <canvas id="mascotCanvas" width="32" height="32" aria-label="Core-7 pixel acoustic engineer mascot"></canvas>
           <span class="panel-meta hud-mini px-font">SPI.2M</span>
         </div>
