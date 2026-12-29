@@ -60,6 +60,11 @@ function serveFile(res, filePath) {
 const server = http.createServer((req, res) => {
   const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
 
+  if (urlPath === '/favicon.ico') {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
   if (urlPath === '/' || urlPath === '/index.html') {
     return serveFile(res, path.join(PUBLIC_DIR, 'index.html'));
   }
@@ -76,6 +81,12 @@ const server = http.createServer((req, res) => {
     return serveFile(
       res,
       safeJoin(path.join(NODE_MODULES, '@fontsource', 'space-grotesk'), urlPath.slice('/vendor/fonts/'.length))
+    );
+  }
+  if (urlPath.startsWith('/vendor/fonts-pixel/')) {
+    return serveFile(
+      res,
+      safeJoin(path.join(NODE_MODULES, '@fontsource', 'silkscreen'), urlPath.slice('/vendor/fonts-pixel/'.length))
     );
   }
   if (urlPath.startsWith('/css/') || urlPath.startsWith('/js/')) {

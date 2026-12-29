@@ -15,8 +15,8 @@ const FREQ_WARP_EXP = 1.75; // pow(uv.x, 1.75): wide organic 50-600 Hz, crisp 2-
 const BG_HEX = '#07090d';
 
 const CAMERA_PRESETS = {
+  musicLab: { theta: 0.06, phi: 1.14, radius: 24.4, targetY: 0.55 },
   rightHigh: { theta: 0.44, phi: 0.96, radius: 22.8, targetY: 0.15 },
-  low: { theta: 0.16, phi: 1.24, radius: 19.6, targetY: 0.45 },
   top: { theta: 0.0, phi: 0.15, radius: 25.2, targetY: -0.6 },
 };
 
@@ -185,15 +185,20 @@ const FRAGMENT_SHADER = /* glsl */ `
     float ribbonStrength = ribbonLine * smoothstep(0.05, 0.52, vAmp) * mix(0.05, 0.24, activeMask);
     col += mix(col, vec3(0.95, 0.98, 1.0), 0.45) * ribbonStrength;
 
-    // Live incoming front-edge wave crest glow (makes the 0 s silhouette pop)
-    float frontGlow = (1.0 - smoothstep(0.0, 0.022, vUv.y)) * smoothstep(0.04, 0.40, vAmp);
-    col += mix(vec3(0.024, 0.714, 0.831), vec3(0.98, 0.80, 0.14), clamp(vAmp * 1.15, 0.0, 1.0)) * frontGlow * 0.55 * activeMask;
-    col += critHot * frontGlow * crit * 0.35;
+    // Live incoming front-edge wave crest glow (makes the 0 s Music Lab silhouette pop)
+    float frontGlow = (1.0 - smoothstep(0.0, 0.032, vUv.y)) * smoothstep(0.03, 0.36, vAmp);
+    col += mix(vec3(0.024, 0.714, 0.831), vec3(0.98, 0.82, 0.18), clamp(vAmp * 1.18, 0.0, 1.0)) * frontGlow * 0.68 * activeMask;
+    col += critHot * frontGlow * crit * 0.38;
 
-    // Smooth organic fade into #07090d horizon & subtle side feathering
-    float horizonFade = 1.0 - smoothstep(0.56, 0.985, vUv.y);
-    float sideFade = smoothstep(0.0, 0.022, vUv.x) * smoothstep(0.0, 0.022, 1.0 - vUv.x);
-    float visibilityFade = horizonFade * mix(0.45, 1.0, sideFade);
+    // Subtle deep plum/indigo horizon mist before melting into #07090d
+    float mistZone = smoothstep(0.38, 0.78, vUv.y) * (1.0 - smoothstep(0.78, 0.99, vUv.y));
+    vec3 mistCol = vec3(0.115, 0.055, 0.245); // deep plum-indigo glow
+    col = mix(col, mistCol, mistZone * (0.28 + 0.18 * (1.0 - clamp(vAmp, 0.0, 1.0))));
+
+    // Smooth organic fade into #07090d horizon & gentle edge feathering
+    float horizonFade = 1.0 - smoothstep(0.60, 0.985, vUv.y);
+    float sideFade = smoothstep(0.0, 0.018, vUv.x) * smoothstep(0.0, 0.018, 1.0 - vUv.x);
+    float visibilityFade = horizonFade * mix(0.52, 1.0, sideFade);
 
     col = mix(uBgColor, col, visibilityFade);
 
@@ -282,7 +287,7 @@ export function createSpectrogram3D(container) {
   const initW = Math.max(container.clientWidth || 640, 200);
   const initH = Math.max(container.clientHeight || 360, 160);
 
-  const camera = new THREE.PerspectiveCamera(38, initW / initH, 0.1, 160);
+  const camera = new THREE.PerspectiveCamera(40, initW / initH, 0.1, 160);
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
     powerPreference: 'high-performance',
@@ -298,10 +303,10 @@ export function createSpectrogram3D(container) {
   renderer.domElement.style.cursor = 'grab';
   container.appendChild(renderer.domElement);
 
-  // Smooth damped orbit camera state
-  const target = new THREE.Vector3(0, CAMERA_PRESETS.rightHigh.targetY, 0.6);
-  const orbit = { ...CAMERA_PRESETS.rightHigh };
-  const goalOrbit = { ...CAMERA_PRESETS.rightHigh };
+  // Smooth damped orbit camera state — default: iconic Music Lab front-elevated wave curtain
+  const target = new THREE.Vector3(0, CAMERA_PRESETS.musicLab.targetY, 0.6);
+  const orbit = { ...CAMERA_PRESETS.musicLab };
+  const goalOrbit = { ...CAMERA_PRESETS.musicLab };
 
   function applyCamera() {
     const sinPhi = Math.sin(orbit.phi);
@@ -453,7 +458,7 @@ export function createSpectrogram3D(container) {
   axisGroup.add(new THREE.LineSegments(axisGeo, axisMat));
   scene.add(axisGroup);
 
-  // Subtle top-right HUD pills (Right high / Low / Top / Axis)
+  // Subtle top-right dark monochrome pixel-bevel HUD buttons (Music Lab / Right high / Top / Axis)
   const hud = document.createElement('div');
   hud.style.cssText = [
     'position:absolute',
@@ -463,41 +468,45 @@ export function createSpectrogram3D(container) {
     'display:flex',
     'align-items:center',
     'gap:4px',
-    'background:rgba(11,15,22,0.72)',
-    'border:1px solid rgba(255,255,255,0.10)',
-    'border-radius:2px',
+    'background:rgba(7,9,13,0.86)',
+    'border:2px solid #04060a',
+    'box-shadow:inset 0 1px 0 #242c3b, 0 2px 0 rgba(0,0,0,0.65)',
+    'border-radius:0px',
     'padding:3px',
-    'font-family:"Space Grotesk"',
-    'font-size:11px',
-    'font-weight:500',
-    'backdrop-filter:blur(6px)',
+    'font-family:"Silkscreen","Space Grotesk",monospace',
+    'font-size:9px',
+    'letter-spacing:0.04em',
   ].join(';');
 
   const basePillCss = [
-    'background:transparent',
-    'border:1px solid transparent',
+    'background:#1a212e',
+    'border:1px solid #05070b',
     'color:#94a3b8',
-    'border-radius:1px',
-    'padding:3px 8px',
+    'border-radius:0px',
+    'padding:3px 7px 4px',
     'line-height:1.15',
-    'font-family:"Space Grotesk"',
-    'font-size:11px',
-    'font-weight:500',
+    'font-family:"Silkscreen","Space Grotesk",monospace',
+    'font-size:9px',
+    'letter-spacing:0.03em',
     'cursor:pointer',
     'white-space:nowrap',
-    'transition:background 120ms, color 120ms, border-color 120ms',
+    'box-shadow:inset 0 1px 0 #334055, inset 0 -2px 0 #0c1018',
+    'transition:background 90ms, color 90ms, transform 60ms linear, box-shadow 60ms linear',
   ].join(';');
 
   function setPillActive(btn, active) {
-    btn.style.background = active ? 'rgba(56,189,248,0.16)' : 'transparent';
-    btn.style.color = active ? '#38bdf8' : '#94a3b8';
-    btn.style.borderColor = active ? 'rgba(56,189,248,0.42)' : 'transparent';
+    btn.style.background = active ? '#242c3b' : '#11161f';
+    btn.style.color = active ? '#f4f6f9' : '#94a3b8';
+    btn.style.borderColor = active ? '#38bdf8' : '#05070b';
+    btn.style.boxShadow = active
+      ? 'inset 0 2px 0 rgba(56,189,248,0.35), inset 0 -2px 0 #0b1018'
+      : 'inset 0 1px 0 #2b3547, inset 0 -2px 0 #090c12';
   }
 
   const presetButtons = [];
   [
+    { key: 'musicLab', label: 'Music Lab' },
     { key: 'rightHigh', label: 'Right high' },
-    { key: 'low', label: 'Low' },
     { key: 'top', label: 'Top' },
   ].forEach(({ key, label }, idx) => {
     const btn = document.createElement('button');
@@ -505,6 +514,15 @@ export function createSpectrogram3D(container) {
     btn.textContent = label;
     btn.style.cssText = basePillCss;
     setPillActive(btn, idx === 0);
+    btn.addEventListener('pointerdown', () => {
+      btn.style.transform = 'translateY(1px)';
+    });
+    btn.addEventListener('pointerup', () => {
+      btn.style.transform = '';
+    });
+    btn.addEventListener('pointerleave', () => {
+      btn.style.transform = '';
+    });
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       Object.assign(goalOrbit, CAMERA_PRESETS[key]);
@@ -515,7 +533,7 @@ export function createSpectrogram3D(container) {
   });
 
   const divider = document.createElement('span');
-  divider.style.cssText = 'width:1px;height:14px;background:rgba(255,255,255,0.12);margin:0 2px;';
+  divider.style.cssText = 'width:1px;height:14px;background:#242c3b;margin:0 1px;';
   hud.appendChild(divider);
 
   let showAxis = false;
@@ -524,6 +542,16 @@ export function createSpectrogram3D(container) {
   axisBtn.textContent = 'Axis';
   axisBtn.setAttribute('aria-pressed', 'false');
   axisBtn.style.cssText = basePillCss;
+  setPillActive(axisBtn, false);
+  axisBtn.addEventListener('pointerdown', () => {
+    axisBtn.style.transform = 'translateY(1px)';
+  });
+  axisBtn.addEventListener('pointerup', () => {
+    axisBtn.style.transform = '';
+  });
+  axisBtn.addEventListener('pointerleave', () => {
+    axisBtn.style.transform = '';
+  });
   axisBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     showAxis = !showAxis;

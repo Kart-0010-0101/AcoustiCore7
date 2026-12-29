@@ -503,21 +503,29 @@
       el(`b${i}Fill`).style.width = v + '%';
     });
 
-    // Mascot badge mood
+    // Mascot badge mood + live dwarf-engineer sprite mode
     const mb = el('mascotBadge');
     const ms = el('mascotState');
+    let mascotMode = 'healthy';
     if (st.fault) {
       mb.className = 'mascot-badge alm';
       ms.textContent = 'ALM';
+      mascotMode = 'fault';
     } else if (st.learn) {
       mb.className = 'mascot-badge lrn';
       ms.textContent = 'LRN';
+      mascotMode = 'learning';
     } else if (st.baseValid) {
       mb.className = 'mascot-badge ok';
       ms.textContent = 'OK';
+      mascotMode = 'healthy';
     } else {
       mb.className = 'mascot-badge';
       ms.textContent = 'IDL';
+      mascotMode = 'healthy';
+    }
+    if (pixelMascot && typeof pixelMascot.setMode === 'function') {
+      pixelMascot.setMode(mascotMode);
     }
   }
 
@@ -529,83 +537,44 @@
   const radarCanvas = el('radarCanvas');
   const rCtx = radarCanvas.getContext('2d');
 
-  // Procedural 16x16 4-frame Core-7 pixel mascot canvas
+  // Shared 24x24 dwarf-engineer pixel mascot (fallback if standalone ESP32 omits module)
   const mascotCanvas = el('mascotCanvas');
   const mCtx = mascotCanvas.getContext('2d');
   mCtx.imageSmoothingEnabled = false;
+  let pixelMascot = null;
+  let mascotFallbackActive = false;
 
-  function drawMascot(nowMs) {
-    const f = Math.floor(nowMs / 240) % 4;
-    let mode = 'idle';
-    if (st.fault) mode = 'fault';
-    else if (st.learn) mode = 'learn';
-    else if (st.baseValid) mode = 'healthy';
-
-    // Palette per mood
-    const body = '#1e293b';
-    const rim = mode === 'fault' ? '#ef4444' : (mode === 'learn' ? '#f59e0b' : '#38bdf8');
-    const glow = mode === 'fault' ? '#fca5a5' : (mode === 'learn' ? '#fde68a' : '#7dd3fc');
-    const visor = '#07090d';
-
-    const dy = mode === 'fault' ? (f % 2 === 0 ? -1 : 0) : (f === 1 || f === 2 ? -1 : 0);
-    const px = (x, y, w, h, c) => {
-      mCtx.fillStyle = c;
-      mCtx.fillRect(x, y + dy, w, h);
-    };
-
-    mCtx.clearRect(0, 0, 16, 16);
-
-    // Antenna tip & stem (sweeps left-right when learning, blinks when fault)
-    const antX = mode === 'learn' ? [5, 7, 10, 7][f] : 7;
-    px(antX, 2, 2, 2, '#64748b');
-    const tipCol = mode === 'fault' ? (f % 2 === 0 ? '#ef4444' : '#fef08a') : glow;
-    px(antX, 1, 2, 1, tipCol);
-
-    // Head chassis border + fill
-    px(3, 4, 10, 8, rim);
-    px(4, 5, 8, 6, body);
-
-    // Side ear bolts
-    px(2, 6, 1, 3, rim);
-    px(13, 6, 1, 3, rim);
-
-    // Visor screen
-    px(4, 6, 8, 4, visor);
-
-    // Animated eyes per mood
-    if (mode === 'fault') {
-      // Alert cross-eyes + flash
-      px(5, 7, 2, 2, '#ef4444');
-      px(9, 7, 2, 2, '#ef4444');
-      if (f % 2 === 0) px(13, 2, 2, 3, '#ef4444');
-    } else if (mode === 'learn') {
-      // Sweeping amber scanner eye
-      const sx = 5 + [0, 2, 4, 2][f];
-      px(sx, 7, 2, 2, '#f59e0b');
-      px(4, 8, 8, 1, 'rgba(245,158,11,0.35)');
-    } else if (mode === 'healthy') {
-      // Calm cyan eyes with periodic blink on frame 3
-      if (f === 3) {
-        px(5, 8, 2, 1, glow);
-        px(9, 8, 2, 1, glow);
-      } else {
-        px(5, 7, 2, 2, glow);
-        px(9, 7, 2, 2, glow);
-      }
-    } else {
-      // Idle dim blink
-      px(5, f === 2 ? 8 : 7, 2, f === 2 ? 1 : 2, '#94a3b8');
-      px(9, f === 2 ? 8 : 7, 2, f === 2 ? 1 : 2, '#94a3b8');
+  (async () => {
+    try {
+      const mod = await import('/js/pixel_mascot.js');
+      if (typeof mod.createPixelMascot !== 'function') throw new Error('Missing export');
+      const initMode = st.fault ? 'fault' : (st.learn ? 'learning' : 'healthy');
+      pixelMascot = mod.createPixelMascot(mascotCanvas, { scale: 2, mode: initMode });
+      mascotFallbackActive = false;
+    } catch (_) {
+      mascotFallbackActive = true;
+      mascotCanvas.width = 24;
+      mascotCanvas.height = 24;
     }
+  })();
 
-    // Chest bar & pixel feet
-    px(5, 12, 6, 2, body);
-    px(6, 12, 4, 1, rim);
-    const footL = mode === 'fault' && f % 2 === 1 ? 13 : 14;
-    const footR = mode === 'fault' && f % 2 === 0 ? 13 : 14;
-    mCtx.fillStyle = '#475569';
-    mCtx.fillRect(5, footL, 2, 2);
-    mCtx.fillRect(9, footR, 2, 2);
+  function drawMascotFallback(nowMs) {
+    if (!mascotFallbackActive) return;
+    const f = Math.floor(nowMs / 240) % 4;
+    const rim = st.fault ? '#ef4444' : (st.learn ? '#f59e0b' : '#38bdf8');
+    const dy = f === 1 || f === 2 ? -1 : 0;
+    const px = (x, y, w, h, c) => { mCtx.fillStyle = c; mCtx.fillRect(x, y + dy, w, h); };
+    mCtx.clearRect(0, 0, 24, 24);
+    px(7, 3, 10, 4, '#374151'); // hard hat
+    px(11, 4, 2, 2, '#f59e0b'); // lamp
+    px(7, 7, 10, 4, '#e8b48e'); // face
+    px(8, 8, 3, 2, rim); px(13, 8, 3, 2, rim); // goggles
+    px(7, 11, 10, 4, '#6e3315'); // beard
+    px(6, 15, 12, 5, '#334155'); // tunic
+    px(18, f % 2 === 0 ? 11 : 12, 3, 3, '#e8b48e'); // wave hand
+    mCtx.fillStyle = '#111827';
+    mCtx.fillRect(7, 20, 4, 3);
+    mCtx.fillRect(13, 20, 4, 3);
   }
 
   function resizeCanvases() {
@@ -852,6 +821,29 @@
 
   el('btnApply').addEventListener('click', applyMask);
   el('btnResetMask').addEventListener('click', resetMask);
+
+  const btnDspSplit = el('btnDspSplit');
+  if (btnDspSplit) {
+    btnDspSplit.addEventListener('click', async () => {
+      try {
+        const mod = await import('/js/dsp_split_modal.js');
+        if (typeof mod.openDspSplitModal === 'function') {
+          mod.openDspSplitModal(() => ({
+            notched500: maskW[5] === 0,
+            fault: st.fault,
+            rpm: st.rpm,
+            hz: st.hz,
+            l1: st.l1,
+            persist: st.persist,
+          }));
+        }
+      } catch (_) {
+        // Standalone ESP32 SoftAP build omits optional modal module
+        const info = el('hoverInfo');
+        if (info) info.textContent = 'DSP SPLIT MODAL AVAILABLE IN WEB STUDIO';
+      }
+    });
+  }
 
   document.querySelectorAll('[data-steer]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1147,7 +1139,7 @@
     else if (sourceMode === 'mic' && micAnalyser) stepMic();
     drawSpectrum();
     drawRadar(t);
-    drawMascot(t);
+    drawMascotFallback(t);
     requestAnimationFrame(frame);
   }
 

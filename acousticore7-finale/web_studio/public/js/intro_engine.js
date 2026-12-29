@@ -14,24 +14,25 @@ import { createActSolution } from './act_solution.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
-// 16 exact Spacebar-only cinematic beats (0.3x slow pacing)
+// 17 exact Spacebar-only cinematic beats (0.3x slow pacing, 2 taps for Image 3)
 export const ACT_BEATS = [
   0.02, // 1: clouds
-  0.09, // 2: dive
-  0.15, // 3: F1 logo
-  0.22, // 4: race straight chase
-  0.28, // 5: twin apex drift
-  0.34, // 6: blowout / retire
-  0.40, // 7: car blueprint
-  0.47, // 8: bearing zoom
-  0.54, // 9: jet top->front pan
-  0.61, // 10: slow landing
-  0.67, // 11: plane blueprint
-  0.73, // 12: blade crack zoom
-  0.79, // 13: sentence 1
-  0.85, // 14: sentence 2
-  0.91, // 15: detailed Master FSM
-  0.97, // 16: Swiss/pixel waveform + mascot
+  0.08, // 2: dive
+  0.14, // 3: F1 logo
+  0.21, // 4: race straight chase
+  0.27, // 5: twin apex drift
+  0.33, // 6: blowout / retire
+  0.39, // 7: car blueprint
+  0.46, // 8: bearing zoom
+  0.53, // 9: jet top->front pan
+  0.60, // 10: slow landing
+  0.66, // 11: plane blueprint
+  0.72, // 12: blade crack zoom
+  0.78, // 13: "What is the solution?"
+  0.83, // 14: Tap 1 — "We cannot prevent every failure."
+  0.88, // 15: Tap 2 — "We help identify it before it breaks."
+  0.93, // 16: detailed Master FSM
+  0.98, // 17: Live Signal Preview + top-center dwarf mascot + dark pixel-bevel buttons
 ];
 
 function clamp(v, lo, hi) {
@@ -793,12 +794,12 @@ export function createIntroEngine(canvas, options = {}) {
 
   function applyVisibilityCulling(p) {
     if (actF1?.group) actF1.group.visible = p <= 0.515;
-    if (actJet?.group) actJet.group.visible = p >= 0.495 && p < 0.775;
+    if (actJet?.group) actJet.group.visible = p >= 0.495 && p < 0.760;
   }
 
   function stepScene(p, dt, time) {
     applyVisibilityCulling(p);
-    if (p >= 0.775) {
+    if (p >= 0.760) {
       shockwaves.clear();
       particles.clear();
     }
@@ -1027,6 +1028,9 @@ export function createIntroEngine(canvas, options = {}) {
       canvas.removeEventListener('webglcontextlost', onContextLost);
       if (window.__setIntroProgress === setProgress) {
         delete window.__setIntroProgress;
+      }
+      if (actSolutionRef && typeof actSolutionRef.destroy === 'function') {
+        actSolutionRef.destroy();
       }
       sfx.dispose();
       composer.dispose();
