@@ -30,7 +30,7 @@ C:\AMDDesignTools\2026.2\Vivado\bin\vivado.bat -mode batch -source scripts\flash
    node server.js
    ```
 3. Open these 3 tabs in Chrome before the judges arrive:
-   - **3D Pitch Cinema:** `http://localhost:3000/intro` (press **Space** to step through all 18 beats; **`[M]`** mutes SFX)
+   - **3D Pitch Cinema:** `http://localhost:3000/intro` (press **Space** to step through all 19 beats; **`[M]`** mutes SFX)
    - **4-Stage Build & Routed Proof:** `http://localhost:3000/reports` (`1..4` opens lightbox; `BENCH | STUDIO` toggles MVP view)
    - **Live FPGA Workbench:** `http://localhost:3000/` (`2D Mask EQ` default, `3D Waves` toggle, `DSP Split` popup)
 
@@ -108,7 +108,7 @@ Proves **0% DSP runs on ESP32-C3** and 100% executes inside the Artix-7.
 
 | Time | Screen / Action | What You Prove |
 | :---: | :--- | :--- |
-| `0:00 - 1:30` | `/intro` (Spacebar through 18 beats, `[M]` to toggle SFX) | Story hook (2016 Malaysian GP bearing failure + Southwest 1380 blade crack) -> Hardware FSM -> Live preview |
+| `0:00 - 1:30` | `/intro` (Spacebar through 19 beats, `[M]` to toggle SFX) | Story hook (2016 Malaysian GP + Southwest 1380) -> Animated 8-State FSM -> Top-Level Verilog Hierarchy -> Live preview |
 | `1:30 - 2:00` | `/reports` (toggle `BENCH | STUDIO`, press `1..4` to zoom) | Theory schematic -> Breadboard -> Perfboard PCB -> Final MVP + routed `XC7A15T` metrics |
 | `2:00 - 2:45` | Live rig + **all switches DOWN** -> **`[A]`** (`LEARN`) -> clap 3x | One-button baseline learning + **Layer 3 (`F8`) clap rejection** |
 | `2:45 - 3:30` | Flip ON faulty motor + show `/` (`2D Mask EQ` & `3D Waves`) | **`~170 ms` fault latch**, buzzer/relay cut-off, **TDOA polar radar + 8-LED bearing** |
@@ -144,7 +144,7 @@ It runs `scripts/open_judge_waves.tcl`, opens **`vivado_proj/acousticore7.xpr`**
    - `adc_cs`, `esp_cs`, `spi_sck`, `spi_mosi`, `spi_miso`, `mask_wr_en`, `mask_wr_addr` (unsigned dec), `mask_wr_w` (unsigned dec), `cmd_mask_updated`, `active_mask_crc8` (hex), `cmd_steer_wr`, `cmd_steer_val`
 
 ### 4.3 Single Folder for Theoretical Waveforms (Side-by-Side Live Compare!)
-- **`verification/THEORETICAL_WAVEFORMS_COMPARE/`** (`01_mmcm_lock_and_resets.png` through `12_master_fsm_diagram.png`) contains every theoretical/analysis plot and the Master FSM diagram in one numbered folder for instant side-by-side comparison against the live Vivado `.wdb` windows.
+- **`verification/THEORETICAL_WAVEFORMS_COMPARE/`** (`01_mmcm_lock_and_resets.png` through `13_top_level_module_hierarchy.png`) contains every theoretical/analysis plot, the Master FSM diagram, and the hierarchical `acousticore7_top.sv` block diagram in one numbered folder for instant side-by-side comparison against the live Vivado `.wdb` windows.
 
 ### 4.4 Manual Project Open (Alternative)
 ```powershell

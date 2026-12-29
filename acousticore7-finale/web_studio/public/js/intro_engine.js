@@ -32,8 +32,9 @@ export const ACT_BEATS = [
   0.79, // 14: "What is the solution?"
   0.84, // 15: Tap 1 — "We cannot prevent every failure."
   0.89, // 16: Tap 2 — "We help identify it before it breaks."
-  0.94, // 17: detailed Master FSM
-  0.985, // 18: Live Signal Preview + frameless dwarf mascot + game-HUD buttons
+  0.925, // 17: animated 8-state Master Hardware FSM (12_master_fsm_diagram.png)
+  0.960, // 18: animated hierarchical top-level Verilog module diagram
+  0.990, // 19: Live Signal Preview + frameless dwarf mascot + game-HUD buttons
 ];
 
 function clamp(v, lo, hi) {

@@ -7,7 +7,7 @@ import { openDspSplitModal } from '/js/dsp_split_modal.js';
 const BEAT_STOPS = [
   0.02, 0.08, 0.14, 0.20, 0.26, 0.32,
   0.38, 0.44, 0.50, 0.56, 0.62, 0.68,
-  0.74, 0.79, 0.84, 0.89, 0.94, 0.985,
+  0.74, 0.79, 0.84, 0.89, 0.925, 0.960, 0.990,
 ];
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -59,6 +59,20 @@ export function createActSolution(/* ctx */) {
       length,
       offset: parseFloat(el.dataset.offset || '0'),
       speed: parseFloat(el.dataset.speed || '0.4'),
+    };
+  });
+
+  const hudArch = document.getElementById('hud-arch');
+  const archNodes = Array.from(document.querySelectorAll('#hud-arch .arch-node'));
+  const archPackets = Array.from(document.querySelectorAll('#arch-packets .arch-pkt')).map((el) => {
+    const pathEl = document.getElementById(el.dataset.path || '');
+    const length = pathEl && typeof pathEl.getTotalLength === 'function' ? pathEl.getTotalLength() : 0;
+    return {
+      el,
+      pathEl,
+      length,
+      offset: parseFloat(el.dataset.offset || '0'),
+      speed: parseFloat(el.dataset.speed || '0.5'),
     };
   });
 
@@ -307,15 +321,14 @@ export function createActSolution(/* ctx */) {
       }
     }
 
-    // Beat 17 (0.94): Detailed Master Hardware FSM Model
-    const fsmAlpha = bandEnvelope(p, 0.914, 0.926, 0.954, 0.964);
+    // Beat 17 (0.925): Animated 8-State Master Hardware FSM (from 12_master_fsm_diagram.png)
+    const fsmAlpha = bandEnvelope(p, 0.906, 0.916, 0.936, 0.945);
     setPanel(hudFsm, fsmAlpha, (1 - fsmAlpha) * 10);
     if (fsmAlpha > 0) {
-      const activeCycle = Math.floor(time * 0.95) % 5;
+      const activeCycle = Math.floor(time * 0.9) % 8;
       for (const node of fsmNodes) {
         const idx = parseInt(node.dataset.node || '-1', 10);
-        const isLit = idx === activeCycle || (idx >= 5 && activeCycle === 2);
-        node.classList.toggle('is-active', isLit);
+        node.classList.toggle('is-active', idx === activeCycle);
       }
       for (const pkt of fsmPackets) {
         if (!pkt.pathEl || pkt.length <= 0) continue;
@@ -326,8 +339,26 @@ export function createActSolution(/* ctx */) {
       }
     }
 
-    // Beat 18 (0.985): Live Signal Preview + Big 112x112 Frameless Dwarf Mascot
-    const portalAlpha = smoothstep(0.962, 0.974, p);
+    // Beat 18 (0.960): Animated Hierarchical Top-Level Verilog Block Module Diagram
+    const archAlpha = bandEnvelope(p, 0.943, 0.952, 0.972, 0.980);
+    setPanel(hudArch, archAlpha, (1 - archAlpha) * 10);
+    if (archAlpha > 0) {
+      const activeStage = Math.floor(time * 1.1) % 10;
+      for (const node of archNodes) {
+        const idx = parseInt(node.dataset.arch || '-1', 10);
+        node.classList.toggle('is-active', idx === activeStage);
+      }
+      for (const pkt of archPackets) {
+        if (!pkt.pathEl || pkt.length <= 0) continue;
+        const t = (pkt.offset + time * pkt.speed) % 1;
+        const pt = pkt.pathEl.getPointAtLength(t * pkt.length);
+        pkt.el.setAttribute('cx', pt.x.toFixed(1));
+        pkt.el.setAttribute('cy', pt.y.toFixed(1));
+      }
+    }
+
+    // Beat 19 (0.990): Live Signal Preview + Big 112x112 Frameless Dwarf Mascot
+    const portalAlpha = smoothstep(0.978, 0.986, p);
     setPanel(hudPortal, portalAlpha, (1 - portalAlpha) * 14);
     if (portalAlpha > 0) {
       const faultMix = clamp01(0.58 + 0.36 * Math.sin(time * 0.9));

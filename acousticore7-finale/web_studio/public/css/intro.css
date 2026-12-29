@@ -13,8 +13,8 @@
   --fg: #f4f6f9;
   --muted: rgba(244, 246, 249, 0.62);
   --dim: rgba(244, 246, 249, 0.36);
-  --amber: #f59e0b;
-  --amber-soft: rgba(245, 158, 11, 0.16);
+  --amber: #ff9f1c;
+  --amber-soft: rgba(255, 159, 28, 0.16);
   --cyan: #38bdf8;
   --cyan-soft: rgba(56, 189, 248, 0.14);
   --green: #22c55e;
@@ -983,4 +983,133 @@ body {
     align-items: center;
     padding-bottom: 16vh;
   }
+}
+
+/* =========================================================================
+   Beat 17 (8-State FSM) & Beat 18 (Hierarchical Top-Level Verilog RTL)
+   ========================================================================= */
+.diagram-title {
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  color: var(--fg);
+  margin-right: auto;
+}
+
+.fsm-head {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.leg-purple { background: #a855f7; }
+
+.cap-violet { fill: #818cf8; }
+.cap-purple { fill: #a855f7; }
+.cap-teal { fill: #14b8a6; }
+
+.edge-violet { stroke: rgba(129, 140, 248, 0.85); }
+.edge-purple { stroke: rgba(168, 85, 247, 0.88); }
+.edge-teal { stroke: rgba(20, 184, 166, 0.88); }
+
+.lbl-bg--violet { stroke: rgba(129, 140, 248, 0.58); }
+.lbl-bg--purple { stroke: rgba(168, 85, 247, 0.62); }
+.lbl-bg--teal { stroke: rgba(20, 184, 166, 0.60); }
+
+.lbl-violet { fill: #c7d2fe; }
+.lbl-purple { fill: #e9d5ff; }
+.lbl-teal { fill: #99f6e4; }
+
+.tag-muted { fill: #94a3b8; }
+.tag-violet { fill: #a5b4fc; }
+.tag-purple { fill: #c084fc; }
+.tag-teal { fill: #2dd4bf; }
+
+.spec-violet { fill: #c7d2fe; }
+.spec-purple { fill: #e9d5ff; }
+.spec-teal { fill: #99f6e4; }
+.spec-amber { fill: #fde68a; }
+.spec-green { fill: #bbf7d0; }
+
+.pkt-violet { fill: #818cf8; }
+.pkt-purple { fill: #a855f7; }
+.pkt-teal { fill: #14b8a6; }
+
+.fsm-node--violet.is-active .node-box { stroke: rgba(129, 140, 248, 0.95); fill: #121226; }
+.fsm-node--teal.is-active .node-box { stroke: rgba(20, 184, 166, 0.95); fill: #0a1b1b; }
+.fsm-node--purple.is-active .node-box { stroke: rgba(168, 85, 247, 0.95); fill: #1a0f26; }
+
+.footer-bar-text {
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  fill: var(--fg);
+  letter-spacing: 0.02em;
+}
+
+.footer-bar-sub {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  fill: var(--muted);
+}
+
+#arch-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.arch-top-title {
+  font-family: var(--font-pixel);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  fill: var(--amber);
+}
+
+.arch-dom-lbl {
+  font-family: var(--font-pixel);
+  font-size: 8.5px;
+  letter-spacing: 0.05em;
+  fill: var(--cyan);
+}
+
+.arch-parent-lbl {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  fill: #7dd3fc;
+}
+
+.arch-node .arch-box {
+  fill: #101722;
+  stroke: #263142;
+  stroke-width: 1.8;
+  transition: stroke 180ms ease, fill 180ms ease;
+}
+
+.arch-node.is-active .arch-box {
+  stroke: var(--amber);
+  fill: #1a1811;
+}
+
+.arch-inst {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  fill: #38bdf8;
+}
+
+.arch-desc {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  fill: var(--fg);
+}
+
+.arch-spec {
+  font-family: var(--font-sans);
+  font-size: 9.8px;
+  font-weight: 600;
+  fill: #7dd3fc;
+}
+
+.arch-sub-sm {
+  font-family: var(--font-sans);
+  font-size: 9.2px;
+  fill: var(--muted);
 }
