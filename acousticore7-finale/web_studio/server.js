@@ -32,9 +32,11 @@ const MIME_TYPES = {
 
 const REPORTS_MEDIA_DIR = path.join(PUBLIC_DIR, 'assets', 'reports');
 const REPORT_CANDIDATES = {
-  theory: ['theory_wiring.png', 'theory_wiring.jpg', 'theory_wiring.jpeg', 'theory_wiring.webp'],
-  prototype: ['prototype_breadboard.png', 'prototype_breadboard.jpg', 'prototype_breadboard.jpeg', 'prototype_breadboard.webp', 'prototype_breadboard.mp4', 'prototype_breadboard.webm'],
+  theory: ['theory_wiring.svg', 'theory_wiring.png', 'theory_wiring.jpg', 'theory_wiring.jpeg', 'theory_wiring.webp'],
+  prototype: ['prototype_breadboard.jpg', 'prototype_breadboard.png', 'prototype_breadboard.jpeg', 'prototype_breadboard.webp', 'prototype_breadboard.mp4', 'prototype_breadboard.webm'],
+  perfboard: ['perfboard_array.jpg', 'perfboard_array.png', 'perfboard_array.jpeg', 'perfboard_array.webp'],
   mvp: ['mvp_hardware.jpg', 'mvp_hardware.png', 'mvp_hardware.jpeg', 'mvp_hardware.webp', 'mvp_hardware.mp4'],
+  mvpStudio: ['mvp_studio.jpg', 'mvp_studio.png', 'mvp_studio.jpeg', 'mvp_studio.webp'],
 };
 
 function findReportMedia(key) {
@@ -97,7 +99,9 @@ const server = http.createServer((req, res) => {
     const payload = {
       theory: findReportMedia('theory'),
       prototype: findReportMedia('prototype'),
+      perfboard: findReportMedia('perfboard'),
       mvp: findReportMedia('mvp'),
+      mvpStudio: findReportMedia('mvpStudio'),
     };
     res.writeHead(200, {
       'Content-Type': 'application/json; charset=utf-8',

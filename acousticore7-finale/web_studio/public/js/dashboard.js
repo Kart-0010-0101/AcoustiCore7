@@ -3,8 +3,12 @@
 
   // 512 FFT bins -> 128 visual bars (4 bins/bar = 93.75 Hz/bar, 0..12 kHz)
   const BARS = 128;
-  const maskW = new Uint8Array(BARS).fill(1);
-  maskW[0] = 0; // DC bins ignored by default
+  const draftMaskW = new Uint8Array(BARS).fill(1);
+  draftMaskW[0] = 0; // DC bins ignored by default
+  const appliedMaskW = new Uint8Array(BARS).fill(1);
+  appliedMaskW[0] = 0;
+  let activePreset = 'default';
+  let applyFlashTimer = null;
   const spec = new Uint8Array(BARS);
   const peak = new Float32Array(BARS);
   const simHistory = [];
@@ -92,7 +96,7 @@
     pkt[1] = 0xaa;
     pkt[2] = 0x01;
     for (let i = 0; i < BARS; i++) {
-      const w = maskW[i] & 3;
+      const w = draftMaskW[i] & 3;
       pkt[3 + i] = w | (w << 2) | (w << 4) | (w << 6);
     }
     const c = crc8(pkt.subarray(2, 131));
@@ -112,8 +116,46 @@
 
   function syncMaskTo3D() {
     if (spec3d && typeof spec3d.setMask === 'function') {
-      spec3d.setMask(maskW);
+      spec3d.setMask(appliedMaskW);
     }
+  }
+
+  function setApplyBtnState(mode, label) {
+    const btn = el('btnApply');
+    if (!btn) return;
+    if (applyFlashTimer) {
+      clearTimeout(applyFlashTimer);
+      applyFlashTimer = null;
+    }
+    btn.classList.remove('btn-dirty', 'btn-applied');
+    if (mode === 'dirty') {
+      btn.classList.add('btn-dirty');
+      btn.textContent = label || 'Apply Mask *';
+    } else if (mode === 'applied') {
+      btn.classList.add('btn-applied');
+      btn.textContent = label || 'Applied';
+      applyFlashTimer = setTimeout(() => {
+        btn.classList.remove('btn-applied');
+        btn.textContent = maskDirty ? 'Apply Mask *' : 'Apply Mask';
+        if (maskDirty) btn.classList.add('btn-dirty');
+        applyFlashTimer = null;
+      }, 1400);
+    } else {
+      btn.textContent = label || 'Apply Mask';
+    }
+  }
+
+  function syncPresetHighlight() {
+    document.querySelectorAll('[data-preset]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.preset === activePreset);
+    });
+  }
+
+  function maskVisualScale(w) {
+    if (w === 0) return 0.15;
+    if (w === 2) return 1.15;
+    if (w === 3) return 1.3;
+    return 1.0;
   }
 
   // =========================================================================
@@ -176,11 +218,11 @@
       ws.onopen = () => {
         st.connected = true;
         clearSimTimer();
-        updateHeader();
+  updateHeader();
       };
       ws.onclose = () => {
         st.connected = false;
-        updateHeader();
+  updateHeader();
         if (sourceMode === 'fpga') {
           wsReconnectTimer = setTimeout(connectWS, 1500);
         }
@@ -223,7 +265,7 @@
     micError = '';
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       micError = 'MIC.NA';
-      updateHeader();
+  updateHeader();
       return false;
     }
     try {
@@ -255,7 +297,7 @@
       return true;
     } catch (_) {
       micError = 'MIC.ERR';
-      updateHeader();
+  updateHeader();
       return false;
     }
   }
@@ -270,7 +312,7 @@
       const v = micData[i] || 0;
       spec[i] = v;
       if (v > peak[i]) peak[i] = v;
-      const w = maskW[i] === 0 ? 0 : (maskW[i] === 3 ? 4 : maskW[i]);
+      const w = appliedMaskW[i] === 0 ? 0 : (appliedMaskW[i] === 3 ? 4 : appliedMaskW[i]);
       sumEnergy += v * w;
       if (i > 0 && w > 0 && v > maxV) {
         maxV = v;
@@ -316,7 +358,7 @@
     } else {
       connectWS();
     }
-    updateHeader();
+  updateHeader();
   }
 
   function pushToHistoryAnd3D() {
@@ -408,7 +450,7 @@
   }
 
   function updateUI() {
-    updateHeader();
+  updateHeader();
 
     const card = el('cardState');
     const cls = st.learn ? ' learning' : (st.fault ? ' fault' : (st.baseValid ? ' healthy' : ''));
@@ -600,9 +642,11 @@
   function paintRange(a, b) {
     const lo = Math.min(a, b);
     const hi = Math.max(a, b);
-    for (let i = lo; i <= hi; i++) maskW[i] = brush;
+    for (let i = lo; i <= hi; i++) draftMaskW[i] = brush;
+    activePreset = '';
     maskDirty = true;
-    syncMaskTo3D();
+    syncPresetHighlight();
+    setApplyBtnState('dirty', 'Apply Mask *');
     updateUI();
   }
 
@@ -619,7 +663,7 @@
     const idx = clientXToBar(e.clientX);
     hoverIdx = idx;
     const hz = Math.round((idx + 0.5) * 93.75);
-    el('hoverInfo').textContent = `${hz} HZ · BINS ${idx * 4}-${idx * 4 + 3} · ${W_NAMES[maskW[idx]]}`;
+    el('hoverInfo').textContent = `${hz} HZ · BINS ${idx * 4}-${idx * 4 + 3} · ${W_NAMES[draftMaskW[idx]]}`;
     if (dragging) {
       paintRange(lastDragIdx < 0 ? idx : lastDragIdx, idx);
       lastDragIdx = idx;
@@ -720,54 +764,73 @@
   document.querySelectorAll('[data-preset]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const p = btn.dataset.preset;
-      maskW.fill(1);
-      maskW[0] = 0;
+      draftMaskW.fill(1);
+      draftMaskW[0] = 0;
       if (p === 'notch50') {
-        maskW[0] = 0;
-        maskW[1] = 0;
+        draftMaskW[0] = 0;
+        draftMaskW[1] = 0;
       } else if (p === 'notch500') {
-        for (let i = 4; i <= 7; i++) maskW[i] = 0;
+        for (let i = 4; i <= 7; i++) draftMaskW[i] = 0;
       } else if (p === 'shaft') {
-        for (let i = 1; i <= 16; i++) maskW[i] = 2;
-        for (let i = 17; i < BARS; i++) maskW[i] = 0;
+        for (let i = 1; i <= 16; i++) draftMaskW[i] = 2;
+        for (let i = 17; i < BARS; i++) draftMaskW[i] = 0;
       } else if (p === 'bearing') {
-        for (let i = 0; i < 21; i++) maskW[i] = 0;
-        for (let i = 21; i <= 106; i++) maskW[i] = 3;
+        for (let i = 0; i < 21; i++) draftMaskW[i] = 0;
+        for (let i = 21; i <= 106; i++) draftMaskW[i] = 3;
       }
+      activePreset = p;
       maskDirty = true;
-      syncMaskTo3D();
+      syncPresetHighlight();
+      setApplyBtnState('dirty', 'Apply Mask *');
       updateUI();
     });
   });
 
   function applyMask() {
     const { pkt, crc } = buildMaskPacket();
+    const hex = crc.toString(16).toUpperCase().padStart(2, '0');
+    appliedMaskW.set(draftMaskW);
     expectedCrc = crc;
+    st.customMask = true;
+    maskDirty = false;
     syncMaskTo3D();
+
     if (sourceMode !== 'fpga') {
       fpgaCrc = crc;
-      st.customMask = true;
-      maskDirty = false;
-      updateUI();
-    } else {
+      if (sourceMode === 'sim') stepSim();
+      else if (sourceMode === 'mic' && micAnalyser) stepMic();
+      else updateUI();
+      setApplyBtnState('applied', `Applied · ${hex}`);
+    } else if (ws && ws.readyState === 1) {
       sendBinary(pkt);
       updateUI();
+      setApplyBtnState('applied', `Applied · ${hex}`);
+    } else {
+      fpgaCrc = crc;
+      updateUI();
+      setApplyBtnState('applied', 'OFFLINE · LOCAL');
     }
   }
 
   function resetMask() {
-    maskW.fill(1);
-    maskW[0] = 0;
+    draftMaskW.fill(1);
+    draftMaskW[0] = 0;
+    appliedMaskW.fill(1);
+    appliedMaskW[0] = 0;
+    activePreset = 'default';
     expectedCrc = 0xa5;
+    maskDirty = false;
+    syncPresetHighlight();
+    setApplyBtnState('idle', 'Apply Mask');
     syncMaskTo3D();
     if (sourceMode !== 'fpga') {
       fpgaCrc = 0xa5;
       st.customMask = false;
-      maskDirty = false;
-      updateUI();
+      if (sourceMode === 'sim') stepSim();
+      else if (sourceMode === 'mic' && micAnalyser) stepMic();
+      else updateUI();
     } else {
       sendBinary(buildShortCmd(0x03, 0));
-      maskDirty = false;
       updateUI();
     }
   }
@@ -816,7 +879,7 @@
         const mod = await import('/js/dsp_split_modal.js');
         if (typeof mod.openDspSplitModal === 'function') {
           mod.openDspSplitModal(() => ({
-            notched500: maskW[5] === 0,
+            notched500: appliedMaskW[5] === 0,
             fault: st.fault,
             rpm: st.rpm,
             hz: st.hz,
@@ -906,10 +969,10 @@
 
     const bw = pw / BARS;
 
-    // 1. Mask band tints behind bars
+    // 1. Mask band tints behind bars (live draftMaskW preview while painting)
     for (let i = 0; i < BARS; i++) {
       const x = padL + i * bw;
-      const w = maskW[i];
+      const w = draftMaskW[i];
       if (w === 0) {
         sCtx.fillStyle = 'rgba(239,68,68,0.12)';
         sCtx.fillRect(x, padT, bw + 0.5, ph);
@@ -922,18 +985,19 @@
       }
     }
 
-    // 2. Live spectrum bars
+    // 2. Live spectrum bars scaled by committed appliedMaskW
     for (let i = 0; i < BARS; i++) {
       const x = padL + i * bw;
-      const bh = (spec[i] / 255) * ph;
-      const w = maskW[i];
+      const w = appliedMaskW[i];
+      const dispAmp = Math.min(255, spec[i] * maskVisualScale(w));
+      const bh = (dispAmp / 255) * ph;
       if (w === 0) sCtx.fillStyle = 'rgba(91,102,120,0.34)';
       else if (w === 2) sCtx.fillStyle = '#f59e0b';
       else if (w === 3) sCtx.fillStyle = '#fb7185';
       else sCtx.fillStyle = '#38bdf8';
 
       sCtx.fillRect(x + 0.5 * dpr, padT + ph - bh, Math.max(1, bw - 1 * dpr), bh);
-      peak[i] = Math.max(spec[i], peak[i] - 0.55);
+      peak[i] = Math.max(dispAmp, peak[i] - 0.55);
     }
 
     // 3. Peak-hold hairline trace
@@ -1083,8 +1147,8 @@
     simT += 0.08;
     st.baseValid = true;
     st.rpm = 3600 + Math.round(Math.sin(simT * 0.6) * 42);
-    const has500 = maskW[5] !== 0;
-    const hasBrg = maskW[29] !== 0;
+    const has500 = appliedMaskW[5] !== 0;
+    const hasBrg = appliedMaskW[29] !== 0;
     const faultOn = Math.sin(simT * 0.35 + 1.0) > -0.1;
     st.angle = faultOn ? -36 : Math.round(Math.sin(simT * 0.45) * 6);
     st.lag = Math.round((st.angle / 40) * 9);
@@ -1130,6 +1194,7 @@
     requestAnimationFrame(frame);
   }
 
+  syncPresetHighlight();
   updateHeader();
   // Default active tab = 3D Waves immediately on load
   setView('3d');

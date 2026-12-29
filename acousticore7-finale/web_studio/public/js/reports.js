@@ -1,32 +1,66 @@
 (() => {
   'use strict';
 
-  const SLOT_TITLES = {
-    theory: 'THEORY & PINOUT DIAGRAM',
-    prototype: 'BREADBOARD PROTOTYPE',
-    mvp: 'FINAL ENCLOSED MVP',
+  const ORDER = ['theory', 'prototype', 'perfboard', 'mvp'];
+  const SLOT_META = {
+    theory: { step: 'STEP 01', title: 'THEORY & PINOUT SCHEMATIC' },
+    prototype: { step: 'STEP 02', title: 'BREADBOARD PROTOTYPE' },
+    perfboard: { step: 'STEP 03', title: 'SOLDERED PERFBOARD PCB' },
+    mvp: { step: 'STEP 04', title: 'FINAL ENCLOSED MVP' },
   };
 
-  const mediaUrls = { theory: null, prototype: null, mvp: null };
+  const media = { theory: null, prototype: null, perfboard: null, mvp: null, mvpStudio: null };
+  let mvpView = 'bench';
+  let activeLbIdx = -1;
+
   const lightbox = document.getElementById('lightbox');
+  const lbStep = document.getElementById('lbStep');
   const lbTitle = document.getElementById('lbTitle');
   const lbBody = document.getElementById('lbBody');
-  const lbClose = document.getElementById('lbClose');
+
+  // Mount frameless transparent waving dwarf mascot in topbar
+  const mascotCanvas = document.getElementById('reportsMascot');
+  if (mascotCanvas) {
+    (async () => {
+      try {
+        const mod = await import('/js/pixel_mascot.js');
+        if (typeof mod.createPixelMascot === 'function') {
+          mod.createPixelMascot(mascotCanvas, { scale: 2, mode: 'healthy' });
+        }
+      } catch (_) {}
+    })();
+  }
 
   function isVideo(url) {
     return /\.(mp4|webm)$/i.test(url || '');
   }
 
+  function getSlotUrl(slot) {
+    if (slot === 'mvp') {
+      return mvpView === 'studio' && media.mvpStudio ? media.mvpStudio : media.mvp;
+    }
+    return media[slot];
+  }
+
   function closeLightbox() {
     lightbox.hidden = true;
     lbBody.innerHTML = '';
+    activeLbIdx = -1;
   }
 
-  function openLightbox(slot) {
-    const url = mediaUrls[slot];
+  function renderLightbox(idx) {
+    const slot = ORDER[((idx % ORDER.length) + ORDER.length) % ORDER.length];
+    activeLbIdx = ORDER.indexOf(slot);
+    const url = getSlotUrl(slot);
     if (!url) return;
-    lbTitle.textContent = SLOT_TITLES[slot] || 'PREVIEW';
+
+    const meta = SLOT_META[slot];
+    lbStep.textContent = meta.step;
+    lbTitle.textContent = slot === 'mvp'
+      ? `${meta.title} · ${mvpView.toUpperCase()}`
+      : meta.title;
     lbBody.innerHTML = '';
+
     if (isVideo(url)) {
       const vid = document.createElement('video');
       vid.src = url;
@@ -37,54 +71,75 @@
     } else {
       const img = document.createElement('img');
       img.src = url;
-      img.alt = SLOT_TITLES[slot] || slot;
+      img.alt = meta.title;
+      if (/\.svg$/i.test(url)) img.className = 'is-svg';
       lbBody.appendChild(img);
     }
     lightbox.hidden = false;
   }
 
-  lbClose.addEventListener('click', closeLightbox);
+  function openLightbox(slot) {
+    const idx = ORDER.indexOf(slot);
+    if (idx >= 0) renderLightbox(idx);
+  }
+
+  document.getElementById('lbClose').addEventListener('click', closeLightbox);
+  document.getElementById('lbPrev').addEventListener('click', () => renderLightbox(activeLbIdx - 1));
+  document.getElementById('lbNext').addEventListener('click', () => renderLightbox(activeLbIdx + 1));
   lightbox.addEventListener('click', (e) => {
     if (e.target === lightbox) closeLightbox();
   });
+
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !lightbox.hidden) closeLightbox();
+    if (!lightbox.hidden) {
+      if (e.key === 'Escape') closeLightbox();
+      else if (e.key === 'ArrowLeft') renderLightbox(activeLbIdx - 1);
+      else if (e.key === 'ArrowRight') renderLightbox(activeLbIdx + 1);
+      return;
+    }
+    if (e.key === '1') openLightbox('theory');
+    else if (e.key === '2') openLightbox('prototype');
+    else if (e.key === '3') openLightbox('perfboard');
+    else if (e.key === '4') openLightbox('mvp');
   });
 
   function mountSlot(slot, url) {
-    mediaUrls[slot] = url || null;
     const well = document.getElementById(`well-${slot}`);
-    const badge = document.getElementById(`badge-${slot}`);
     const ph = document.getElementById(`ph-${slot}`);
-    if (!well || !badge) return;
+    const frame = document.getElementById(`frame-${slot}`);
+    if (!well) return;
 
     if (!url) {
-      well.classList.remove('has-media');
-      badge.textContent = 'SLOT EMPTY';
-      badge.classList.remove('loaded');
       if (ph) ph.hidden = false;
+      if (frame) frame.hidden = true;
       return;
     }
 
     if (ph) ph.hidden = true;
-    well.classList.add('has-media');
-    badge.textContent = isVideo(url) ? 'VIDEO READY' : 'LOADED';
-    badge.classList.add('loaded');
 
-    well.querySelectorAll('img, video').forEach((n) => n.remove());
-    if (isVideo(url)) {
-      const vid = document.createElement('video');
-      vid.src = url;
-      vid.muted = true;
-      vid.loop = true;
-      vid.autoplay = true;
-      vid.playsInline = true;
-      well.appendChild(vid);
-    } else {
+    if (slot === 'theory' && frame) {
+      frame.hidden = false;
+      frame.innerHTML = '';
       const img = document.createElement('img');
       img.src = url;
-      img.alt = SLOT_TITLES[slot] || slot;
-      well.appendChild(img);
+      img.alt = SLOT_META[slot].title;
+      frame.appendChild(img);
+    } else {
+      well.querySelectorAll('img, video').forEach((n) => n.remove());
+      if (isVideo(url)) {
+        const vid = document.createElement('video');
+        vid.src = url;
+        vid.muted = true;
+        vid.loop = true;
+        vid.autoplay = true;
+        vid.playsInline = true;
+        well.appendChild(vid);
+      } else {
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = SLOT_META[slot].title;
+        well.appendChild(img);
+      }
     }
 
     const trigger = () => openLightbox(slot);
@@ -97,14 +152,36 @@
     };
   }
 
+  document.querySelectorAll('[data-inspect]').forEach((btn) => {
+    btn.addEventListener('click', () => openLightbox(btn.dataset.inspect));
+  });
+
+  document.querySelectorAll('[data-mvp-view]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      mvpView = btn.dataset.mvpView;
+      document.querySelectorAll('[data-mvp-view]').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+      });
+      mountSlot('mvp', getSlotUrl('mvp'));
+      if (!lightbox.hidden && ORDER[activeLbIdx] === 'mvp') {
+        renderLightbox(activeLbIdx);
+      }
+    });
+  });
+
   fetch('/api/reports-media', { cache: 'no-store' })
     .then((r) => (r.ok ? r.json() : {}))
     .then((data) => {
-      mountSlot('theory', data.theory);
-      mountSlot('prototype', data.prototype);
-      mountSlot('mvp', data.mvp);
+      media.theory = data.theory || null;
+      media.prototype = data.prototype || null;
+      media.perfboard = data.perfboard || null;
+      media.mvp = data.mvp || null;
+      media.mvpStudio = data.mvpStudio || null;
+
+      mountSlot('theory', media.theory);
+      mountSlot('prototype', media.prototype);
+      mountSlot('perfboard', media.perfboard);
+      mountSlot('mvp', getSlotUrl('mvp'));
     })
-    .catch(() => {
-      // Leave sleek game-HUD placeholders visible when API unavailable.
-    });
+    .catch(() => {});
 })();

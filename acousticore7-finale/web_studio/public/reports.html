@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AcoustiCore-7 · Hardware Reports</title>
+<title>AcoustiCore-7 · Hardware Build Reports</title>
 <link rel="stylesheet" href="/vendor/fonts/index.css">
 <link rel="stylesheet" href="/vendor/fonts/500.css">
 <link rel="stylesheet" href="/vendor/fonts/600.css">
@@ -14,11 +14,12 @@
 </head>
 <body>
 <div class="shell">
-  <!-- Row 1: Compact Command Bar (50px, span 12) -->
+  <!-- Row 1: Compact Game-HUD Command Bar (50px, zero top-left AcoustiCore-7 text) -->
   <header class="topbar">
     <div class="brand">
+      <canvas id="reportsMascot" width="32" height="32" aria-label="Core-7 waving pixel engineer mascot"></canvas>
       <span class="px-dot top-chip-dot" aria-hidden="true"></span>
-      <span class="brand-meta px-font">XC7A15T · HARDWARE REPORTS</span>
+      <span class="brand-meta px-font">XC7A15T · BUILD PROGRESSION</span>
       <span class="hud-tag ok px-font">GATE 4 VERIFIED</span>
     </div>
 
@@ -47,93 +48,114 @@
     </nav>
   </header>
 
-  <!-- Row 2: 3-Stage Hardware Evolution Grid (3 equal span-4 cards) -->
+  <!-- Row 2: 4-Column Hardware Build Progression Grid -->
   <main class="stage-grid">
-    <!-- Theory & Pinout -->
+    <!-- Stage 1: Theory & Pinout -->
     <article class="stage-card stage-cyan" data-slot="theory">
       <header class="card-head">
         <span class="panel-title px-font">THEORY &amp; PINOUT</span>
-        <span class="slot-badge px-font" id="badge-theory">SLOT EMPTY</span>
+        <span class="slot-badge badge-cyan px-font" id="badge-theory">STEP 01</span>
       </header>
 
-      <div class="media-well blueprint-grid" id="well-theory" role="button" tabindex="0" aria-label="Theory and pinout diagram slot">
+      <div class="media-well blueprint-grid" id="well-theory" role="button" tabindex="0" aria-label="Inspect theory wiring schematic">
+        <div class="schematic-frame" id="frame-theory"></div>
         <div class="placeholder" id="ph-theory">
-          <div class="ph-icon ph-icon-cyan" aria-hidden="true">
-            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
-              <rect x="3" y="3" width="18" height="18"/>
-              <path d="M7 8h4M7 12h10M7 16h6"/>
-              <circle cx="16.5" cy="8" r="1.5"/>
-            </svg>
-          </div>
-          <div class="ph-title px-font">AWAITING THEORY DIAGRAM</div>
-          <div class="ph-path px-font">assets/reports/theory_wiring.png</div>
+          <div class="ph-title px-font">LOADING SCHEMATIC</div>
         </div>
       </div>
 
-      <footer class="card-specs">
-        <div class="spec-row"><span class="spec-k">Header</span><span class="spec-v">J16 2x10 PMOD · Col 1-4</span></div>
-        <div class="spec-row"><span class="spec-k">Array</span><span class="spec-v">4x INMP441 · 10 cm ULA</span></div>
-        <div class="spec-row"><span class="spec-k">Power</span><span class="spec-v">3.3 V · 5.6 mA total</span></div>
+      <footer class="card-foot">
+        <div class="card-specs">
+          <div class="spec-row"><span class="spec-k">Header</span><span class="spec-v">J16 2x10 PMOD · Col 1-4</span></div>
+          <div class="spec-row"><span class="spec-k">Array</span><span class="spec-v">4x INMP441 · 10 cm ULA</span></div>
+          <div class="spec-row"><span class="spec-k">Power</span><span class="spec-v">3.3 V · 5.6 mA total</span></div>
+        </div>
+        <div class="card-actions">
+          <button class="px-btn" type="button" data-inspect="theory">Inspect <kbd class="kbd">1</kbd></button>
+        </div>
       </footer>
     </article>
 
-    <!-- Breadboard Prototype -->
+    <!-- Stage 2: Breadboard Prototype -->
     <article class="stage-card stage-amber" data-slot="prototype">
       <header class="card-head">
-        <span class="panel-title px-font">BREADBOARD PROTOTYPE</span>
-        <span class="slot-badge px-font" id="badge-prototype">SLOT EMPTY</span>
+        <span class="panel-title px-font">BREADBOARD</span>
+        <span class="slot-badge badge-amber px-font" id="badge-prototype">STEP 02</span>
       </header>
 
-      <div class="media-well amber-grid" id="well-prototype" role="button" tabindex="0" aria-label="Breadboard prototype image or video slot">
+      <div class="media-well amber-grid" id="well-prototype" role="button" tabindex="0" aria-label="Inspect breadboard prototype photo">
         <div class="placeholder" id="ph-prototype">
-          <div class="ph-icon ph-icon-amber" aria-hidden="true">
-            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
-              <rect x="2" y="5" width="20" height="14"/>
-              <path d="M6 9h2M10 9h2M14 9h2M18 9h0M6 15h2M10 15h2M14 15h2M18 15h0"/>
-              <path d="M7 9v6M15 9v6"/>
-            </svg>
-          </div>
-          <div class="ph-title px-font">AWAITING BREADBOARD FRAME</div>
-          <div class="ph-path px-font">assets/reports/prototype_breadboard.png</div>
+          <div class="ph-title px-font">LOADING PHOTO</div>
         </div>
       </div>
 
-      <footer class="card-specs">
-        <div class="spec-row"><span class="spec-k">I2S Capture</span><span class="spec-v">0 LSB error (Gate 1)</span></div>
-        <div class="spec-row"><span class="spec-k">Spatial DAS</span><span class="spec-v">77.6 dB 4-mic rejection</span></div>
-        <div class="spec-row"><span class="spec-k">Notch Mask</span><span class="spec-v">99.5% 500 Hz drop</span></div>
+      <footer class="card-foot">
+        <div class="card-specs">
+          <div class="spec-row"><span class="spec-k">I2S Capture</span><span class="spec-v">0 LSB error (Gate 1)</span></div>
+          <div class="spec-row"><span class="spec-k">Spatial DAS</span><span class="spec-v">77.6 dB 4-mic rejection</span></div>
+          <div class="spec-row"><span class="spec-k">Notch Mask</span><span class="spec-v">99.5% 500 Hz drop</span></div>
+        </div>
+        <div class="card-actions">
+          <button class="px-btn" type="button" data-inspect="prototype">Inspect <kbd class="kbd">2</kbd></button>
+        </div>
       </footer>
     </article>
 
-    <!-- Final Enclosed MVP -->
-    <article class="stage-card stage-ok" data-slot="mvp">
+    <!-- Stage 3: Perfboard PCB -->
+    <article class="stage-card stage-cyan" data-slot="perfboard">
       <header class="card-head">
-        <span class="panel-title px-font">FINAL ENCLOSED MVP</span>
-        <span class="slot-badge px-font" id="badge-mvp">SLOT EMPTY</span>
+        <span class="panel-title px-font">PERFBOARD PCB</span>
+        <span class="slot-badge badge-cyan px-font" id="badge-perfboard">STEP 03</span>
       </header>
 
-      <div class="media-well ok-grid" id="well-mvp" role="button" tabindex="0" aria-label="Final enclosed MVP photo slot">
-        <div class="placeholder" id="ph-mvp">
-          <div class="ph-icon ph-icon-ok" aria-hidden="true">
-            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
-              <path d="M4 8l8-4 8 4v8l-8 4-8-4V8z"/>
-              <path d="M4 8l8 4 8-4M12 12v8"/>
-            </svg>
-          </div>
-          <div class="ph-title px-font">AWAITING FINAL MVP PHOTO</div>
-          <div class="ph-path px-font">assets/reports/mvp_hardware.jpg</div>
+      <div class="media-well blueprint-grid" id="well-perfboard" role="button" tabindex="0" aria-label="Inspect perfboard PCB soldering photo">
+        <div class="placeholder" id="ph-perfboard">
+          <div class="ph-title px-font">LOADING PHOTO</div>
         </div>
       </div>
 
-      <footer class="card-specs">
-        <div class="spec-row"><span class="spec-k">Mic Pod</span><span class="spec-v">FR4 perfboard + cloth grill</span></div>
-        <div class="spec-row"><span class="spec-k">Demo Rig</span><span class="spec-v">3-motor · 5 V switch box</span></div>
-        <div class="spec-row"><span class="spec-k">Subsystems</span><span class="spec-v">±40° TDOA · 2 s SRAM · 2M SPIm</span></div>
+      <footer class="card-foot">
+        <div class="card-specs">
+          <div class="spec-row"><span class="spec-k">Pitch</span><span class="spec-v">10x15 cm · 3.33 cm ULA</span></div>
+          <div class="spec-row"><span class="spec-k">Sockets</span><span class="spec-v">Hot-swap 4x female hdr</span></div>
+          <div class="spec-row"><span class="spec-k">Passives</span><span class="spec-v">R1/R2 100k SD pulldowns</span></div>
+        </div>
+        <div class="card-actions">
+          <button class="px-btn" type="button" data-inspect="perfboard">Inspect <kbd class="kbd">3</kbd></button>
+        </div>
+      </footer>
+    </article>
+
+    <!-- Stage 4: Final Enclosed MVP with Bench | Studio Toggle -->
+    <article class="stage-card stage-ok" data-slot="mvp">
+      <header class="card-head">
+        <span class="panel-title px-font">FINAL MVP</span>
+        <div class="seg" role="group" aria-label="MVP photo view">
+          <button class="seg-btn active" type="button" data-mvp-view="bench">BENCH</button>
+          <button class="seg-btn" type="button" data-mvp-view="studio">STUDIO</button>
+        </div>
+      </header>
+
+      <div class="media-well ok-grid" id="well-mvp" role="button" tabindex="0" aria-label="Inspect final enclosed MVP photo">
+        <div class="placeholder" id="ph-mvp">
+          <div class="ph-title px-font">LOADING PHOTO</div>
+        </div>
+      </div>
+
+      <footer class="card-foot">
+        <div class="card-specs">
+          <div class="spec-row"><span class="spec-k">Mic Pod</span><span class="spec-v">FR4 + acoustic cloth</span></div>
+          <div class="spec-row"><span class="spec-k">Demo Rig</span><span class="spec-v">3-motor · 5 V switch box</span></div>
+          <div class="spec-row"><span class="spec-k">Subsystems</span><span class="spec-v">±40° TDOA · 2 s SRAM</span></div>
+        </div>
+        <div class="card-actions">
+          <button class="px-btn px-btn-ok" type="button" data-inspect="mvp">Inspect <kbd class="kbd">4</kbd></button>
+        </div>
       </footer>
     </article>
   </main>
 
-  <!-- Row 3: Routed XC7A15T Evidence Strip (span 12) -->
+  <!-- Row 3: Routed XC7A15T Evidence Panel -->
   <section class="evidence-panel" aria-label="Vivado XC7A15T routed metrics">
     <div class="ev-head">
       <span class="panel-title px-font">VIVADO XC7A15T-FTG256-1 · ROUTED EVIDENCE</span>
@@ -157,9 +179,17 @@
         <span class="kpi-sub">13 / 45 DSP · 6.5 / 25 BRAM</span>
       </div>
       <div class="kpi-card kpi-ok">
-        <span class="kpi-lbl px-font">GATES PASSED</span>
-        <span class="kpi-val">4 / 4 PASS</span>
-        <span class="kpi-sub">G1 -&gt; G2 -&gt; G3 -&gt; G4 verified</span>
+        <div class="kpi-top">
+          <span class="kpi-lbl px-font">GATES PASSED</span>
+          <span class="kpi-mini px-font">4 / 4 PASS</span>
+        </div>
+        <div class="gate-meter" aria-label="Gate 1 through Gate 4 verified">
+          <span class="g-blk on px-font">G1</span>
+          <span class="g-blk on px-font">G2</span>
+          <span class="g-blk on px-font">G3</span>
+          <span class="g-blk on px-font">G4</span>
+        </div>
+        <span class="kpi-sub">I2S · FFT · TDOA/SD · SPIm/UI</span>
       </div>
     </div>
 
@@ -184,12 +214,19 @@
   </section>
 </div>
 
-<!-- Click-to-Lightbox Modal for loaded images/videos -->
-<div class="lightbox" id="lightbox" hidden aria-modal="true" role="dialog" aria-label="Media preview">
+<!-- Game-HUD Lightbox Modal with Prev / Next / Close -->
+<div class="lightbox" id="lightbox" hidden aria-modal="true" role="dialog" aria-label="Hardware build preview">
   <div class="lightbox-inner">
     <div class="lightbox-head">
-      <span class="panel-title px-font" id="lbTitle">PREVIEW</span>
-      <button class="btn-close px-font" id="lbClose" type="button">CLOSE [ESC]</button>
+      <div class="lb-head-left">
+        <span class="slot-badge badge-amber px-font" id="lbStep">STEP 01</span>
+        <span class="panel-title px-font" id="lbTitle">THEORY &amp; PINOUT</span>
+      </div>
+      <div class="lb-head-right">
+        <button class="px-btn px-btn-sm" id="lbPrev" type="button">PREV <kbd class="kbd">&lt;-</kbd></button>
+        <button class="px-btn px-btn-sm" id="lbNext" type="button">NEXT <kbd class="kbd">-&gt;</kbd></button>
+        <button class="px-btn px-btn-sm px-btn-amber" id="lbClose" type="button">CLOSE <kbd class="kbd">ESC</kbd></button>
+      </div>
     </div>
     <div class="lightbox-body" id="lbBody"></div>
   </div>
