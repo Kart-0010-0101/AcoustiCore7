@@ -55,14 +55,16 @@ body {
   margin: 0;
   padding: 0;
   width: 100%;
-  height: 100%;
+  height: auto;
+  min-height: 100%;
   background: var(--bg);
   color: var(--t1);
   font-family: var(--font-ui);
   font-size: 13px;
   line-height: 1.4;
   -webkit-font-smoothing: antialiased;
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 button,
@@ -77,16 +79,16 @@ kbd {
   font-weight: 400;
 }
 
-/* Strict 100vh Desktop Game-HUD Shell */
+/* Clean scrollable Game-HUD Shell (zero clipping on 1280x720 or 150% DPI laptops) */
 .shell {
   width: 100%;
-  height: 100vh;
-  min-height: 760px;
-  padding: 10px 10px 12px;
+  height: auto;
+  min-height: 100vh;
+  padding: 10px 10px 14px;
   display: grid;
-  grid-template-rows: 50px minmax(0, 1fr) auto;
+  grid-template-rows: 50px auto auto;
   gap: 10px;
-  overflow: hidden;
+  overflow: visible;
 }
 
 /* Row 1: Topbar */
@@ -382,9 +384,10 @@ kbd {
 .media-well {
   position: relative;
   margin: 8px 10px;
-  flex: 1 1 0%;
-  min-height: 0;
-  background-color: var(--well);
+  height: clamp(280px, 46vh, 430px);
+  flex: none;
+  padding: 6px;
+  background-color: #06090f;
   border: 2px solid var(--hud-well-border);
   box-shadow: inset 0 2px 0 #04060a;
   overflow: hidden;
@@ -436,7 +439,7 @@ kbd {
 .media-well video {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
 }
 
@@ -444,7 +447,7 @@ kbd {
 .schematic-frame {
   width: 100%;
   height: 100%;
-  padding: 6px;
+  padding: 4px;
   display: grid;
   place-items: center;
   background: #f8fafc;

@@ -129,27 +129,30 @@ Proves **0% DSP runs on ESP32-C3** and 100% executes inside the Artix-7.
 
 ## 4. How to Open the Project, Live Waveforms & Schematic in Vivado 2026.2
 
-### 4.1 Open the Project in Vivado GUI
+### 4.1 One-Click Launch (Project + All 3 Judge Waveforms Simultaneously!)
+Double-click:
+- **`OPEN_JUDGE_VIVADO_WAVES.bat`** (inside `acousticore7-finale\`)
+
+It runs `scripts/open_judge_waves.tcl`, opens **`vivado_proj/acousticore7.xpr`** (the exact project built by **`scripts/build_gate4_ws.tcl`** to generate `bitstreams/acousticore7_gate4_ws_xc7a15t.bit`), and opens **all 3 saved `.wdb` waveform tabs simultaneously** with key signals pre-added and formatted. *(Tip: drag any wave tab header out of Vivado to float it in a separate side-by-side window!)*
+
+### 4.2 Exact Signals to Show for Each Path (Also Auto-Loaded by `.bat`)
+1. **Path 1 MVP (`path1_mvp_2_1.wdb`, scope `/tb_gate2_mvp_path1/`):**
+   - `learn_req`, `learn_active`, `baseline_valid`, `rpm_est` (unsigned dec), `dom_freq_hz` (unsigned dec), `l1_score` (unsigned dec), `l1_thresh` (unsigned dec), `persist_cnt` (unsigned dec), `fault_latched`, `fault_type` (unsigned dec), `mask_wr_en`, `custom_mask_active`, `mask_crc8` (hex)
+2. **Path 2 TDOA + §8.3 DDS (`tdoa_dds_3.wdb`, scope `/tb_tdoa_dds_3/`):**
+   - `sel_fallback`, `fault_inject`, `clap_trigger`, `dc_ch0` (signed dec), `dc_ch3` (signed dec), `best_lag` (signed dec), `angle_deg` (signed dec), `led_onehot` (binary)
+3. **Shared `SPIm` 2 MHz + CRC-8 Mask (`spim_mask_4_1.wdb`, scope `/tb_spim_mask_4_1/`):**
+   - `adc_cs`, `esp_cs`, `spi_sck`, `spi_mosi`, `spi_miso`, `mask_wr_en`, `mask_wr_addr` (unsigned dec), `mask_wr_w` (unsigned dec), `cmd_mask_updated`, `active_mask_crc8` (hex), `cmd_steer_wr`, `cmd_steer_val`
+
+### 4.3 Single Folder for Theoretical Waveforms (Side-by-Side Live Compare!)
+- **`verification/THEORETICAL_WAVEFORMS_COMPARE/`** (`01_mmcm_lock_and_resets.png` through `12_master_fsm_diagram.png`) contains every theoretical/analysis plot and the Master FSM diagram in one numbered folder for instant side-by-side comparison against the live Vivado `.wdb` windows.
+
+### 4.4 Manual Project Open (Alternative)
 ```powershell
 C:\AMDDesignTools\2026.2\Vivado\bin\vivado.bat "C:\Users\lapto\Desktop\demo\synthesize-fpga-hackathon\acousticore7-finale\vivado_proj\acousticore7.xpr"
 ```
-*(All SystemVerilog `.sv` sources, `xfft_1024_stream` IP, XDC constraints, and the routed Gate 4 design are already inside `vivado_proj\acousticore7.xpr`.)*
+- **Bitstream generator script:** `scripts/build_gate4_ws.tcl` (synthesizes, implements, and writes `bitstreams/acousticore7_gate4_ws_xc7a15t.bit` + `reports/gate4_ws_xc7a15t_*.rpt`).
 
-### 4.2 Open Pre-Saved Real Vivado `.wdb` Waveforms (Fast — Zero Re-Sim Wait!)
-In Vivado's **Tcl Console** (bottom panel), paste any line below to open that saved simulation database instantly:
-
-```tcl
-# 1. Path 1 Full MVP (LEARN 16/16, clap reset F3->0, F8 BEARING latch, 500 Hz mask 99.5% drop!)
-open_wave_database C:/Users/lapto/Desktop/demo/synthesize-fpga-hackathon/acousticore7-finale/verification/phase2_mvp/2.1_path1_mvp_scorer/vivado_waves/path1_mvp_2_1.wdb
-
-# 2. Path 2 TDOA + Rulebook 8.3 DDS (-40 deg lag=-9 L2, 0 deg lag=0 L4+L5, +40 deg lag=+9 L7)
-open_wave_database C:/Users/lapto/Desktop/demo/synthesize-fpga-hackathon/acousticore7-finale/verification/phase3_hw/3.1_3.2_tdoa_dds/vivado_waves/tdoa_dds_3.wdb
-
-# 3. Shared SPIm 2 MHz + CRC-8 Mask Commit (corrupt CRC rejected, valid 512x2b commit echoed)
-open_wave_database C:/Users/lapto/Desktop/demo/synthesize-fpga-hackathon/acousticore7-finale/verification/phase4_ws_ui/4.1_spim_mask/vivado_waves/spim_mask_4_1.wdb
-```
-
-**Other saved `.wdb` waveforms available (same `open_wave_database` command):**
+### 4.5 Other Saved `.wdb` Waveforms Available (`open_wave_database ...`)
 - `verification/phase1_bringup/1.1.3_mmcm_clkgen/vivado_waves/mmcm_1_1_3.wdb` (dual MMCM lock `100 MHz` + `12.288 MHz`)
 - `verification/phase1_bringup/1.2_i2s_and_cdc_fifo/vivado_waves/i2s_cdc_1_2.wdb` (`0 LSB` 4-ch I2S + CDC FIFO)
 - `verification/phase1_bringup/1.3_path1_fft_chain/vivado_waves/path1_fft_1_3.wdb` (`bin 43` `1007.8 Hz` peak, `77.6 dB` 4-mic rejection)
